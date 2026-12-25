@@ -118,6 +118,10 @@ def curve_fractions(fmt):
     return {6: 0.29, 10: 0.47, 15: 0.71, 20: 1.00}
 
 
+def sigmoid(z):
+    return 100.0 / (1.0 + math.exp(-z))
+
+
 def calculate_prediction(
     team1: str,
     team2: str,
@@ -257,7 +261,10 @@ def project_from_current_state(
     team_strength: float = 80,
     venue: str = "default",
     target: int = None,
-    current_balls: int = None
+    current_balls: int = None,
+    batting_team: str = "Batting Team",
+    bowling_team: str = "Bowling Team",
+    chasing_team_strength: float = None
 ):
     fmt, max_overs, max_balls, bpo = format_info(format_type)
     v_key, v_data = get_venue(venue)
@@ -271,7 +278,7 @@ def project_from_current_state(
             balls_bowled = overs_to_balls(current_overs, bpo)
 
     balls_bowled = max(1, min(max_balls, balls_bowled))
-    balls_left = max(1, max_balls - balls_bowled)
+    balls_left = max(0, max_balls - balls_bowled)
     wickets_left = max(1, 10 - current_wickets)
 
     if fmt == "ODI":
@@ -281,7 +288,8 @@ def project_from_current_state(
     else:
         par_total = v_data["t20_avg"]
 
-    par_total_adj = par_total * (1.0 + (team_strength - 78.0) * 0.004)
+    str_val = chasing_team_strength if chasing_team_strength is not None else team_strength
+    par_total_adj = par_total * (1.0 + (str_val - 78.0) * 0.004)
 
     crr = (current_runs / balls_bowled) * bpo if balls_bowled > 0 else 0.0
     base_rr = (par_total_adj / max_overs) * bpo if fmt != "100BALL" else (par_total_adj / max_balls)
@@ -298,12 +306,70 @@ def project_from_current_state(
 
     final_projected = int(round(current_runs + remaining_runs_est))
 
+    # ---------------- 2nd INNINGS CHASE MODE ----------------
+    if target is not None:
+        runs_needed = max(0, target - current_runs + 1)
+        if balls_left == 0:
+            req_rate = 99.0 if runs_needed > 0 else 0.0
+        else:
+            req_rate = (runs_needed / balls_left) * bpo
+
+        par_rate = (par_total_adj / max_overs) if fmt != "100BALL" else (par_total_adj / max_balls * bpo)
+        rate_diff = req_rate - par_rate
+
+        # Chase probability incorporating venue chase_bias and team strength
+        z = (
+            -0.42 * rate_diff
+            + 0.22 * (wickets_left - 5.0)
+            + (v_data["chase_bias"] * 0.12)
+            + ((str_val - 78.0) * 0.025)
+            + 0.10
+        )
+        if runs_needed <= 0:
+            chase_pct = 99.5
+        elif balls_left == 0:
+            chase_pct = 0.5
+        else:
+            chase_pct = sigmoid(z)
+        chase_pct = max(1.0, min(99.0, chase_pct))
+
+        return {
+            "format": fmt,
+            "mode": "chase",
+            "current_state": f"{current_runs}/{current_wickets} in {balls_to_overs_str(balls_bowled, bpo)} overs",
+            "venue": v_key,
+            "chase_target": target,
+            "runs_needed": runs_needed,
+            "balls_left": balls_left,
+            "required_run_rate": round(req_rate, 2),
+            "par_run_rate": round(par_rate, 2),
+            "win_probability_pct": {
+                batting_team: round(chase_pct, 2),
+                bowling_team: round(100.0 - chase_pct, 2)
+            }
+        }
+
+    # ---------------- 1st INNINGS LIVE MODE ----------------
+    # Wickets left & projected vs par
+    diff_vs_par = final_projected - par_total_adj
+    z_first = (
+        (diff_vs_par / 16.0)
+        + ((wickets_left - 5.0) * 0.15)
+        - (v_data["chase_bias"] * 0.12)
+        + ((team_strength - 78.0) * 0.015)
+        + 0.10
+    )
+    bat_win_pct = sigmoid(z_first)
+    if balls_left == 0:
+        bat_win_pct = sigmoid((diff_vs_par / 10.0) + 0.25)
+    bat_win_pct = max(5.0, min(95.0, bat_win_pct))
+
     forecasts = {}
     if fmt == "100BALL":
         checkpoints = [(25, "25 balls"), (50, "50 balls"), (75, "75 balls"), (100, "100 balls")]
         for cp_balls, label in checkpoints:
             if cp_balls > balls_bowled:
-                rem_frac = (cp_balls - balls_bowled) / balls_left
+                rem_frac = (cp_balls - balls_bowled) / max(1, balls_left)
                 est = int(round(current_runs + remaining_runs_est * rem_frac))
                 forecasts[label] = est
         if balls_bowled < 100:
@@ -313,35 +379,22 @@ def project_from_current_state(
         for ov in ov_list:
             cp_balls = ov * bpo
             if cp_balls > balls_bowled:
-                rem_frac = (cp_balls - balls_bowled) / balls_left
+                rem_frac = (cp_balls - balls_bowled) / max(1, balls_left)
                 est = int(round(current_runs + remaining_runs_est * rem_frac))
                 forecasts[f"{ov} overs"] = est
         if balls_bowled < max_balls:
             forecasts[f"{max_overs} overs"] = final_projected
 
-    result = {
+    return {
         "format": fmt,
+        "mode": "first_innings",
         "current_state": f"{current_runs}/{current_wickets} in {balls_to_overs_str(balls_bowled, bpo)} overs",
+        "venue": v_key,
+        "par_score": int(round(par_total_adj)),
         "projected_final_score": final_projected,
-        "updated_forecasts": forecasts
+        "updated_forecasts": forecasts,
+        "win_probability_pct": {
+            batting_team: round(bat_win_pct, 2),
+            bowling_team: round(100.0 - bat_win_pct, 2)
+        }
     }
-
-    if target is not None:
-        runs_needed = max(0, target - current_runs + 1)
-        req_rate = (runs_needed / balls_left) * bpo if balls_left > 0 else 99.0
-        par_rate = (par_total_adj / max_overs) if fmt != "100BALL" else (par_total_adj / max_balls * bpo)
-
-        rate_diff = req_rate - par_rate
-        z = -0.45 * rate_diff + 0.24 * (wickets_left - 5.0) + 0.15
-        chase_pct = 100.0 / (1.0 + math.exp(-z))
-        if runs_needed <= 0:
-            chase_pct = 99.5
-        chase_pct = max(2.0, min(98.0, chase_pct))
-
-        result["chase_target"] = target
-        result["runs_needed"] = runs_needed
-        result["required_run_rate"] = round(req_rate, 2)
-        result["chasing_team_win_pct"] = round(chase_pct, 2)
-        result["defending_team_win_pct"] = round(100.0 - chase_pct, 2)
-
-    return result
