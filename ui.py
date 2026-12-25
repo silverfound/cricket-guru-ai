@@ -30,7 +30,7 @@ UI_HTML = """<!DOCTYPE html>
   .modal-box { max-width: 600px; margin: 0 auto; background: #0f1a2b; border: 1px solid #24344d; border-radius: 16px; padding: 16px; }
   .modal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; border-bottom: 1px solid #1e2d44; padding-bottom: 12px; }
   .modal-title { font-size: 17px; font-weight: 800; color: #fff; }
-  .modal-sub { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+  .modal-sub { font-size: 12px; color: #94a3b8; margin-top: 4px; line-height: 1.4; }
   .close-btn { background: #1e2d44; color: #fff; border: none; width: 32px; height: 32px; border-radius: 8px; font-size: 18px; cursor: pointer; }
 
   .section { background: #111c2e; border: 1px solid #1e2d44; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
@@ -42,11 +42,13 @@ UI_HTML = """<!DOCTYPE html>
   .prob-bar .t2 { background: #3b82f6; }
   .prob-legend { display: flex; justify-content: space-between; font-size: 13px; color: #cbd5e1; }
 
-  .factor-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 6px 0; border-bottom: 1px dashed #1e2d44; }
+  .factor-row { display: flex; flex-direction: column; gap: 5px; font-size: 13px; padding: 8px 0; border-bottom: 1px dashed #1e2d44; }
   .factor-row:last-child { border-bottom: none; }
-  .factor-name { color: #cbd5e1; flex: 1; padding-right: 8px; }
+  .factor-name { color: #e2e8f0; font-weight: 600; }
+  .factor-teams { display: flex; justify-content: space-between; font-size: 12px; gap: 8px; }
   .fx-pos { color: #00e5a8; font-weight: 700; }
   .fx-neg { color: #f87171; font-weight: 700; }
+  .fx-zero { color: #94a3b8; font-weight: 600; }
 
   .forecast-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .fc-item { background: #172338; border-radius: 8px; padding: 8px; text-align: center; }
@@ -152,6 +154,21 @@ let currentTab = "live";
 let currentMatch = null;
 const API_BASE = "";
 
+function formatLocalTime(m) {
+  if (m.startDate) {
+    const ts = parseInt(m.startDate, 10);
+    if (!isNaN(ts) && ts > 0) {
+      const d = new Date(ts);
+      // Mobile / Device ke local timezone ke hisab se format
+      const dateStr = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+      const timeStr = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+      const tzShort = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      return `${dateStr}, ${timeStr} (${tzShort})`;
+    }
+  }
+  return (m.status || m.state || "").replace("GMT", "Local Time");
+}
+
 function switchTab(tab) {
   currentTab = tab;
   document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
@@ -182,16 +199,21 @@ function renderMatches() {
     list.innerHTML = '<div class="empty">No matches in this tab right now.</div>';
     return;
   }
-  list.innerHTML = arr.map((m, idx) => `
+  list.innerHTML = arr.map((m, idx) => {
+    const timeText = (m.category === "upcoming" || m.category === "live")
+      ? formatLocalTime(m)
+      : (m.status || m.state || formatLocalTime(m));
+    return `
     <div class="card">
       <div class="card-top">${m.league || m.format || "Cricket"}</div>
       <div class="card-title">${m.team1} vs ${m.team2}</div>
       <div class="card-info">🏟️ ${m.venue || "Venue TBA"}</div>
       <div class="card-info">Format: ${m.format || "T20"}</div>
-      <div class="card-time">🕒 ${m.status || m.state || ""}</div>
+      <div class="card-time">🕒 ${timeText}</div>
       <button class="predict-btn" onclick="openDetail(${idx})">🔮 Predict Winner</button>
     </div>
-  `).join("");
+  `;
+  }).join("");
 }
 
 function openDetail(idx) {
@@ -200,15 +222,20 @@ function openDetail(idx) {
   const pred = m.auto_prediction;
 
   document.getElementById("d-title").innerText = `${m.team1} vs ${m.team2}`;
-  document.getElementById("d-sub").innerText = `${m.format} • ${m.venue || "Venue TBA"} • ${m.status || ""}`;
+  document.getElementById("d-sub").innerText = `${m.format} • ${m.venue || "Venue TBA"} • ${formatLocalTime(m)}`;
 
-  // Populate toss dropdown
   const twSel = document.getElementById("in-toss-winner");
   twSel.innerHTML = `<option value="${m.team1}">${m.team1}</option><option value="${m.team2}">${m.team2}</option>`;
 
   renderPrediction(m, pred);
   document.getElementById("chase-result").style.display = "none";
   document.getElementById("detail-modal").classList.add("open");
+}
+
+function fmtPct(val) {
+  const n = Number(val) || 0;
+  if (Math.abs(n) < 0.05) return "0%";
+  return (n > 0 ? "+" : "") + n + "%";
 }
 
 function renderPrediction(m, pred) {
@@ -226,19 +253,19 @@ function renderPrediction(m, pred) {
   document.getElementById("prob-bar-t1").style.width = p1 + "%";
   document.getElementById("prob-bar-t2").style.width = p2 + "%";
 
-  // Factors
+  // Factors with clear team names
   const fList = document.getElementById("factor-list");
   const factors = pred.factor_breakdown_pct || [];
   fList.innerHTML = factors.map(f => {
-    const e1 = f.team1_effect_pct;
-    const e2 = f.team2_effect_pct;
-    const cls1 = e1 >= 0 ? "fx-pos" : "fx-neg";
-    const cls2 = e2 >= 0 ? "fx-pos" : "fx-neg";
+    const e1 = Number(f.team1_effect_pct) || 0;
+    const e2 = Number(f.team2_effect_pct) || 0;
+    const cls1 = Math.abs(e1) < 0.05 ? "fx-zero" : (e1 > 0 ? "fx-pos" : "fx-neg");
+    const cls2 = Math.abs(e2) < 0.05 ? "fx-zero" : (e2 > 0 ? "fx-pos" : "fx-neg");
     return `<div class="factor-row">
       <div class="factor-name">${f.factor}</div>
-      <div style="text-align:right; min-width:95px;">
-        <span class="${cls1}">${e1 >= 0 ? "+" : ""}${e1}%</span> /
-        <span class="${cls2}">${e2 >= 0 ? "+" : ""}${e2}%</span>
+      <div class="factor-teams">
+        <span class="${cls1}">${t1}: ${fmtPct(e1)}</span>
+        <span class="${cls2}">${t2}: ${fmtPct(e2)}</span>
       </div>
     </div>`;
   }).join("");
@@ -251,7 +278,6 @@ function renderPrediction(m, pred) {
     <div class="fc-item"><div class="fc-ov">${k}</div><div class="fc-val">${fc[k]}</div></div>
   `).join("");
 
-  // Overs label for 100-ball
   const fmt = (m.format || "T20").toUpperCase();
   if (fmt.includes("100")) {
     document.getElementById("lbl-overs").innerText = "Balls Bowled (0-100)";
@@ -282,8 +308,8 @@ async function applyLiveScore() {
   const m = currentMatch;
   const fmt = (m.format || "T20").toUpperCase();
   const oversVal = parseFloat(document.getElementById("in-overs").value || "0");
-  const runs = parseInt(document.getElementById("in-runs").value || "0");
-  const wkts = parseInt(document.getElementById("in-wickets").value || "0");
+  const runs = parseInt(document.getElementById("in-runs").value || "0", 10);
+  const wkts = parseInt(document.getElementById("in-wickets").value || "0", 10);
   const targetVal = document.getElementById("in-target").value;
 
   let url = `${API_BASE}/project?format_type=${encodeURIComponent(m.format || "T20")}&current_runs=${runs}&current_wickets=${wkts}&venue=${encodeURIComponent(m.venue || "default")}&team_strength=82`;
@@ -293,7 +319,7 @@ async function applyLiveScore() {
     url += `&current_overs=${oversVal}`;
   }
   if (targetVal && targetVal.trim() !== "") {
-    url += `&target=${parseInt(targetVal)}`;
+    url += `&target=${parseInt(targetVal, 10)}`;
   }
 
   try {
