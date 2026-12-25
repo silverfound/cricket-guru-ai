@@ -8,13 +8,35 @@ UI_HTML = """<!DOCTYPE html>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { background: #0b1220; color: #e2e8f0; padding-bottom: 40px; }
   .container { max-width: 600px; margin: 0 auto; padding: 12px; }
+
   .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
   .brand { font-size: 20px; font-weight: 800; color: #00e5a8; letter-spacing: 0.3px; }
   .refresh-btn { background: #172338; color: #94a3b8; border: 1px solid #26354d; padding: 6px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+
+  /* Sleek Single-Line Tabs */
   .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-  .tab { flex: 1; text-align: center; padding: 10px 6px; border-radius: 10px; background: #111c2e; border: 1px solid #1e2d44; color: #94a3b8; font-weight: 600; font-size: 14px; cursor: pointer; transition: 0.2s; }
-  .tab.active { background: #00e5a8; color: #06131c; border-color: #00e5a8; font-weight: 800; }
-  .tab .badge { display: inline-block; margin-left: 4px; font-size: 11px; background: rgba(0,0,0,0.18); padding: 1px 6px; border-radius: 99px; }
+  .tab {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 10px 4px; border-radius: 11px; background: #111c2e;
+    border: 1px solid #1e2d44; color: #94a3b8; font-weight: 600;
+    font-size: 13px; cursor: pointer; transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+  .tab.active {
+    background: linear-gradient(135deg, #00e5a8, #00c48c);
+    color: #06131c; border-color: #00e5a8; font-weight: 800;
+    box-shadow: 0 4px 12px rgba(0, 229, 168, 0.25);
+  }
+  .tab .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .tab .dot.live { background: #ef4444; }
+  .tab .dot.up { background: #f59e0b; }
+  .tab .dot.fin { background: #22c55e; }
+  .tab.active .badge { background: rgba(6, 19, 28, 0.18); color: #06131c; }
+  .tab .badge {
+    font-size: 11px; background: #172338; color: #cbd5e1;
+    padding: 1px 6px; border-radius: 99px; font-weight: 700;
+  }
+
   .card { background: #111c2e; border: 1px solid #1e2d44; border-radius: 14px; padding: 14px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
   .card-top { font-size: 12px; color: #00d1ff; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px; }
   .card-title { font-size: 17px; font-weight: 700; color: #ffffff; margin-bottom: 8px; }
@@ -38,17 +60,37 @@ UI_HTML = """<!DOCTYPE html>
 
   .prob-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-weight: 700; font-size: 15px; }
   .prob-bar { display: flex; height: 14px; border-radius: 99px; overflow: hidden; background: #1e2d44; margin-bottom: 10px; }
-  .prob-bar .t1 { background: #00e5a8; }
-  .prob-bar .t2 { background: #3b82f6; }
+  .prob-bar .t1 { background: #00e5a8; transition: width 0.3s; }
+  .prob-bar .t2 { background: #3b82f6; transition: width 0.3s; }
   .prob-legend { display: flex; justify-content: space-between; font-size: 13px; color: #cbd5e1; }
 
-  .factor-row { display: flex; flex-direction: column; gap: 5px; font-size: 13px; padding: 8px 0; border-bottom: 1px dashed #1e2d44; }
-  .factor-row:last-child { border-bottom: none; }
-  .factor-name { color: #e2e8f0; font-weight: 600; }
-  .factor-teams { display: flex; justify-content: space-between; font-size: 12px; gap: 8px; }
+  /* Cumulative Factor Cards */
+  .base-step {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #172338; border: 1px dashed #2b3d59; border-radius: 9px;
+    padding: 8px 10px; margin-bottom: 10px; font-size: 12px; color: #94a3b8;
+  }
+  .base-step b { color: #e2e8f0; }
+
+  .factor-card {
+    background: #0d1726; border: 1px solid #1a293f; border-radius: 10px;
+    padding: 9px 10px; margin-bottom: 8px;
+  }
+  .factor-card:last-child { margin-bottom: 0; }
+  .factor-name { color: #e2e8f0; font-weight: 700; font-size: 13px; margin-bottom: 5px; }
+  .factor-deltas { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; gap: 6px; }
   .fx-pos { color: #00e5a8; font-weight: 700; }
   .fx-neg { color: #f87171; font-weight: 700; }
-  .fx-zero { color: #94a3b8; font-weight: 600; }
+  .fx-zero { color: #64748b; font-weight: 600; }
+
+  .factor-after {
+    display: flex; justify-content: space-between; align-items: center;
+    border-top: 1px solid #1a293f; padding-top: 5px; font-size: 11.5px; color: #94a3b8;
+  }
+  .after-badge {
+    background: #172338; padding: 2px 7px; border-radius: 6px;
+    font-weight: 700; color: #e2e8f0;
+  }
 
   .forecast-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .fc-item { background: #172338; border-radius: 8px; padding: 8px; text-align: center; }
@@ -69,9 +111,15 @@ UI_HTML = """<!DOCTYPE html>
   </div>
 
   <div class="tabs">
-    <div class="tab active" id="tab-live" onclick="switchTab('live')">🔴 Live <span class="badge" id="cnt-live">0</span></div>
-    <div class="tab" id="tab-upcoming" onclick="switchTab('upcoming')">⏳ Upcoming <span class="badge" id="cnt-upcoming">0</span></div>
-    <div class="tab" id="tab-finished" onclick="switchTab('finished')">✅ Finished <span class="badge" id="cnt-finished">0</span></div>
+    <div class="tab active" id="tab-live" onclick="switchTab('live')">
+      <span class="dot live"></span> Live <span class="badge" id="cnt-live">0</span>
+    </div>
+    <div class="tab" id="tab-upcoming" onclick="switchTab('upcoming')">
+      <span class="dot up"></span> Upcoming <span class="badge" id="cnt-upcoming">0</span>
+    </div>
+    <div class="tab" id="tab-finished" onclick="switchTab('finished')">
+      <span class="dot fin"></span> Finished <span class="badge" id="cnt-finished">0</span>
+    </div>
   </div>
 
   <div id="match-list"><div class="empty">Loading matches...</div></div>
@@ -90,7 +138,7 @@ UI_HTML = """<!DOCTYPE html>
 
     <!-- Win Probability -->
     <div class="section">
-      <div class="section-title">Win Probability</div>
+      <div class="section-title">Final Win Probability</div>
       <div class="prob-row">
         <span id="prob-t1-name">Team 1</span>
         <span id="prob-t2-name">Team 2</span>
@@ -105,9 +153,9 @@ UI_HTML = """<!DOCTYPE html>
       </div>
     </div>
 
-    <!-- Factor Breakdown -->
+    <!-- Factor Breakdown Step-by-Step -->
     <div class="section">
-      <div class="section-title">Factor Impact (%)</div>
+      <div class="section-title">Factor Impact (Step-by-Step %)</div>
       <div id="factor-list"></div>
     </div>
 
@@ -159,11 +207,9 @@ function formatLocalTime(m) {
     const ts = parseInt(m.startDate, 10);
     if (!isNaN(ts) && ts > 0) {
       const d = new Date(ts);
-      // Mobile / Device ke local timezone ke hisab se format
       const dateStr = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
       const timeStr = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-      const tzShort = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-      return `${dateStr}, ${timeStr} (${tzShort})`;
+      return `${dateStr}, ${timeStr}`;
     }
   }
   return (m.status || m.state || "").replace("GMT", "Local Time");
@@ -253,22 +299,41 @@ function renderPrediction(m, pred) {
   document.getElementById("prob-bar-t1").style.width = p1 + "%";
   document.getElementById("prob-bar-t2").style.width = p2 + "%";
 
-  // Factors with clear team names
+  // Factor breakdown with before/after
   const fList = document.getElementById("factor-list");
   const factors = pred.factor_breakdown_pct || [];
-  fList.innerHTML = factors.map(f => {
+  let html = `
+    <div class="base-step">
+      <span>Starting Base Probability</span>
+      <span><b>${t1}: 50%</b> vs <b>${t2}: 50%</b></span>
+    </div>
+  `;
+
+  html += factors.map(f => {
     const e1 = Number(f.team1_effect_pct) || 0;
     const e2 = Number(f.team2_effect_pct) || 0;
+    const after1 = f.team1_after_pct ?? p1;
+    const after2 = f.team2_after_pct ?? p2;
+
     const cls1 = Math.abs(e1) < 0.05 ? "fx-zero" : (e1 > 0 ? "fx-pos" : "fx-neg");
     const cls2 = Math.abs(e2) < 0.05 ? "fx-zero" : (e2 > 0 ? "fx-pos" : "fx-neg");
-    return `<div class="factor-row">
-      <div class="factor-name">${f.factor}</div>
-      <div class="factor-teams">
-        <span class="${cls1}">${t1}: ${fmtPct(e1)}</span>
-        <span class="${cls2}">${t2}: ${fmtPct(e2)}</span>
+
+    return `
+      <div class="factor-card">
+        <div class="factor-name">${f.factor}</div>
+        <div class="factor-deltas">
+          <span class="${cls1}">${t1}: ${fmtPct(e1)}</span>
+          <span class="${cls2}">${t2}: ${fmtPct(e2)}</span>
+        </div>
+        <div class="factor-after">
+          <span>After this factor:</span>
+          <span class="after-badge">${t1} ${after1}% | ${t2} ${after2}%</span>
+        </div>
       </div>
-    </div>`;
+    `;
   }).join("");
+
+  fList.innerHTML = html;
 
   // Score projection
   const sp = pred.score_projection || {};
