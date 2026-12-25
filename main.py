@@ -1,6 +1,6 @@
-from fastapi import FastAPI, Query
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from scraper import fetch_live_matches, get_debug
+from scraper import fetch_live_matches
 from model import calculate_prediction, project_from_current_state
 
 app = FastAPI(title="Cricket Guru AI Backend")
@@ -24,7 +24,7 @@ def health():
 @app.get("/live")
 def live_matches():
     matches = fetch_live_matches()
-    return {"count": len(matches), "matches": matches, "debug": get_debug()}
+    return {"count": len(matches), "matches": matches}
 
 @app.get("/predict")
 def predict(
@@ -74,7 +74,6 @@ def project(
 
 @app.get("/demo")
 def demo():
-    # 1. Pre-match prediction example: Pakistan vs India T20 at Sharjah
     pre = calculate_prediction(
         team1="Pakistan",
         team2="India",
@@ -87,7 +86,6 @@ def demo():
         form_team1_wins=3,
         form_team2_wins=4
     )
-    # 2. Mid-innings re-forecast example: Pakistan 50/1 in 6 overs
     mid = project_from_current_state(
         format_type="T20",
         current_overs=6.0,
@@ -96,7 +94,6 @@ def demo():
         team_strength=82,
         venue="Sharjah"
     )
-    # 3. Chase example: Target 170, after 6 overs 40/2
     chase = project_from_current_state(
         format_type="T20",
         current_overs=6.0,
