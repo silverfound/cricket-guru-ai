@@ -24,12 +24,15 @@ jobs:
       - name: Download Cricsheet data
         run: |
           mkdir -p data/cricsheet
-          curl -L -o data/cricsheet/odis.zip https://cricsheet.org/downloads/odis_json.zip
-          curl -L -o data/cricsheet/t20s.zip https://cricsheet.org/downloads/t20s_json.zip
-          curl -L -o data/cricsheet/hundred.zip https://cricsheet.org/downloads/hundred_json.zip
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+
+          curl -fL -A "$UA" -o data/cricsheet/odis.zip https://cricsheet.org/downloads/odis_json.zip
+          curl -fL -A "$UA" -o data/cricsheet/t20s.zip https://cricsheet.org/downloads/t20s_json.zip
+          curl -fL -A "$UA" -o data/cricsheet/hnd.zip https://cricsheet.org/downloads/hnd_json.zip
+
           unzip -q data/cricsheet/odis.zip -d data/cricsheet/
           unzip -q data/cricsheet/t20s.zip -d data/cricsheet/
-          unzip -q data/cricsheet/hundred.zip -d data/cricsheet/
+          unzip -q data/cricsheet/hnd.zip -d data/cricsheet/
           rm data/cricsheet/*.zip
 
       - name: Train model
