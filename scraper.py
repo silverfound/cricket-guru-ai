@@ -3,7 +3,7 @@ import json
 import re
 import requests
 
-CACHE_TTL = 600  # 10 minute
+CACHE_TTL = 600  # 10 minute safe cache
 _cache = {"timestamp": 0, "matches": [], "debug": {}}
 
 MAJOR_LEAGUES = [
@@ -12,52 +12,72 @@ MAJOR_LEAGUES = [
     "cpl", "caribbean premier league", "mlc", "major league cricket",
     "the hundred", "hundred", "ilt20", "international league t20",
     "sa20", "lpl", "lanka premier league", "bpl", "bangladesh premier league",
-    "t20 blast", "vitality blast", "super smash", "lca", "legends league"
+    "t20 blast", "vitality blast", "super smash"
 ]
 
-INTL_KEYWORDS = [
+INTL_COUNTRIES = [
     "india", "australia", "england", "pakistan", "south africa", "new zealand",
     "sri lanka", "bangladesh", "afghanistan", "west indies", "ireland", "zimbabwe",
     "scotland", "netherlands", "namibia", "usa", "united states", "oman", "nepal",
-    "uae", "united arab emirates", "canada", "hong kong", "papua new guinea",
-    "italy", "germany", "jersey", "kenya", "uganda", "malaysia", "singapore"
+    "uae", "united arab emirates", "canada", "hong kong", "papua new guinea"
 ]
 
 def norm(s):
     return str(s or "").strip().lower()
 
+def is_intl_team(name):
+    n = norm(name).replace(" women", "").strip()
+    if not n:
+        return False
+    for c in INTL_COUNTRIES:
+        if c in n or n in c:
+            return True
+    return False
+
 def is_valid_match(match):
     title = norm(match.get("title"))
     fmt = (match.get("format") or "").upper()
     league = norm(match.get("league"))
-    teams_text = norm(f"{match.get('team1','')} {match.get('team2','')} {title}")
+    team1 = match.get("team1", "")
+    team2 = match.get("team2", "")
 
     # Test / First-class / Local club bilkul nahi chahiye
     if "TEST" in fmt or "test" in title:
         return False
-    if any(x in title for x in ["first-class", "list a", "club", "local", "county championship"]):
+    if any(x in title for x in ["first-class", "list a", "club", "local", "county championship", "silver league", "d3 trophy"]):
         return False
 
     # Sirf T20/T20I/ODI/100-ball formats
     if not any(f in fmt for f in ["T20", "ODI", "100", "IT20"]) and fmt != "":
         return False
 
-    # Major League check
+    # 1. Major Leagues allowed
     if any(lg in league or lg in title for lg in MAJOR_LEAGUES):
         return True
 
-    # International teams check (Men ya Women)
-    if any(country in teams_text for country in INTL_KEYWORDS):
-        # ODI ya T20I international
-        if any(k in title or k in league for k in ["odi", "t20i", "it20", "women", "international"]):
-            return True
-        if fmt in ["T20I", "IT20", "ODI"]:
-            return True
+    # 2. International match: dono teams country names hon
+    if is_intl_team(team1) and is_intl_team(team2):
+        return True
 
     return False
 
+def classify_status(state, status):
+    s_state = norm(state)
+    s_status = norm(status)
+
+    if any(k in s_status for k in ["won by", "match drawn", "no result", "abandoned", "tied"]):
+        return "finished"
+    if any(k in s_state for k in ["complete", "won", "draw", "abandon", "no result"]):
+        return "finished"
+
+    if "preview" in s_state or "upcoming" in s_state:
+        return "upcoming"
+    if "starts at" in s_status or "match starts" in s_status:
+        return "upcoming"
+
+    return "live"
+
 def extract_balanced_json(text, start_idx):
-    """start_idx '{' par ho, balanced object nikaal kar return kare."""
     depth = 0
     in_str = False
     esc = False
@@ -82,7 +102,6 @@ def extract_balanced_json(text, start_idx):
     return None
 
 def parse_next_flight(html):
-    """Cricbuzz Next.js flight data se saare matches nikaalta hai."""
     chunks = re.findall(r'self\.__next_f\.push\(\[1,"(.*?)"\]\)', html, flags=re.S)
     combined = ""
     for c in chunks:
@@ -121,6 +140,8 @@ def parse_next_flight(html):
         start_ts = obj.get("startDate") or 0
 
         title = f"{team1} vs {team2} - {desc}".strip(" -")
+        category = classify_status(state, status)
+
         item = {
             "id": str(mid),
             "title": title,
@@ -131,6 +152,7 @@ def parse_next_flight(html):
             "venue": f"{venue}, {city}".strip(", "),
             "state": state,
             "status": status,
+            "category": category,
             "startDate": start_ts
         }
         if is_valid_match(item):
@@ -139,8 +161,7 @@ def parse_next_flight(html):
 
     return matches
 
-def fetch_live_matches(force=False):
-    """Live + Upcoming 24h matches Cricbuzz se lata hai."""
+def fetch_all_matches(force=False):
     now = time.time()
     if not force and (now - _cache["timestamp"] < CACHE_TTL) and _cache["matches"]:
         return _cache["matches"]
@@ -174,43 +195,13 @@ def fetch_live_matches(force=False):
         except Exception as e:
             debug[url] = f"err: {str(e)[:80]}"
 
-    # Agar flight se kuch na mile to alternate JSON API try karo
-    if not all_matches:
-        for api_url in [
-            "https://www.cricbuzz.com/api/mycricket/live",
-            "https://www.cricbuzz.com/api/mycricket/upcoming"
-        ]:
-            try:
-                r = requests.get(api_url, headers=headers, timeout=15)
-                debug[api_url] = r.status_code
-                if r.status_code == 200:
-                    data = r.json()
-                    for t in data.get("typeMatches", []):
-                        for sm in t.get("seriesMatches", []):
-                            for w in (sm.get("seriesAdWrapper", {}).get("matches", [])):
-                                info = w.get("matchInfo", {})
-                                item = {
-                                    "id": str(info.get("matchId")),
-                                    "title": info.get("matchDesc", ""),
-                                    "team1": (info.get("team1") or {}).get("teamName", ""),
-                                    "team2": (info.get("team2") or {}).get("teamName", ""),
-                                    "format": info.get("matchFormat", ""),
-                                    "league": info.get("seriesName", ""),
-                                    "venue": (info.get("venueInfo") or {}).get("ground", ""),
-                                    "state": info.get("stateTitle", ""),
-                                    "status": info.get("status", ""),
-                                    "startDate": info.get("startDate", 0)
-                                }
-                                if item["id"] not in seen_ids and is_valid_match(item):
-                                    seen_ids.add(item["id"])
-                                    all_matches.append(item)
-            except Exception as e:
-                debug[api_url] = f"err: {str(e)[:80]}"
-
     _cache["timestamp"] = now
     _cache["matches"] = all_matches
     _cache["debug"] = debug
     return all_matches
+
+def fetch_live_matches(force=False):
+    return fetch_all_matches(force=force)
 
 def get_debug():
     return _cache.get("debug", {})
