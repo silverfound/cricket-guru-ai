@@ -1,7 +1,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 from scraper import fetch_all_matches, get_debug
 from model import calculate_prediction, project_from_current_state
+from ui import UI_HTML
 
 app = FastAPI(title="Cricket Guru AI Backend")
 
@@ -27,9 +29,10 @@ def enrich(matches):
         out.append(mc)
     return out
 
-@app.get("/")
-def root():
-    return {"status": "ok", "message": "Cricket Guru AI backend is running"}
+@app.get("/", response_class=HTMLResponse)
+@app.get("/ui", response_class=HTMLResponse)
+def serve_ui():
+    return HTMLResponse(content=UI_HTML)
 
 @app.get("/health")
 def health():
