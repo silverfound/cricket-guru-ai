@@ -141,15 +141,27 @@ def calculate_prediction(
     factors = []
     prob1 = 50.0
 
+    def add_factor(factor_name, delta):
+        nonlocal prob1
+        before1 = round(prob1, 2)
+        before2 = round(100.0 - prob1, 2)
+        prob1 = max(2.0, min(98.0, prob1 + delta))
+        after1 = round(prob1, 2)
+        after2 = round(100.0 - prob1, 2)
+        factors.append({
+            "factor": factor_name,
+            "team1_before_pct": before1,
+            "team2_before_pct": before2,
+            "team1_effect_pct": round(delta, 2),
+            "team2_effect_pct": round(-delta, 2),
+            "team1_after_pct": after1,
+            "team2_after_pct": after2
+        })
+
     # 1. Modern Team Strength
     strength_eff = (s1 - s2) * 0.85
     strength_eff = max(-25.0, min(25.0, strength_eff))
-    prob1 += strength_eff
-    factors.append({
-        "factor": "Modern Team Strength (2023-2026)",
-        "team1_effect_pct": round(strength_eff, 2),
-        "team2_effect_pct": round(-strength_eff, 2)
-    })
+    add_factor("Modern Team Strength (2023-2026)", strength_eff)
 
     # 2. Venue / Chase factor
     venue_eff_t1 = 0.0
@@ -173,12 +185,7 @@ def calculate_prediction(
     else:
         venue_eff_t1 = 0.0
 
-    prob1 += venue_eff_t1
-    factors.append({
-        "factor": f"Venue/Pitch ({v_key}: {v_data['pitch']})",
-        "team1_effect_pct": round(venue_eff_t1, 2),
-        "team2_effect_pct": round(-venue_eff_t1, 2)
-    })
+    add_factor(f"Venue/Pitch ({v_key}: {v_data['pitch']})", venue_eff_t1)
 
     # 3. Toss factor
     toss_eff_t1 = 0.0
@@ -187,36 +194,21 @@ def calculate_prediction(
             toss_eff_t1 = 1.5
         elif tw in t2_n or t2_n in tw:
             toss_eff_t1 = -1.5
-    prob1 += toss_eff_t1
-    factors.append({
-        "factor": f"Toss Factor ({toss_winner or 'N/A'} chose {toss_decision or 'N/A'})",
-        "team1_effect_pct": round(toss_eff_t1, 2),
-        "team2_effect_pct": round(-toss_eff_t1, 2)
-    })
+    add_factor(f"Toss Factor ({toss_winner or 'N/A'} chose {toss_decision or 'N/A'})", toss_eff_t1)
 
     # 4. Head-to-Head
     h2h_ratio = (h2h_team1_wins / h2h_total) if h2h_total > 0 else 0.5
     h2h_eff = (h2h_ratio - 0.5) * 14.0
-    prob1 += h2h_eff
-    factors.append({
-        "factor": f"Head-to-Head (Last {h2h_total})",
-        "team1_effect_pct": round(h2h_eff, 2),
-        "team2_effect_pct": round(-h2h_eff, 2)
-    })
+    add_factor(f"Head-to-Head (Last {h2h_total})", h2h_eff)
 
     # 5. Recent Form
     total_form = form_team1_wins + form_team2_wins
     form_ratio = (form_team1_wins / total_form) if total_form > 0 else 0.5
     form_eff = (form_ratio - 0.5) * 10.0
-    prob1 += form_eff
-    factors.append({
-        "factor": "Recent Form (Last 5 matches)",
-        "team1_effect_pct": round(form_eff, 2),
-        "team2_effect_pct": round(-form_eff, 2)
-    })
+    add_factor("Recent Form (Last 5 matches)", form_eff)
 
-    prob1 = max(2.0, min(98.0, prob1))
-    prob2 = 100.0 - prob1
+    prob1 = round(prob1, 2)
+    prob2 = round(100.0 - prob1, 2)
 
     # Score projection
     if fmt == "ODI":
@@ -244,9 +236,10 @@ def calculate_prediction(
 
     return {
         "match": f"{team1} vs {team2} ({fmt}) @ {venue}",
+        "base_probability_pct": {team1: 50.0, team2: 50.0},
         "win_probability_pct": {
-            team1: round(prob1, 2),
-            team2: round(prob2, 2)
+            team1: prob1,
+            team2: prob2
         },
         "factor_breakdown_pct": factors,
         "score_projection": {
@@ -338,7 +331,6 @@ def project_from_current_state(
         req_rate = (runs_needed / balls_left) * bpo if balls_left > 0 else 99.0
         par_rate = (par_total_adj / max_overs) if fmt != "100BALL" else (par_total_adj / max_balls * bpo)
 
-        # Calibrated chase win probability (sigmoid based on required rate vs par rate & wickets)
         rate_diff = req_rate - par_rate
         z = -0.45 * rate_diff + 0.24 * (wickets_left - 5.0) + 0.15
         chase_pct = 100.0 / (1.0 + math.exp(-z))
