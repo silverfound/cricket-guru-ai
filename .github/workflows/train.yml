@@ -30,9 +30,9 @@ jobs:
           curl -fL -A "$UA" -o data/cricsheet/t20s.zip https://cricsheet.org/downloads/t20s_json.zip
           curl -fL -A "$UA" -o data/cricsheet/hnd.zip https://cricsheet.org/downloads/hnd_json.zip
 
-          unzip -q data/cricsheet/odis.zip -d data/cricsheet/
-          unzip -q data/cricsheet/t20s.zip -d data/cricsheet/
-          unzip -q data/cricsheet/hnd.zip -d data/cricsheet/
+          unzip -oq data/cricsheet/odis.zip -d data/cricsheet/
+          unzip -oq data/cricsheet/t20s.zip -d data/cricsheet/
+          unzip -oq data/cricsheet/hnd.zip -d data/cricsheet/
           rm data/cricsheet/*.zip
 
       - name: Train model
