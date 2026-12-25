@@ -1,5 +1,7 @@
 # Unified Cricket AI Prediction Model (Modern Cricket 2023-2026 Base)
-# Supports T20, ODI, 100-ball, Men/Women, Major Leagues
+# Supports T20, ODI, 100-ball, Men/Women, Major Leagues, Pre-match & Live Re-Forecast
+
+import math
 
 TEAM_STRENGTH = {
     # Men International
@@ -7,16 +9,21 @@ TEAM_STRENGTH = {
     "new zealand": 85, "pakistan": 82, "sri lanka": 78, "afghanistan": 80,
     "bangladesh": 75, "west indies": 74, "ireland": 68, "zimbabwe": 66,
     "scotland": 65, "netherlands": 64, "namibia": 62, "usa": 60, "oman": 58,
+    "united states": 60, "uae": 58, "nepal": 62,
+
     # Women International
     "india women": 90, "australia women": 94, "england women": 86,
     "south africa women": 82, "new zealand women": 80, "pakistan women": 75,
     "west indies women": 72, "sri lanka women": 70, "bangladesh women": 66,
+    "ireland women": 64,
+
     # Major Franchises (IPL, BBL, PSL, etc.)
     "mumbai indians": 88, "chennai super kings": 87, "royal challengers bengaluru": 86,
     "kolkata knight riders": 85, "rajasthan royals": 84, "sunrisers hyderabad": 84,
     "gujarat titans": 83, "delhi capitals": 80, "punjab kings": 78, "lucknow super giants": 81,
     "sydney sixers": 84, "perth scorchers": 85, "melbourne stars": 81,
     "brisbane heat": 86, "hobart hurricanes": 82, "adelaide strikers": 80,
+    "melbourne renegades": 78, "sydney thunder": 80,
     "lahore qalandars": 82, "multan sultans": 84, "islamabad united": 83,
     "karachi kings": 79, "peshawar zalmi": 81, "quetta gladiators": 78,
 }
@@ -28,10 +35,20 @@ VENUES = {
     "gaba": {"t20_avg": 175, "odi_avg": 295, "100_avg": 142, "chase_bias": -4.0, "pitch": "bouncy/pace"},
     "perth": {"t20_avg": 170, "odi_avg": 290, "100_avg": 138, "chase_bias": -2.0, "pitch": "fast/bouncy"},
     "mcg": {"t20_avg": 165, "odi_avg": 285, "100_avg": 134, "chase_bias": 1.0, "pitch": "large ground"},
+    "sydney": {"t20_avg": 162, "odi_avg": 278, "100_avg": 132, "chase_bias": 1.5, "pitch": "balanced"},
     "wankhede": {"t20_avg": 180, "odi_avg": 295, "100_avg": 145, "chase_bias": 2.0, "pitch": "flat/high scoring"},
     "chinnaswamy": {"t20_avg": 190, "odi_avg": 305, "100_avg": 150, "chase_bias": 3.0, "pitch": "very flat"},
     "eden gardens": {"t20_avg": 170, "odi_avg": 280, "100_avg": 136, "chase_bias": 1.0, "pitch": "balanced"},
+    "cuttack": {"t20_avg": 168, "odi_avg": 282, "100_avg": 136, "chase_bias": 2.0, "pitch": "balanced"},
+    "barabati": {"t20_avg": 168, "odi_avg": 282, "100_avg": 136, "chase_bias": 2.0, "pitch": "balanced"},
+    "benoni": {"t20_avg": 158, "odi_avg": 270, "100_avg": 128, "chase_bias": 3.0, "pitch": "pace/bounce"},
+    "willowmoore": {"t20_avg": 158, "odi_avg": 270, "100_avg": 128, "chase_bias": 3.0, "pitch": "pace/bounce"},
+    "mirpur": {"t20_avg": 150, "odi_avg": 255, "100_avg": 125, "chase_bias": 1.0, "pitch": "slow/turning"},
+    "peshawar": {"t20_avg": 172, "odi_avg": 285, "100_avg": 138, "chase_bias": 2.0, "pitch": "flat"},
     "lords": {"t20_avg": 160, "odi_avg": 275, "100_avg": 130, "chase_bias": -1.0, "pitch": "seam/swing"},
+    "karachi": {"t20_avg": 168, "odi_avg": 275, "100_avg": 136, "chase_bias": 1.5, "pitch": "balanced"},
+    "lahore": {"t20_avg": 170, "odi_avg": 278, "100_avg": 138, "chase_bias": 2.0, "pitch": "flat"},
+    "colombo": {"t20_avg": 155, "odi_avg": 265, "100_avg": 128, "chase_bias": 1.0, "pitch": "spin/slow"},
     "default": {"t20_avg": 165, "odi_avg": 280, "100_avg": 134, "chase_bias": 0.0, "pitch": "balanced"},
 }
 
@@ -46,15 +63,17 @@ def get_strength(team):
         return 72.0
     if t in TEAM_STRENGTH:
         return float(TEAM_STRENGTH[t])
-    # Exact women check pehle, phir longest key match
+
     keys = sorted(TEAM_STRENGTH.keys(), key=len, reverse=True)
     if "women" in t:
         for k in keys:
             if "women" in k and (k in t or t in k):
                 return float(TEAM_STRENGTH[k])
+
     for k in keys:
         if "women" not in k and (k in t or t in k):
             return float(TEAM_STRENGTH[k])
+
     return 72.0
 
 
@@ -80,7 +99,6 @@ def overs_to_balls(overs, balls_per_over):
     full = int(overs)
     frac = overs - full
     extra = int(round(frac * 10))
-    # Cricket notation: .1 to .5 -> balls (max 5)
     if extra >= balls_per_over:
         extra = balls_per_over - 1
     return full * balls_per_over + extra
@@ -93,14 +111,10 @@ def balls_to_overs_str(balls, balls_per_over):
 
 
 def curve_fractions(fmt):
-    """Cumulative fraction of total score at checkpoints."""
     if fmt == "ODI":
-        # Checkpoints: 10, 20, 30, 35, 40, 50
         return {10: 0.21, 20: 0.40, 30: 0.57, 35: 0.66, 40: 0.76, 50: 1.00}
     if fmt == "100BALL":
-        # Checkpoints in balls: 25, 50, 75, 100
         return {25: 0.24, 50: 0.47, 75: 0.72, 100: 1.00}
-    # T20: 6, 10, 15, 20 overs
     return {6: 0.29, 10: 0.47, 15: 0.71, 20: 1.00}
 
 
@@ -127,7 +141,7 @@ def calculate_prediction(
     factors = []
     prob1 = 50.0
 
-    # 1. Strength factor
+    # 1. Modern Team Strength
     strength_eff = (s1 - s2) * 0.85
     strength_eff = max(-25.0, min(25.0, strength_eff))
     prob1 += strength_eff
@@ -137,8 +151,7 @@ def calculate_prediction(
         "team2_effect_pct": round(-strength_eff, 2)
     })
 
-    # 2. Venue/Chase factor
-    # chase_bias > 0 => chasing team gets advantage; < 0 => defending/first-bat gets advantage
+    # 2. Venue / Chase factor
     venue_eff_t1 = 0.0
     tw = norm(toss_winner)
     td = norm(toss_decision)
@@ -152,13 +165,12 @@ def calculate_prediction(
         elif is_bat:
             chasing_team = 2 if (tw in t1_n or t1_n in tw) else (1 if (tw in t2_n or t2_n in tw) else None)
 
-    chase_adv = v_data["chase_bias"] * 0.6  # scale to ~ +/- 3%
+    chase_adv = v_data["chase_bias"] * 0.6
     if chasing_team == 1:
         venue_eff_t1 = chase_adv
     elif chasing_team == 2:
         venue_eff_t1 = -chase_adv
     else:
-        # No toss decision: neutral pitch effect
         venue_eff_t1 = 0.0
 
     prob1 += venue_eff_t1
@@ -168,7 +180,7 @@ def calculate_prediction(
         "team2_effect_pct": round(-venue_eff_t1, 2)
     })
 
-    # 3. Toss factor (winning toss gives small edge)
+    # 3. Toss factor
     toss_eff_t1 = 0.0
     if tw:
         if tw in t1_n or t1_n in tw:
@@ -206,7 +218,7 @@ def calculate_prediction(
     prob1 = max(2.0, min(98.0, prob1))
     prob2 = 100.0 - prob1
 
-    # Score projection: average of both teams' batting strength relative to 78 baseline
+    # Score projection
     if fmt == "ODI":
         base_avg = v_data["odi_avg"]
     elif fmt == "100BALL":
@@ -224,7 +236,7 @@ def calculate_prediction(
             progression[f"{cp} balls"] = int(round(projected_total * frac))
         else:
             progression[f"{cp} overs"] = int(round(projected_total * frac))
-    # Ensure final matches exactly
+
     if fmt == "100BALL":
         progression["100 balls"] = projected_total
     else:
@@ -261,7 +273,6 @@ def project_from_current_state(
         balls_bowled = int(current_balls)
     else:
         if fmt == "100BALL":
-            # 100-ball: allow overs as 5-ball overs (0-20) or balls if >20
             balls_bowled = int(round(current_overs * 5))
         else:
             balls_bowled = overs_to_balls(current_overs, bpo)
@@ -270,7 +281,6 @@ def project_from_current_state(
     balls_left = max(1, max_balls - balls_bowled)
     wickets_left = max(1, 10 - current_wickets)
 
-    # Baseline par score from venue
     if fmt == "ODI":
         par_total = v_data["odi_avg"]
     elif fmt == "100BALL":
@@ -278,31 +288,23 @@ def project_from_current_state(
     else:
         par_total = v_data["t20_avg"]
 
-    # Adjust par by team strength
     par_total_adj = par_total * (1.0 + (team_strength - 78.0) * 0.004)
 
-    # Expected total remaining from baseline & wickets
     crr = (current_runs / balls_bowled) * bpo if balls_bowled > 0 else 0.0
     base_rr = (par_total_adj / max_overs) * bpo if fmt != "100BALL" else (par_total_adj / max_balls)
-    # Blend current run rate with venue baseline (more current rate as match progresses)
     progress = balls_bowled / max_balls
-    blend = 0.35 + 0.45 * progress  # 35%..80% weight to current run rate
-    expected_rr_per_ball = ((crr * blend) + (base_rr / bpo * (1 - blend))) / bpo
+    blend = 0.35 + 0.45 * progress
+    expected_rr_per_ball = ((crr * blend) + ((base_rr / bpo) * (1.0 - blend))) / bpo
 
-    # Death overs surge if wickets in hand
-    death_start = 0.75  # last 25% balls
-    wicket_factor = 0.75 + (wickets_left / 10.0) * 0.35  # 0.785 (1 wkt left) to 1.10 (10 left)
-    # Cap realistic max run rate
+    death_start = 0.75
+    wicket_factor = 0.75 + (wickets_left / 10.0) * 0.35
     remaining_runs_est = balls_left * expected_rr_per_ball * wicket_factor
 
-    # If in death overs and wickets left >= 5, small surge
     if progress > death_start and wickets_left >= 5:
         remaining_runs_est *= 1.10
 
     final_projected = int(round(current_runs + remaining_runs_est))
 
-    # Build checkpoint forecasts consistent with final_projected
-    fracs = curve_fractions(fmt)
     forecasts = {}
     if fmt == "100BALL":
         checkpoints = [(25, "25 balls"), (50, "50 balls"), (75, "75 balls"), (100, "100 balls")]
@@ -314,7 +316,8 @@ def project_from_current_state(
         if balls_bowled < 100:
             forecasts["100 balls"] = final_projected
     else:
-        for ov in (10, 20, 30, 35, 40, 50) if fmt == "ODI" else (6, 10, 15, 20):
+        ov_list = (10, 20, 30, 35, 40, 50) if fmt == "ODI" else (6, 10, 15, 20)
+        for ov in ov_list:
             cp_balls = ov * bpo
             if cp_balls > balls_bowled:
                 rem_frac = (cp_balls - balls_bowled) / balls_left
@@ -333,15 +336,11 @@ def project_from_current_state(
     if target is not None:
         runs_needed = max(0, target - current_runs + 1)
         req_rate = (runs_needed / balls_left) * bpo if balls_left > 0 else 99.0
+        par_rate = (par_total_adj / max_overs) if fmt != "100BALL" else (par_total_adj / max_balls * bpo)
 
-        # Chase win probability model
-        par_at_end = par_total_adj
-        # Effective target ratio vs par
-        diff_needed = runs_needed - (base_rr / bpo * balls_left)
-        # Higher req_rate and fewer wickets => lower chase chance
-        z = 0.35 - (req_rate - (par_total_adj / max_overs)) * 0.28 + (wickets_left - 5) * 0.22
-        # Sigmoid to percentage
-        import math
+        # Calibrated chase win probability (sigmoid based on required rate vs par rate & wickets)
+        rate_diff = req_rate - par_rate
+        z = -0.45 * rate_diff + 0.24 * (wickets_left - 5.0) + 0.15
         chase_pct = 100.0 / (1.0 + math.exp(-z))
         if runs_needed <= 0:
             chase_pct = 99.5
