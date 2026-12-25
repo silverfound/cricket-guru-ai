@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from scraper import fetch_all_matches, get_debug
-from model import calculate_prediction, project_from_current_state
+from model import calculate_prediction, project_from_current_state, get_strength
 from ui import UI_HTML
 
 app = FastAPI(title="Cricket Guru AI Backend")
@@ -94,11 +94,20 @@ def project(
     team_strength: float = 82,
     venue: str = "sharjah",
     target: int = None,
-    current_balls: int = None
+    current_balls: int = None,
+    batting_team: str = "Batting Team",
+    bowling_team: str = "Bowling Team",
+    chasing_team: str = None
 ):
+    str_val = team_strength
+    if chasing_team:
+        str_val = get_strength(chasing_team)
+
     return project_from_current_state(
         format_type=format_type, current_overs=current_overs,
         current_runs=current_runs, current_wickets=current_wickets,
-        team_strength=team_strength, venue=venue,
-        target=target, current_balls=current_balls
+        team_strength=str_val, venue=venue,
+        target=target, current_balls=current_balls,
+        batting_team=batting_team, bowling_team=bowling_team,
+        chasing_team_strength=str_val
     )
