@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from scraper import fetch_live_matches, get_debug
+from scraper import fetch_all_matches, get_debug
 from model import calculate_prediction, project_from_current_state
 
 app = FastAPI(title="Cricket Guru AI Backend")
@@ -13,6 +13,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+def enrich(matches):
+    out = []
+    for m in matches:
+        pred = calculate_prediction(
+            team1=m["team1"],
+            team2=m["team2"],
+            format_type=m["format"] or "T20",
+            venue=m["venue"] or "default"
+        )
+        mc = dict(m)
+        mc["auto_prediction"] = pred
+        out.append(mc)
+    return out
+
 @app.get("/")
 def root():
     return {"status": "ok", "message": "Cricket Guru AI backend is running"}
@@ -21,26 +35,32 @@ def root():
 def health():
     return {"status": "healthy"}
 
-@app.get("/live")
-def live_matches():
-    matches = fetch_live_matches()
-    enriched = []
-    for m in matches:
-        # Har match ke sath automatic model prediction attach karo
-        pred = calculate_prediction(
-            team1=m["team1"],
-            team2=m["team2"],
-            format_type=m["format"] or "T20",
-            venue=m["venue"] or "default"
-        )
-        m_copy = dict(m)
-        m_copy["auto_prediction"] = pred
-        enriched.append(m_copy)
+@app.get("/matches")
+def matches():
+    all_m = fetch_all_matches()
+    live_list = enrich([m for m in all_m if m.get("category") == "live"])
+    upcoming_list = enrich([m for m in all_m if m.get("category") == "upcoming"])
+    finished_list = enrich([m for m in all_m if m.get("category") == "finished"])
+
     return {
-        "count": len(enriched),
-        "matches": enriched,
+        "tabs": {
+            "live": live_list,
+            "upcoming": upcoming_list,
+            "finished": finished_list
+        },
+        "counts": {
+            "live": len(live_list),
+            "upcoming": len(upcoming_list),
+            "finished": len(finished_list)
+        },
         "debug": get_debug()
     }
+
+@app.get("/live")
+def live_only():
+    all_m = fetch_all_matches()
+    live_list = enrich([m for m in all_m if m.get("category") == "live"])
+    return {"count": len(live_list), "matches": live_list}
 
 @app.get("/predict")
 def predict(
@@ -79,16 +99,3 @@ def project(
         team_strength=team_strength, venue=venue,
         target=target, current_balls=current_balls
     )
-
-@app.get("/demo")
-def demo():
-    pre_t20 = calculate_prediction(
-        team1="Pakistan", team2="India", format_type="T20", venue="Sharjah",
-        toss_winner="India", toss_decision="bowl",
-        h2h_team1_wins=3, h2h_total=10, form_team1_wins=3, form_team2_wins=4
-    )
-    mid_t20 = project_from_current_state(
-        format_type="T20", current_overs=6.0, current_runs=50, current_wickets=1,
-        team_strength=84, venue="Sharjah"
-    )
-    return {"pre_match": pre_t20, "mid_innings": mid_t20}
