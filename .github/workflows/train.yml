@@ -1,0 +1,44 @@
+name: Train Cricket Model
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install numpy pandas lightgbm scikit-learn
+
+      - name: Download Cricsheet data
+        run: |
+          mkdir -p data/cricsheet
+          curl -L -o data/cricsheet/odis.zip https://cricsheet.org/downloads/odis_json.zip
+          curl -L -o data/cricsheet/t20s.zip https://cricsheet.org/downloads/t20s_json.zip
+          curl -L -o data/cricsheet/hundred.zip https://cricsheet.org/downloads/hundred_json.zip
+          unzip -q data/cricsheet/odis.zip -d data/cricsheet/
+          unzip -q data/cricsheet/t20s.zip -d data/cricsheet/
+          unzip -q data/cricsheet/hundred.zip -d data/cricsheet/
+          rm data/cricsheet/*.zip
+
+      - name: Train model
+        run: python train_model.py
+
+      - name: Save trained model to repo
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add models/
+          git commit -m "Auto-trained model update" || echo "No changes"
+          git push
