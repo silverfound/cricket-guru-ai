@@ -1,0 +1,7812 @@
+{
+  "team_strength": {
+    "England": 0.6012396694214877,
+    "Sri Lanka": 0.4556149732620321,
+    "India": 0.6355311355311355,
+    "New Zealand": 0.5393386545039909,
+    "Australia": 0.6853002070393375,
+    "West Indies": 0.41500586166471276,
+    "South Africa": 0.579582875960483,
+    "Zimbabwe": 0.3270223752151463,
+    "Namibia": 0.5284280936454849,
+    "Canada": 0.42613636363636365,
+    "Bangladesh": 0.391123439667129,
+    "Pakistan": 0.5041407867494824,
+    "Netherlands": 0.47678018575851394,
+    "Kenya": 0.5128205128205128,
+    "United States of America": 0.5303030303030303,
+    "Africa XI": 0.25,
+    "Asia XI": 0.75,
+    "ICC World XI": 0.16666666666666666,
+    "Ireland": 0.4406779661016949,
+    "Bermuda": 0.609375,
+    "Scotland": 0.5434083601286174,
+    "United Arab Emirates": 0.5210526315789473,
+    "Hong Kong": 0.5082644628099173,
+    "Nepal": 0.5808580858085809,
+    "Papua New Guinea": 0.41798941798941797,
+    "Oman": 0.49327354260089684,
+    "Thailand": 0.5535714285714286,
+    "Malaysia": 0.5022421524663677,
+    "Uganda": 0.6798245614035088,
+    "Botswana": 0.3951612903225806,
+    "Lesotho": 0.13725490196078433,
+    "Malawi": 0.37349397590361444,
+    "Sierra Leone": 0.3894736842105263,
+    "Mozambique": 0.38028169014084506,
+    "China": 0.2833333333333333,
+    "Kuwait": 0.48507462686567165,
+    "Philippines": 0.3880597014925373,
+    "Vanuatu": 0.44285714285714284,
+    "Indonesia": 0.543859649122807,
+    "Japan": 0.5865384615384616,
+    "Tanzania": 0.5793650793650794,
+    "Nigeria": 0.52,
+    "Fiji": 0.34375,
+    "Rwanda": 0.4975124378109453,
+    "Samoa": 0.3191489361702128,
+    "Ghana": 0.3541666666666667,
+    "Germany": 0.5859375,
+    "Italy": 0.5569620253164557,
+    "Guernsey": 0.5208333333333334,
+    "Denmark": 0.5211267605633803,
+    "Jersey": 0.6097560975609756,
+    "Norway": 0.4691358024691358,
+    "Mali": 0.14285714285714285,
+    "Maldives": 0.21428571428571427,
+    "Singapore": 0.3283582089552239,
+    "Qatar": 0.4230769230769231,
+    "Cayman Islands": 0.4888888888888889,
+    "South Korea": 0.2903225806451613,
+    "Spain": 0.7894736842105263,
+    "Portugal": 0.7592592592592593,
+    "Gibraltar": 0.34328358208955223,
+    "Bhutan": 0.34375,
+    "Iran": 0.0,
+    "Bahrain": 0.5408805031446541,
+    "Saudi Arabia": 0.4696969696969697,
+    "Austria": 0.625,
+    "Isle of Man": 0.5681818181818182,
+    "Belgium": 0.5087719298245614,
+    "Luxembourg": 0.3225806451612903,
+    "Czech Republic": 0.39705882352941174,
+    "Bulgaria": 0.25,
+    "Romania": 0.5882352941176471,
+    "Greece": 0.2,
+    "Serbia": 0.3392857142857143,
+    "France": 0.42857142857142855,
+    "Malta": 0.4186046511627907,
+    "Manchester Originals": 0.41333333333333333,
+    "Oval Invincibles": 0.6375,
+    "Birmingham Phoenix": 0.4065934065934066,
+    "London Spirit": 0.3956043956043956,
+    "Welsh Fire": 0.36666666666666664,
+    "Northern Superchargers": 0.56,
+    "Southern Brave": 0.61,
+    "Trent Rockets": 0.5773195876288659,
+    "Sweden": 0.5571428571428572,
+    "Finland": 0.4444444444444444,
+    "Hungary": 0.40425531914893614,
+    "Eswatini": 0.23809523809523808,
+    "Cameroon": 0.2391304347826087,
+    "Estonia": 0.36538461538461536,
+    "Cyprus": 0.65,
+    "Seychelles": 0.1875,
+    "Swaziland": 0.0,
+    "Argentina": 0.5094339622641509,
+    "Brazil": 0.5409836065573771,
+    "Switzerland": 0.6226415094339622,
+    "Belize": 0.26666666666666666,
+    "Bahamas": 0.30303030303030304,
+    "Panama": 0.3793103448275862,
+    "Israel": 0.29411764705882354,
+    "Turkey": 0.325,
+    "Croatia": 0.2857142857142857,
+    "Slovenia": 0.05263157894736842,
+    "Barbados": 0.3333333333333333,
+    "Cook Islands": 0.4,
+    "St Helena": 0.16666666666666666,
+    "Gambia": 0.2631578947368421,
+    "Cambodia": 0.25,
+    "Myanmar": 0.3972602739726027,
+    "Mongolia": 0.027777777777777776,
+    "Chile": 0.0,
+    "Mexico": 0.4166666666666667,
+    "Costa Rica": 0.2916666666666667,
+    "Ivory Coast": 0.0,
+    "Suriname": 0.21428571428571427,
+    "Turks and Caicos Island": 0.25,
+    "Timor-Leste": 0.0,
+    "Zambia": 0.3333333333333333,
+    "Uzbekistan": 0.0,
+    "MI London": 0.4,
+    "Sunrisers Leeds": 0.5789473684210527,
+    "Manchester Super Giants": 0.6470588235294118,
+    "Peru": 0.0,
+    "Falkland Islands": 0.8333333333333334
+  },
+  "venue_stats": {
+    "Trent Bridge": {
+      "chase_wins": 0,
+      "total": 89,
+      "avg_score": 171.06741573033707,
+      "chase_bias": 0.0
+    },
+    "Lord's": {
+      "chase_wins": 0,
+      "total": 112,
+      "avg_score": 169.38392857142858,
+      "chase_bias": 0.0
+    },
+    "McLean Park, Napier": {
+      "chase_wins": 0,
+      "total": 27,
+      "avg_score": 224.85185185185185,
+      "chase_bias": 0.0
+    },
+    "Jade Stadium, Christchurch": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 185.125,
+      "chase_bias": 0.0
+    },
+    "Queenstown Events Centre": {
+      "chase_wins": 0,
+      "total": 15,
+      "avg_score": 190.7,
+      "chase_bias": 0.0
+    },
+    "Westpac Stadium, Wellington": {
+      "chase_wins": 0,
+      "total": 33,
+      "avg_score": 187.3181818181818,
+      "chase_bias": 0.0
+    },
+    "Sydney Cricket Ground": {
+      "chase_wins": 0,
+      "total": 67,
+      "avg_score": 218.67910447761193,
+      "chase_bias": 0.0
+    },
+    "Bellerive Oval, Hobart": {
+      "chase_wins": 0,
+      "total": 40,
+      "avg_score": 213.1375,
+      "chase_bias": 0.0
+    },
+    "Seddon Park, Hamilton": {
+      "chase_wins": 0,
+      "total": 63,
+      "avg_score": 202.42857142857142,
+      "chase_bias": 0.0
+    },
+    "Brisbane Cricket Ground": {
+      "chase_wins": 0,
+      "total": 36,
+      "avg_score": 210.58333333333334,
+      "chase_bias": 0.0
+    },
+    "Adelaide Oval": {
+      "chase_wins": 0,
+      "total": 50,
+      "avg_score": 206.44,
+      "chase_bias": 0.0
+    },
+    "Melbourne Cricket Ground": {
+      "chase_wins": 0,
+      "total": 64,
+      "avg_score": 199.71875,
+      "chase_bias": 0.0
+    },
+    "Newlands, Cape Town": {
+      "chase_wins": 0,
+      "total": 64,
+      "avg_score": 186.40625,
+      "chase_bias": 0.0
+    },
+    "Harare Sports Club": {
+      "chase_wins": 0,
+      "total": 205,
+      "avg_score": 193.3390243902439,
+      "chase_bias": 0.0
+    },
+    "Mangaung Oval, Bloemfontein": {
+      "chase_wins": 0,
+      "total": 23,
+      "avg_score": 224.5,
+      "chase_bias": 0.0
+    },
+    "Kingsmead, Durban": {
+      "chase_wins": 0,
+      "total": 53,
+      "avg_score": 191.78301886792454,
+      "chase_bias": 0.0
+    },
+    "Wanderers Stadium, Johannesburg": {
+      "chase_wins": 0,
+      "total": 78,
+      "avg_score": 202.82051282051282,
+      "chase_bias": 0.0
+    },
+    "Boland Park, Paarl": {
+      "chase_wins": 0,
+      "total": 29,
+      "avg_score": 178.0,
+      "chase_bias": 0.0
+    },
+    "North West Cricket Stadium, Potchefstroom": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 220.875,
+      "chase_bias": 0.0
+    },
+    "St George's Park, Port Elizabeth": {
+      "chase_wins": 0,
+      "total": 27,
+      "avg_score": 211.66666666666666,
+      "chase_bias": 0.0
+    },
+    "SuperSport Park, Centurion": {
+      "chase_wins": 0,
+      "total": 62,
+      "avg_score": 216.92741935483872,
+      "chase_bias": 0.0
+    },
+    "Diamond Oval, Kimberley": {
+      "chase_wins": 0,
+      "total": 16,
+      "avg_score": 201.46875,
+      "chase_bias": 0.0
+    },
+    "Buffalo Park, East London": {
+      "chase_wins": 0,
+      "total": 26,
+      "avg_score": 177.21153846153845,
+      "chase_bias": 0.0
+    },
+    "City Oval, Pietermaritzburg": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 185.625,
+      "chase_bias": 0.0
+    },
+    "Gymkhana Club Ground, Nairobi": {
+      "chase_wins": 0,
+      "total": 51,
+      "avg_score": 134.40196078431373,
+      "chase_bias": 0.0
+    },
+    "Queens Sports Club, Bulawayo": {
+      "chase_wins": 0,
+      "total": 88,
+      "avg_score": 190.6534090909091,
+      "chase_bias": 0.0
+    },
+    "Willowmoore Park, Benoni": {
+      "chase_wins": 0,
+      "total": 37,
+      "avg_score": 163.78378378378378,
+      "chase_bias": 0.0
+    },
+    "Sharjah Cricket Stadium": {
+      "chase_wins": 0,
+      "total": 78,
+      "avg_score": 174.32692307692307,
+      "chase_bias": 0.0
+    },
+    "Rangiri Dambulla International Stadium": {
+      "chase_wins": 0,
+      "total": 79,
+      "avg_score": 174.64556962025316,
+      "chase_bias": 0.0
+    },
+    "Sabina Park": {
+      "chase_wins": 0,
+      "total": 37,
+      "avg_score": 198.47297297297297,
+      "chase_bias": 0.0
+    },
+    "National Cricket Stadium, St George's, Grenada": {
+      "chase_wins": 0,
+      "total": 31,
+      "avg_score": 197.06451612903226,
+      "chase_bias": 0.0
+    },
+    "Kensington Oval": {
+      "chase_wins": 0,
+      "total": 72,
+      "avg_score": 173.20833333333334,
+      "chase_bias": 0.0
+    },
+    "Arnos Vale Ground, Kingstown": {
+      "chase_wins": 0,
+      "total": 21,
+      "avg_score": 148.5,
+      "chase_bias": 0.0
+    },
+    "Old Trafford": {
+      "chase_wins": 0,
+      "total": 84,
+      "avg_score": 162.27380952380952,
+      "chase_bias": 0.0
+    },
+    "The Oval": {
+      "chase_wins": 0,
+      "total": 121,
+      "avg_score": 180.21487603305786,
+      "chase_bias": 0.0
+    },
+    "St Lawrence Ground, Canterbury": {
+      "chase_wins": 0,
+      "total": 10,
+      "avg_score": 201.05,
+      "chase_bias": 0.0
+    },
+    "County Ground, Bristol": {
+      "chase_wins": 0,
+      "total": 44,
+      "avg_score": 193.0,
+      "chase_bias": 0.0
+    },
+    "The Rose Bowl, Southampton": {
+      "chase_wins": 0,
+      "total": 103,
+      "avg_score": 169.3398058252427,
+      "chase_bias": 0.0
+    },
+    "Bundaberg Rum Stadium, Cairns": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 126.75,
+      "chase_bias": 0.0
+    },
+    "Marrara Cricket Ground, Darwin": {
+      "chase_wins": 0,
+      "total": 6,
+      "avg_score": 167.0,
+      "chase_bias": 0.0
+    },
+    "Multan Cricket Stadium": {
+      "chase_wins": 0,
+      "total": 14,
+      "avg_score": 213.10714285714286,
+      "chase_bias": 0.0
+    },
+    "Rawalpindi Cricket Stadium": {
+      "chase_wins": 0,
+      "total": 37,
+      "avg_score": 204.27027027027026,
+      "chase_bias": 0.0
+    },
+    "National Stadium, Karachi": {
+      "chase_wins": 0,
+      "total": 35,
+      "avg_score": 223.78571428571428,
+      "chase_bias": 0.0
+    },
+    "Gaddafi Stadium, Lahore": {
+      "chase_wins": 0,
+      "total": 84,
+      "avg_score": 210.27380952380952,
+      "chase_bias": 0.0
+    },
+    "Iqbal Stadium, Faisalabad": {
+      "chase_wins": 0,
+      "total": 8,
+      "avg_score": 212.1875,
+      "chase_bias": 0.0
+    },
+    "Captain Roop Singh Stadium, Gwalior": {
+      "chase_wins": 0,
+      "total": 3,
+      "avg_score": 282.1666666666667,
+      "chase_bias": 0.0
+    },
+    "Nahar Singh Stadium, Faridabad": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 163.5,
+      "chase_bias": 0.0
+    },
+    "Wankhede Stadium, Mumbai": {
+      "chase_wins": 0,
+      "total": 41,
+      "avg_score": 209.609756097561,
+      "chase_bias": 0.0
+    },
+    "Nehru Stadium, Pune": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 260.0,
+      "chase_bias": 0.0
+    },
+    "Barabati Stadium, Cuttack": {
+      "chase_wins": 0,
+      "total": 12,
+      "avg_score": 228.83333333333334,
+      "chase_bias": 0.0
+    },
+    "Chittagong Stadium": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 189.875,
+      "chase_bias": 0.0
+    },
+    "Bangabandhu National Stadium, Dhaka": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 205.375,
+      "chase_bias": 0.0
+    },
+    "Lal Bahadur Shastri Stadium, Hyderabad, Deccan": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 280.5,
+      "chase_bias": 0.0
+    },
+    "Eden Park, Auckland": {
+      "chase_wins": 0,
+      "total": 63,
+      "avg_score": 191.21428571428572,
+      "chase_bias": 0.0
+    },
+    "WACA, Perth": {
+      "chase_wins": 0,
+      "total": 35,
+      "avg_score": 209.44285714285715,
+      "chase_bias": 0.0
+    },
+    "Carisbrook, Dunedin": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 261.5,
+      "chase_bias": 0.0
+    },
+    "R Premadasa Stadium, Colombo": {
+      "chase_wins": 0,
+      "total": 160,
+      "avg_score": 189.246875,
+      "chase_bias": 0.0
+    },
+    "Arbab Niaz Stadium, Peshawar": {
+      "chase_wins": 0,
+      "total": 3,
+      "avg_score": 273.3333333333333,
+      "chase_bias": 0.0
+    },
+    "Beausejour Stadium, Gros Islet, St Lucia": {
+      "chase_wins": 0,
+      "total": 32,
+      "avg_score": 188.953125,
+      "chase_bias": 0.0
+    },
+    "Riverside Ground, Chester-le-Street": {
+      "chase_wins": 0,
+      "total": 29,
+      "avg_score": 201.67241379310346,
+      "chase_bias": 0.0
+    },
+    "Headingley": {
+      "chase_wins": 0,
+      "total": 71,
+      "avg_score": 174.3661971830986,
+      "chase_bias": 0.0
+    },
+    "Sinhalese Sports Club Ground": {
+      "chase_wins": 0,
+      "total": 22,
+      "avg_score": 176.9318181818182,
+      "chase_bias": 0.0
+    },
+    "VRA Ground, Amstelveen": {
+      "chase_wins": 0,
+      "total": 39,
+      "avg_score": 162.21794871794873,
+      "chase_bias": 0.0
+    },
+    "Edgbaston": {
+      "chase_wins": 0,
+      "total": 105,
+      "avg_score": 162.44285714285715,
+      "chase_bias": 0.0
+    },
+    "Telstra Dome, Melbourne": {
+      "chase_wins": 0,
+      "total": 5,
+      "avg_score": 243.7,
+      "chase_bias": 0.0
+    },
+    "Basin Reserve, Wellington": {
+      "chase_wins": 0,
+      "total": 24,
+      "avg_score": 206.97916666666666,
+      "chase_bias": 0.0
+    },
+    "Dr. Y.S. Rajasekhara Reddy ACA-VDCA Cricket Stadium, Visakhapatnam": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 294.0,
+      "chase_bias": 0.0
+    },
+    "Sardar Patel Stadium, Motera, Ahmedabad": {
+      "chase_wins": 0,
+      "total": 14,
+      "avg_score": 232.46428571428572,
+      "chase_bias": 0.0
+    },
+    "Green Park, Kanpur": {
+      "chase_wins": 0,
+      "total": 7,
+      "avg_score": 255.28571428571428,
+      "chase_bias": 0.0
+    },
+    "Feroz Shah Kotla, Delhi": {
+      "chase_wins": 0,
+      "total": 22,
+      "avg_score": 176.1818181818182,
+      "chase_bias": 0.0
+    },
+    "Queen's Park Oval, Port of Spain, Trinidad": {
+      "chase_wins": 0,
+      "total": 31,
+      "avg_score": 197.3709677419355,
+      "chase_bias": 0.0
+    },
+    "Sophia Gardens, Cardiff": {
+      "chase_wins": 0,
+      "total": 80,
+      "avg_score": 161.58125,
+      "chase_bias": 0.0
+    },
+    "Vidarbha Cricket Association Ground, Nagpur": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 291.0,
+      "chase_bias": 0.0
+    },
+    "Punjab Cricket Association Stadium, Mohali, Chandigarh": {
+      "chase_wins": 0,
+      "total": 15,
+      "avg_score": 242.73333333333332,
+      "chase_bias": 0.0
+    },
+    "Madhavrao Scindia Cricket Ground, Rajkot": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 292.875,
+      "chase_bias": 0.0
+    },
+    "Reliance Stadium, Vadodara": {
+      "chase_wins": 0,
+      "total": 10,
+      "avg_score": 218.35,
+      "chase_bias": 0.0
+    },
+    "Rajiv Gandhi International Stadium, Uppal": {
+      "chase_wins": 0,
+      "total": 14,
+      "avg_score": 260.67857142857144,
+      "chase_bias": 0.0
+    },
+    "Shaheed Chandu Stadium, Bogra": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 188.875,
+      "chase_bias": 0.0
+    },
+    "Bir Shrestha Shahid Ruhul Amin Stadium, Chittagong": {
+      "chase_wins": 0,
+      "total": 3,
+      "avg_score": 214.83333333333334,
+      "chase_bias": 0.0
+    },
+    "Nehru Stadium, Fatorda, Margao": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 250.5,
+      "chase_bias": 0.0
+    },
+    "Keenan Stadium, Jamshedpur": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 225.0,
+      "chase_bias": 0.0
+    },
+    "Maharani Usharaje Trust Cricket Ground, Indore": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 276.75,
+      "chase_bias": 0.0
+    },
+    "Sheikh Zayed Stadium, Abu Dhabi": {
+      "chase_wins": 0,
+      "total": 119,
+      "avg_score": 162.49159663865547,
+      "chase_bias": 0.0
+    },
+    "Narayanganj Osmani Stadium, Fatullah": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 171.0,
+      "chase_bias": 0.0
+    },
+    "Antigua Recreation Ground, St John's": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 172.75,
+      "chase_bias": 0.0
+    },
+    "Warner Park, St Kitts": {
+      "chase_wins": 0,
+      "total": 40,
+      "avg_score": 207.9125,
+      "chase_bias": 0.0
+    },
+    "Civil Service Cricket Club, Stormont, Belfast": {
+      "chase_wins": 0,
+      "total": 40,
+      "avg_score": 165.15,
+      "chase_bias": 0.0
+    },
+    "Kinrara Academy Oval, Kuala Lumpur": {
+      "chase_wins": 0,
+      "total": 65,
+      "avg_score": 130.8,
+      "chase_bias": 0.0
+    },
+    "Sawai Mansingh Stadium, Jaipur": {
+      "chase_wins": 0,
+      "total": 11,
+      "avg_score": 229.45454545454547,
+      "chase_bias": 0.0
+    },
+    "Brabourne Stadium, Mumbai": {
+      "chase_wins": 0,
+      "total": 27,
+      "avg_score": 179.22222222222223,
+      "chase_bias": 0.0
+    },
+    "Shere Bangla National Stadium, Mirpur": {
+      "chase_wins": 0,
+      "total": 193,
+      "avg_score": 182.220207253886,
+      "chase_bias": 0.0
+    },
+    "Harlequins, Pretoria": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 184.0,
+      "chase_bias": 0.0
+    },
+    "Sinovich Park, Sinoville, Pretoria": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 158.0,
+      "chase_bias": 0.0
+    },
+    "MA Chidambaram Stadium": {
+      "chase_wins": 0,
+      "total": 32,
+      "avg_score": 196.15625,
+      "chase_bias": 0.0
+    },
+    "Ruaraka Sports Club Ground, Nairobi": {
+      "chase_wins": 0,
+      "total": 7,
+      "avg_score": 148.35714285714286,
+      "chase_bias": 0.0
+    },
+    "Jaffery Sports Club Ground, Nairobi": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 171.0,
+      "chase_bias": 0.0
+    },
+    "Sir Vivian Richards Stadium, North Sound, Antigua": {
+      "chase_wins": 0,
+      "total": 67,
+      "avg_score": 172.2462686567164,
+      "chase_bias": 0.0
+    },
+    "Providence Stadium, Guyana": {
+      "chase_wins": 0,
+      "total": 55,
+      "avg_score": 160.6,
+      "chase_bias": 0.0
+    },
+    "M Chinnaswamy Stadium, Bangalore": {
+      "chase_wins": 0,
+      "total": 9,
+      "avg_score": 257.77777777777777,
+      "chase_bias": 0.0
+    },
+    "P Saravanamuttu Stadium, Colombo": {
+      "chase_wins": 0,
+      "total": 16,
+      "avg_score": 144.84375,
+      "chase_bias": 0.0
+    },
+    "Titwood, Glasgow": {
+      "chase_wins": 0,
+      "total": 9,
+      "avg_score": 164.33333333333334,
+      "chase_bias": 0.0
+    },
+    "Nehru Stadium, Kochi": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 239.0,
+      "chase_bias": 0.0
+    },
+    "Sector 16 Stadium, Chandigarh": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 287.0,
+      "chase_bias": 0.0
+    },
+    "Nehru Stadium, Guwahati": {
+      "chase_wins": 0,
+      "total": 3,
+      "avg_score": 222.5,
+      "chase_bias": 0.0
+    },
+    "Niaz Stadium, Hyderabad, Sind": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 238.5,
+      "chase_bias": 0.0
+    },
+    "Sheikhupura Stadium": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 184.0,
+      "chase_bias": 0.0
+    },
+    "AMI Stadium, Christchurch": {
+      "chase_wins": 0,
+      "total": 7,
+      "avg_score": 224.0,
+      "chase_bias": 0.0
+    },
+    "Stellenbosch University Ground": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 135.5,
+      "chase_bias": 0.0
+    },
+    "Stellenbosch University Ground 2": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 115.0,
+      "chase_bias": 0.0
+    },
+    "Welagedara Stadium, Kurunegala": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 147.5,
+      "chase_bias": 0.0
+    },
+    "Maple Leaf North-West Ground, King City": {
+      "chase_wins": 0,
+      "total": 35,
+      "avg_score": 152.77142857142857,
+      "chase_bias": 0.0
+    },
+    "Clontarf Cricket Club Ground, Dublin": {
+      "chase_wins": 0,
+      "total": 35,
+      "avg_score": 189.88571428571427,
+      "chase_bias": 0.0
+    },
+    "Senwes Park, Potchefstroom": {
+      "chase_wins": 0,
+      "total": 29,
+      "avg_score": 189.98275862068965,
+      "chase_bias": 0.0
+    },
+    "North Sydney Oval": {
+      "chase_wins": 0,
+      "total": 18,
+      "avg_score": 180.36111111111111,
+      "chase_bias": 0.0
+    },
+    "Dubai International Cricket Stadium": {
+      "chase_wins": 0,
+      "total": 185,
+      "avg_score": 154.53513513513514,
+      "chase_bias": 0.0
+    },
+    "The County Ground, Derby": {
+      "chase_wins": 0,
+      "total": 22,
+      "avg_score": 176.6818181818182,
+      "chase_bias": 0.0
+    },
+    "The County Ground, Chelmsford": {
+      "chase_wins": 0,
+      "total": 18,
+      "avg_score": 161.0,
+      "chase_bias": 0.0
+    },
+    "Windsor Park, Roseau": {
+      "chase_wins": 0,
+      "total": 12,
+      "avg_score": 191.875,
+      "chase_bias": 0.0
+    },
+    "Vidarbha Cricket Association Stadium, Jamtha, Nagpur": {
+      "chase_wins": 0,
+      "total": 24,
+      "avg_score": 193.875,
+      "chase_bias": 0.0
+    },
+    "Zahur Ahmed Chowdhury Stadium, Chittagong": {
+      "chase_wins": 0,
+      "total": 27,
+      "avg_score": 156.12962962962962,
+      "chase_bias": 0.0
+    },
+    "Eden Gardens, Kolkata": {
+      "chase_wins": 0,
+      "total": 34,
+      "avg_score": 194.10294117647058,
+      "chase_bias": 0.0
+    },
+    "University Oval, Dunedin": {
+      "chase_wins": 0,
+      "total": 27,
+      "avg_score": 190.64814814814815,
+      "chase_bias": 0.0
+    },
+    "Central Broward Regional Park Stadium Turf Ground, Lauderhill": {
+      "chase_wins": 0,
+      "total": 31,
+      "avg_score": 167.43548387096774,
+      "chase_bias": 0.0
+    },
+    "Toronto Cricket, Skating and Curling Club": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 169.0,
+      "chase_bias": 0.0
+    },
+    "Andhra Cricket Association-Visakhapatnam District Cricket Association Stadium, Visakhapatnam": {
+      "chase_wins": 0,
+      "total": 21,
+      "avg_score": 214.45238095238096,
+      "chase_bias": 0.0
+    },
+    "Saxton Oval, Nelson": {
+      "chase_wins": 0,
+      "total": 24,
+      "avg_score": 210.66666666666666,
+      "chase_bias": 0.0
+    },
+    "Moses Mabhida Stadium, Durban": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 157.5,
+      "chase_bias": 0.0
+    },
+    "Mahinda Rajapaksa International Cricket Stadium, Sooriyawewa, Hambantota": {
+      "chase_wins": 0,
+      "total": 36,
+      "avg_score": 196.59722222222223,
+      "chase_bias": 0.0
+    },
+    "Pallekele International Cricket Stadium": {
+      "chase_wins": 0,
+      "total": 72,
+      "avg_score": 194.36805555555554,
+      "chase_bias": 0.0
+    },
+    "The County Ground, Taunton": {
+      "chase_wins": 0,
+      "total": 24,
+      "avg_score": 187.66666666666666,
+      "chase_bias": 0.0
+    },
+    "Mannofield Park, Aberdeen": {
+      "chase_wins": 0,
+      "total": 13,
+      "avg_score": 213.84615384615384,
+      "chase_bias": 0.0
+    },
+    "Holkar Cricket Stadium, Indore": {
+      "chase_wins": 0,
+      "total": 15,
+      "avg_score": 250.43333333333334,
+      "chase_bias": 0.0
+    },
+    "ANZ Stadium, Sydney": {
+      "chase_wins": 0,
+      "total": 5,
+      "avg_score": 138.7,
+      "chase_bias": 0.0
+    },
+    "Cobham Oval (New), Whangarei": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 275.0,
+      "chase_bias": 0.0
+    },
+    "Mombasa Sports Club Ground": {
+      "chase_wins": 0,
+      "total": 5,
+      "avg_score": 144.9,
+      "chase_bias": 0.0
+    },
+    "Sir Paul Getty's Ground, Wormsley": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 138.0,
+      "chase_bias": 0.0
+    },
+    "Sportpark Westvliet, The Hague": {
+      "chase_wins": 0,
+      "total": 27,
+      "avg_score": 150.59259259259258,
+      "chase_bias": 0.0
+    },
+    "Haslegrave Ground, Loughborough": {
+      "chase_wins": 0,
+      "total": 5,
+      "avg_score": 118.5,
+      "chase_bias": 0.0
+    },
+    "County Ground, Northampton": {
+      "chase_wins": 0,
+      "total": 6,
+      "avg_score": 137.08333333333334,
+      "chase_bias": 0.0
+    },
+    "The County Ground, Hove": {
+      "chase_wins": 0,
+      "total": 13,
+      "avg_score": 146.92307692307693,
+      "chase_bias": 0.0
+    },
+    "Arundel Castle Cricket Club Ground": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 139.5,
+      "chase_bias": 0.0
+    },
+    "Galle International Stadium": {
+      "chase_wins": 0,
+      "total": 19,
+      "avg_score": 136.92105263157896,
+      "chase_bias": 0.0
+    },
+    "Nondescripts Cricket Club Ground, Colombo": {
+      "chase_wins": 0,
+      "total": 7,
+      "avg_score": 152.71428571428572,
+      "chase_bias": 0.0
+    },
+    "Guanggong International Cricket Stadium": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 76.875,
+      "chase_bias": 0.0
+    },
+    "Sheikh Abu Naser Stadium, Khulna": {
+      "chase_wins": 0,
+      "total": 6,
+      "avg_score": 177.5,
+      "chase_bias": 0.0
+    },
+    "Subrata Roy Sahara Stadium, Pune": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 157.5,
+      "chase_bias": 0.0
+    },
+    "Saurashtra Cricket Association Stadium, Rajkot": {
+      "chase_wins": 0,
+      "total": 9,
+      "avg_score": 229.33333333333334,
+      "chase_bias": 0.0
+    },
+    "JSCA International Stadium Complex, Ranchi": {
+      "chase_wins": 0,
+      "total": 11,
+      "avg_score": 220.54545454545453,
+      "chase_bias": 0.0
+    },
+    "Himachal Pradesh Cricket Association Stadium, Dharamsala": {
+      "chase_wins": 0,
+      "total": 19,
+      "avg_score": 183.1315789473684,
+      "chase_bias": 0.0
+    },
+    "Manuka Oval, Canberra": {
+      "chase_wins": 0,
+      "total": 30,
+      "avg_score": 187.03333333333333,
+      "chase_bias": 0.0
+    },
+    "ICC Academy, Dubai": {
+      "chase_wins": 0,
+      "total": 87,
+      "avg_score": 166.39655172413794,
+      "chase_bias": 0.0
+    },
+    "Wanderers Cricket Ground, Windhoek": {
+      "chase_wins": 0,
+      "total": 52,
+      "avg_score": 155.71153846153845,
+      "chase_bias": 0.0
+    },
+    "Grange Cricket Club Ground, Raeburn Place, Edinburgh": {
+      "chase_wins": 0,
+      "total": 40,
+      "avg_score": 164.5625,
+      "chase_bias": 0.0
+    },
+    "Louth Cricket Club": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 171.5,
+      "chase_bias": 0.0
+    },
+    "YMCA Cricket Club, Dublin": {
+      "chase_wins": 0,
+      "total": 9,
+      "avg_score": 127.33333333333333,
+      "chase_bias": 0.0
+    },
+    "Observatory Lane, Rathmines, Dublin": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 201.5,
+      "chase_bias": 0.0
+    },
+    "Malahide Cricket Ground, Dublin": {
+      "chase_wins": 0,
+      "total": 39,
+      "avg_score": 195.47435897435898,
+      "chase_bias": 0.0
+    },
+    "Maharashtra Cricket Association Stadium, Pune": {
+      "chase_wins": 0,
+      "total": 15,
+      "avg_score": 252.13333333333333,
+      "chase_bias": 0.0
+    },
+    "Khan Shaheb Osman Ali Stadium, Fatullah": {
+      "chase_wins": 0,
+      "total": 6,
+      "avg_score": 244.33333333333334,
+      "chase_bias": 0.0
+    },
+    "West End Park International Cricket Stadium, Doha": {
+      "chase_wins": 0,
+      "total": 63,
+      "avg_score": 134.53174603174602,
+      "chase_bias": 0.0
+    },
+    "Bert Sutcliffe Oval, Lincoln": {
+      "chase_wins": 0,
+      "total": 7,
+      "avg_score": 227.28571428571428,
+      "chase_bias": 0.0
+    },
+    "Hagley Oval, Christchurch": {
+      "chase_wins": 0,
+      "total": 45,
+      "avg_score": 194.87777777777777,
+      "chase_bias": 0.0
+    },
+    "Bay Oval, Mount Maunganui": {
+      "chase_wins": 0,
+      "total": 51,
+      "avg_score": 199.09803921568627,
+      "chase_bias": 0.0
+    },
+    "Sylhet International Cricket Stadium": {
+      "chase_wins": 0,
+      "total": 64,
+      "avg_score": 129.8359375,
+      "chase_bias": 0.0
+    },
+    "North Marine Road Ground, Scarborough": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 190.25,
+      "chase_bias": 0.0
+    },
+    "Peter Burge Oval, Brisbane": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 156.0,
+      "chase_bias": 0.0
+    },
+    "Kerrydale Oval, Gold Coast": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 106.375,
+      "chase_bias": 0.0
+    },
+    "Colts Cricket Club Ground, Colombo": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 87.0,
+      "chase_bias": 0.0
+    },
+    "Mercantile Cricket Association Ground, Colombo": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 134.0,
+      "chase_bias": 0.0
+    },
+    "Hurstville Oval, Sydney": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 235.0,
+      "chase_bias": 0.0
+    },
+    "Bradman Oval, Bowral": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 211.0,
+      "chase_bias": 0.0
+    },
+    "Bready Cricket Club, Magheramason": {
+      "chase_wins": 0,
+      "total": 16,
+      "avg_score": 165.53125,
+      "chase_bias": 0.0
+    },
+    "Hazelaarweg, Rotterdam": {
+      "chase_wins": 0,
+      "total": 24,
+      "avg_score": 156.3125,
+      "chase_bias": 0.0
+    },
+    "M Chinnaswamy Stadium, Bengaluru": {
+      "chase_wins": 0,
+      "total": 24,
+      "avg_score": 203.22916666666666,
+      "chase_bias": 0.0
+    },
+    "New Road, Worcester": {
+      "chase_wins": 0,
+      "total": 9,
+      "avg_score": 194.11111111111111,
+      "chase_bias": 0.0
+    },
+    "Southend Cricket Club Stadium, Karachi": {
+      "chase_wins": 0,
+      "total": 11,
+      "avg_score": 137.72727272727272,
+      "chase_bias": 0.0
+    },
+    "Terdthai Cricket Ground, Bangkok": {
+      "chase_wins": 0,
+      "total": 122,
+      "avg_score": 109.40163934426229,
+      "chase_bias": 0.0
+    },
+    "Mission Road Ground, Mong Kok, Hong Kong": {
+      "chase_wins": 0,
+      "total": 49,
+      "avg_score": 132.83673469387756,
+      "chase_bias": 0.0
+    },
+    "Tony Ireland Stadium, Townsville": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 101.5,
+      "chase_bias": 0.0
+    },
+    "Punjab Cricket Association IS Bindra Stadium, Mohali, Chandigarh": {
+      "chase_wins": 0,
+      "total": 12,
+      "avg_score": 206.83333333333334,
+      "chase_bias": 0.0
+    },
+    "Grace Road, Leicester": {
+      "chase_wins": 0,
+      "total": 17,
+      "avg_score": 211.73529411764707,
+      "chase_bias": 0.0
+    },
+    "The Hills Cricket Club Ground, Dublin": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 204.75,
+      "chase_bias": 0.0
+    },
+    "International Sports Stadium, Coffs Harbour": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 245.5,
+      "chase_bias": 0.0
+    },
+    "Asian Institute of Technology Ground, Bangkok": {
+      "chase_wins": 0,
+      "total": 28,
+      "avg_score": 82.375,
+      "chase_bias": 0.0
+    },
+    "Sheikh Kamal International Cricket Stadium, Cox's Bazar": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 136.25,
+      "chase_bias": 0.0
+    },
+    "Colombo Cricket Club Ground": {
+      "chase_wins": 0,
+      "total": 5,
+      "avg_score": 152.7,
+      "chase_bias": 0.0
+    },
+    "Simonds Stadium, South Geelong, Victoria": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 127.75,
+      "chase_bias": 0.0
+    },
+    "Eden Park Outer Oval, Auckland": {
+      "chase_wins": 0,
+      "total": 3,
+      "avg_score": 217.0,
+      "chase_bias": 0.0
+    },
+    "North-West University No1 Ground, Potchefstroom": {
+      "chase_wins": 0,
+      "total": 3,
+      "avg_score": 160.16666666666666,
+      "chase_bias": 0.0
+    },
+    "Barsapara Cricket Stadium, Guwahati": {
+      "chase_wins": 0,
+      "total": 15,
+      "avg_score": 206.03333333333333,
+      "chase_bias": 0.0
+    },
+    "Coolidge Cricket Ground, Antigua": {
+      "chase_wins": 0,
+      "total": 19,
+      "avg_score": 142.05263157894737,
+      "chase_bias": 0.0
+    },
+    "Allan Border Field, Brisbane": {
+      "chase_wins": 0,
+      "total": 22,
+      "avg_score": 177.22727272727272,
+      "chase_bias": 0.0
+    },
+    "Greenfield International Stadium, Thiruvananthapuram": {
+      "chase_wins": 0,
+      "total": 11,
+      "avg_score": 175.0,
+      "chase_bias": 0.0
+    },
+    "Perth Stadium": {
+      "chase_wins": 0,
+      "total": 12,
+      "avg_score": 153.33333333333334,
+      "chase_bias": 0.0
+    },
+    "Bulawayo Athletic Club": {
+      "chase_wins": 0,
+      "total": 15,
+      "avg_score": 175.7,
+      "chase_bias": 0.0
+    },
+    "Old Hararians, Harare": {
+      "chase_wins": 0,
+      "total": 13,
+      "avg_score": 145.6153846153846,
+      "chase_bias": 0.0
+    },
+    "Pukekura Park, New Plymouth": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 133.5,
+      "chase_bias": 0.0
+    },
+    "Royal Selangor Club, Kuala Lumpur": {
+      "chase_wins": 0,
+      "total": 12,
+      "avg_score": 91.08333333333333,
+      "chase_bias": 0.0
+    },
+    "Sportpark Het Schootsveld, Deventer": {
+      "chase_wins": 0,
+      "total": 17,
+      "avg_score": 130.02941176470588,
+      "chase_bias": 0.0
+    },
+    "Pembroke Cricket Club, Sandymount, Dublin": {
+      "chase_wins": 0,
+      "total": 9,
+      "avg_score": 137.11111111111111,
+      "chase_bias": 0.0
+    },
+    "Sportpark Maarschalkerweerd, Utrecht": {
+      "chase_wins": 0,
+      "total": 43,
+      "avg_score": 132.72093023255815,
+      "chase_bias": 0.0
+    },
+    "Botswana Cricket Association Oval 1, Gaborone": {
+      "chase_wins": 0,
+      "total": 87,
+      "avg_score": 85.71264367816092,
+      "chase_bias": 0.0
+    },
+    "Botswana Cricket Association Oval 2, Gaborone": {
+      "chase_wins": 0,
+      "total": 57,
+      "avg_score": 88.3859649122807,
+      "chase_bias": 0.0
+    },
+    "Chilaw Marians Cricket Club Ground, Katunayake": {
+      "chase_wins": 0,
+      "total": 3,
+      "avg_score": 187.0,
+      "chase_bias": 0.0
+    },
+    "Brian Lara Stadium, Tarouba, Trinidad": {
+      "chase_wins": 0,
+      "total": 17,
+      "avg_score": 157.26470588235293,
+      "chase_bias": 0.0
+    },
+    "Sheikh Zayed Stadium Nursery 2, Abu Dhabi": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 118.0,
+      "chase_bias": 0.0
+    },
+    "Zahur Ahmed Chowdhury Stadium, Chattogram": {
+      "chase_wins": 0,
+      "total": 19,
+      "avg_score": 186.73684210526315,
+      "chase_bias": 0.0
+    },
+    "Bharat Ratna Shri Atal Bihari Vajpayee Ekana Cricket Stadium, Lucknow": {
+      "chase_wins": 0,
+      "total": 17,
+      "avg_score": 186.55882352941177,
+      "chase_bias": 0.0
+    },
+    "Darren Sammy National Cricket Stadium, Gros Islet, St Lucia": {
+      "chase_wins": 0,
+      "total": 29,
+      "avg_score": 144.48275862068965,
+      "chase_bias": 0.0
+    },
+    "Metricon Stadium, Carrara": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 125.875,
+      "chase_bias": 0.0
+    },
+    "Al Amerat Cricket Ground Oman Cricket (Ministry Turf 1)": {
+      "chase_wins": 0,
+      "total": 166,
+      "avg_score": 144.9367469879518,
+      "chase_bias": 0.0
+    },
+    "Karen Rolton Oval, Adelaide": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 199.5,
+      "chase_bias": 0.0
+    },
+    "Junction Oval, Melbourne": {
+      "chase_wins": 0,
+      "total": 14,
+      "avg_score": 138.89285714285714,
+      "chase_bias": 0.0
+    },
+    "Amini Park, Port Moresby": {
+      "chase_wins": 0,
+      "total": 35,
+      "avg_score": 123.5,
+      "chase_bias": 0.0
+    },
+    "United Cricket Club Ground, Windhoek": {
+      "chase_wins": 0,
+      "total": 50,
+      "avg_score": 148.59,
+      "chase_bias": 0.0
+    },
+    "Affies Park, Windhoek": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 164.5,
+      "chase_bias": 0.0
+    },
+    "Ground 2, Independence Park, Port Vila": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 80.875,
+      "chase_bias": 0.0
+    },
+    "Takashinga Sports Club, Highfield, Harare": {
+      "chase_wins": 0,
+      "total": 27,
+      "avg_score": 149.92592592592592,
+      "chase_bias": 0.0
+    },
+    "Ground 1, Independence Park, Port Vila": {
+      "chase_wins": 0,
+      "total": 6,
+      "avg_score": 72.41666666666667,
+      "chase_bias": 0.0
+    },
+    "LC de Villiers Oval, Pretoria": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 119.5,
+      "chase_bias": 0.0
+    },
+    "Kyambogo Cricket Oval, Kampala": {
+      "chase_wins": 0,
+      "total": 6,
+      "avg_score": 106.0,
+      "chase_bias": 0.0
+    },
+    "Lugogo Cricket Oval, Kampala": {
+      "chase_wins": 0,
+      "total": 8,
+      "avg_score": 100.3125,
+      "chase_bias": 0.0
+    },
+    "Sydney Parade, Dublin": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 143.25,
+      "chase_bias": 0.0
+    },
+    "King George V Sports Ground, Castel": {
+      "chase_wins": 0,
+      "total": 24,
+      "avg_score": 134.41666666666666,
+      "chase_bias": 0.0
+    },
+    "College Field, St Peter Port": {
+      "chase_wins": 0,
+      "total": 6,
+      "avg_score": 120.5,
+      "chase_bias": 0.0
+    },
+    "Gahanga International Cricket Stadium": {
+      "chase_wins": 0,
+      "total": 185,
+      "avg_score": 110.54864864864865,
+      "chase_bias": 0.0
+    },
+    "La Manga Club Top Ground": {
+      "chase_wins": 0,
+      "total": 15,
+      "avg_score": 106.76666666666667,
+      "chase_bias": 0.0
+    },
+    "Indian Association Ground, Singapore": {
+      "chase_wins": 0,
+      "total": 27,
+      "avg_score": 132.5185185185185,
+      "chase_bias": 0.0
+    },
+    "White Hill Field, Sandys Parish": {
+      "chase_wins": 0,
+      "total": 21,
+      "avg_score": 117.5,
+      "chase_bias": 0.0
+    },
+    "National Stadium, Hamilton": {
+      "chase_wins": 0,
+      "total": 6,
+      "avg_score": 112.5,
+      "chase_bias": 0.0
+    },
+    "Forthill, Dundee": {
+      "chase_wins": 0,
+      "total": 25,
+      "avg_score": 180.6,
+      "chase_bias": 0.0
+    },
+    "Lochlands, Arbroath": {
+      "chase_wins": 0,
+      "total": 7,
+      "avg_score": 91.28571428571429,
+      "chase_bias": 0.0
+    },
+    "Yeonhui Cricket Ground, Incheon": {
+      "chase_wins": 0,
+      "total": 27,
+      "avg_score": 101.22222222222223,
+      "chase_bias": 0.0
+    },
+    "Lalabhai Contractor Stadium, Surat": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 115.0,
+      "chase_bias": 0.0
+    },
+    "ICC Academy Ground No 2, Dubai": {
+      "chase_wins": 0,
+      "total": 10,
+      "avg_score": 119.7,
+      "chase_bias": 0.0
+    },
+    "Sheikh Zayed Stadium Nursery 1, Abu Dhabi": {
+      "chase_wins": 0,
+      "total": 28,
+      "avg_score": 112.23214285714286,
+      "chase_bias": 0.0
+    },
+    "La Manga Club Bottom Ground": {
+      "chase_wins": 0,
+      "total": 14,
+      "avg_score": 81.14285714285714,
+      "chase_bias": 0.0
+    },
+    "Arun Jaitley Stadium": {
+      "chase_wins": 0,
+      "total": 13,
+      "avg_score": 206.26923076923077,
+      "chase_bias": 0.0
+    },
+    "Pokhara Rangasala": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 51.5,
+      "chase_bias": 0.0
+    },
+    "Tribhuvan University International Cricket Ground, Kirtipur": {
+      "chase_wins": 0,
+      "total": 122,
+      "avg_score": 172.04508196721312,
+      "chase_bias": 0.0
+    },
+    "Sydney Showground Stadium": {
+      "chase_wins": 0,
+      "total": 3,
+      "avg_score": 123.66666666666667,
+      "chase_bias": 0.0
+    },
+    "Al Amerat Cricket Ground Oman Cricket (Ministry Turf 2)": {
+      "chase_wins": 0,
+      "total": 52,
+      "avg_score": 132.80769230769232,
+      "chase_bias": 0.0
+    },
+    "Desert Springs Cricket Ground, Almeria": {
+      "chase_wins": 0,
+      "total": 46,
+      "avg_score": 119.52173913043478,
+      "chase_bias": 0.0
+    },
+    "Seebarn Cricket Centre, Lower Austria": {
+      "chase_wins": 0,
+      "total": 5,
+      "avg_score": 103.9,
+      "chase_bias": 0.0
+    },
+    "Pierre Werner Cricket Ground, Walferdange": {
+      "chase_wins": 0,
+      "total": 14,
+      "avg_score": 134.14285714285714,
+      "chase_bias": 0.0
+    },
+    "Moara Vlasiei Cricket Ground, Ilfov County": {
+      "chase_wins": 0,
+      "total": 101,
+      "avg_score": 128.84158415841586,
+      "chase_bias": 0.0
+    },
+    "Sky Stadium, Wellington": {
+      "chase_wins": 0,
+      "total": 10,
+      "avg_score": 152.75,
+      "chase_bias": 0.0
+    },
+    "Narendra Modi Stadium, Ahmedabad": {
+      "chase_wins": 0,
+      "total": 25,
+      "avg_score": 204.92,
+      "chase_bias": 0.0
+    },
+    "Scott Page Field, Vinor": {
+      "chase_wins": 0,
+      "total": 44,
+      "avg_score": 127.25,
+      "chase_bias": 0.0
+    },
+    "Vassil Levski National Sports Academy, Sofia": {
+      "chase_wins": 0,
+      "total": 34,
+      "avg_score": 151.80882352941177,
+      "chase_bias": 0.0
+    },
+    "Bayer Uerdingen Cricket Ground": {
+      "chase_wins": 0,
+      "total": 49,
+      "avg_score": 125.4795918367347,
+      "chase_bias": 0.0
+    },
+    "Marsa Sports Club": {
+      "chase_wins": 0,
+      "total": 68,
+      "avg_score": 148.68382352941177,
+      "chase_bias": 0.0
+    },
+    "Svanholm Park, Brondby": {
+      "chase_wins": 0,
+      "total": 24,
+      "avg_score": 129.77083333333334,
+      "chase_bias": 0.0
+    },
+    "Santarem Cricket Ground": {
+      "chase_wins": 0,
+      "total": 21,
+      "avg_score": 142.6904761904762,
+      "chase_bias": 0.0
+    },
+    "Kerava National Cricket Ground": {
+      "chase_wins": 0,
+      "total": 50,
+      "avg_score": 121.2,
+      "chase_bias": 0.0
+    },
+    "Guttsta Wicked Cricket Club": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 52.5,
+      "chase_bias": 0.0
+    },
+    "Entebbe Cricket Oval": {
+      "chase_wins": 0,
+      "total": 61,
+      "avg_score": 97.65573770491804,
+      "chase_bias": 0.0
+    },
+    "Great Barrier Reef Arena, Mackay": {
+      "chase_wins": 0,
+      "total": 7,
+      "avg_score": 223.57142857142858,
+      "chase_bias": 0.0
+    },
+    "Happy Valley Ground, Episkopi": {
+      "chase_wins": 0,
+      "total": 36,
+      "avg_score": 125.27777777777777,
+      "chase_bias": 0.0
+    },
+    "Integrated Polytechnic Regional Centre, Kigali": {
+      "chase_wins": 0,
+      "total": 37,
+      "avg_score": 104.45945945945945,
+      "chase_bias": 0.0
+    },
+    "Reforma Athletic Club, Naucalpan": {
+      "chase_wins": 0,
+      "total": 11,
+      "avg_score": 87.95454545454545,
+      "chase_bias": 0.0
+    },
+    "University of Lagos Cricket Oval": {
+      "chase_wins": 0,
+      "total": 5,
+      "avg_score": 94.0,
+      "chase_bias": 0.0
+    },
+    "Sunrise Sports Club, Harare": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 138.0,
+      "chase_bias": 0.0
+    },
+    "Centre for Cricket Development Ground, Windhoek": {
+      "chase_wins": 0,
+      "total": 10,
+      "avg_score": 89.55,
+      "chase_bias": 0.0
+    },
+    "Malek Cricket Ground, Ajman": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 101.75,
+      "chase_bias": 0.0
+    },
+    "Moosa Cricket Stadium, Pearland": {
+      "chase_wins": 0,
+      "total": 11,
+      "avg_score": 220.63636363636363,
+      "chase_bias": 0.0
+    },
+    "YSD-UKM Cricket Oval, Bangi": {
+      "chase_wins": 0,
+      "total": 84,
+      "avg_score": 96.91666666666667,
+      "chase_bias": 0.0
+    },
+    "Grainville, St Saviour": {
+      "chase_wins": 0,
+      "total": 15,
+      "avg_score": 107.63333333333334,
+      "chase_bias": 0.0
+    },
+    "Meersen, Gent": {
+      "chase_wins": 0,
+      "total": 5,
+      "avg_score": 121.8,
+      "chase_bias": 0.0
+    },
+    "Sportpark Harga, Schiedam": {
+      "chase_wins": 0,
+      "total": 3,
+      "avg_score": 89.16666666666667,
+      "chase_bias": 0.0
+    },
+    "Royal Brussels Cricket Club Ground, Waterloo": {
+      "chase_wins": 0,
+      "total": 10,
+      "avg_score": 145.85,
+      "chase_bias": 0.0
+    },
+    "Lisicji Jarak Cricket Ground, Belgrade": {
+      "chase_wins": 0,
+      "total": 15,
+      "avg_score": 123.63333333333334,
+      "chase_bias": 0.0
+    },
+    "Cambusdoon New Ground, Ayr": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 183.75,
+      "chase_bias": 0.0
+    },
+    "Tikkurila Cricket Ground": {
+      "chase_wins": 0,
+      "total": 34,
+      "avg_score": 116.95588235294117,
+      "chase_bias": 0.0
+    },
+    "Riverway Stadium, Townsville": {
+      "chase_wins": 0,
+      "total": 3,
+      "avg_score": 146.66666666666666,
+      "chase_bias": 0.0
+    },
+    "Cazalys Stadium, Cairns": {
+      "chase_wins": 0,
+      "total": 5,
+      "avg_score": 209.0,
+      "chase_bias": 0.0
+    },
+    "Vanuatu Cricket Ground": {
+      "chase_wins": 0,
+      "total": 20,
+      "avg_score": 112.8,
+      "chase_bias": 0.0
+    },
+    "Sylhet International Cricket Stadium, Academy Ground": {
+      "chase_wins": 0,
+      "total": 9,
+      "avg_score": 96.83333333333333,
+      "chase_bias": 0.0
+    },
+    "Sano International Cricket Ground": {
+      "chase_wins": 0,
+      "total": 53,
+      "avg_score": 97.82075471698113,
+      "chase_bias": 0.0
+    },
+    "GMHBA Stadium, South Geelong, Victoria": {
+      "chase_wins": 0,
+      "total": 6,
+      "avg_score": 129.91666666666666,
+      "chase_bias": 0.0
+    },
+    "Kaizuka Cricket Ground": {
+      "chase_wins": 0,
+      "total": 3,
+      "avg_score": 107.66666666666667,
+      "chase_bias": 0.0
+    },
+    "Royal Chiangmai Golf Club": {
+      "chase_wins": 0,
+      "total": 8,
+      "avg_score": 133.9375,
+      "chase_bias": 0.0
+    },
+    "Dr DY Patil Sports Academy, Navi Mumbai": {
+      "chase_wins": 0,
+      "total": 11,
+      "avg_score": 202.5,
+      "chase_bias": 0.0
+    },
+    "National Bank Cricket Arena, Karachi": {
+      "chase_wins": 0,
+      "total": 30,
+      "avg_score": 203.96666666666667,
+      "chase_bias": 0.0
+    },
+    "Shaheed Veer Narayan Singh International Stadium, Raipur": {
+      "chase_wins": 0,
+      "total": 7,
+      "avg_score": 175.71428571428572,
+      "chase_bias": 0.0
+    },
+    "Morodok Techo National Stadium": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 45.375,
+      "chase_bias": 0.0
+    },
+    "St George's Park, Gqeberha": {
+      "chase_wins": 0,
+      "total": 10,
+      "avg_score": 173.55,
+      "chase_bias": 0.0
+    },
+    "St Albans Club, Buenos Aires": {
+      "chase_wins": 0,
+      "total": 28,
+      "avg_score": 97.60714285714286,
+      "chase_bias": 0.0
+    },
+    "Belgrano Athletic Club Ground, Buenos Aires": {
+      "chase_wins": 0,
+      "total": 10,
+      "avg_score": 132.2,
+      "chase_bias": 0.0
+    },
+    "Hurlingham Club Ground, Buenos Aires": {
+      "chase_wins": 0,
+      "total": 15,
+      "avg_score": 109.3,
+      "chase_bias": 0.0
+    },
+    "JB Marks Oval, Potchefstroom": {
+      "chase_wins": 0,
+      "total": 8,
+      "avg_score": 227.3125,
+      "chase_bias": 0.0
+    },
+    "Tafawa Balewa Square Cricket Oval, Lagos": {
+      "chase_wins": 0,
+      "total": 31,
+      "avg_score": 97.2741935483871,
+      "chase_bias": 0.0
+    },
+    "Mulpani Cricket Ground": {
+      "chase_wins": 0,
+      "total": 42,
+      "avg_score": 161.70238095238096,
+      "chase_bias": 0.0
+    },
+    "Europa Sports Complex, Gibraltar": {
+      "chase_wins": 0,
+      "total": 22,
+      "avg_score": 122.3409090909091,
+      "chase_bias": 0.0
+    },
+    "Solvangs Park, Glostrup": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 104.0,
+      "chase_bias": 0.0
+    },
+    "FB Fields, St Clement": {
+      "chase_wins": 0,
+      "total": 5,
+      "avg_score": 92.7,
+      "chase_bias": 0.0
+    },
+    "Goldenacre, Edinburgh": {
+      "chase_wins": 0,
+      "total": 8,
+      "avg_score": 128.6875,
+      "chase_bias": 0.0
+    },
+    "Bayuemas Oval, Kuala Lumpur": {
+      "chase_wins": 0,
+      "total": 152,
+      "avg_score": 102.51973684210526,
+      "chase_bias": 0.0
+    },
+    "GB Oval, Szodliget": {
+      "chase_wins": 0,
+      "total": 15,
+      "avg_score": 150.7,
+      "chase_bias": 0.0
+    },
+    "Turf City B Cricket Ground, Singapore": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 51.5,
+      "chase_bias": 0.0
+    },
+    "Selangor Turf Club, Kuala Lumpur": {
+      "chase_wins": 0,
+      "total": 38,
+      "avg_score": 88.22368421052632,
+      "chase_bias": 0.0
+    },
+    "Vanuatu Cricket Ground (Oval 2)": {
+      "chase_wins": 0,
+      "total": 8,
+      "avg_score": 77.0,
+      "chase_bias": 0.0
+    },
+    "Woodley Cricket Field, Los Angeles": {
+      "chase_wins": 0,
+      "total": 12,
+      "avg_score": 85.45833333333333,
+      "chase_bias": 0.0
+    },
+    "Zhejiang University of Technology Cricket Field": {
+      "chase_wins": 0,
+      "total": 19,
+      "avg_score": 88.21052631578948,
+      "chase_bias": 0.0
+    },
+    "St George's College Ground, Buenos Aires": {
+      "chase_wins": 0,
+      "total": 18,
+      "avg_score": 83.38888888888889,
+      "chase_bias": 0.0
+    },
+    "Hong Kong Cricket Club": {
+      "chase_wins": 0,
+      "total": 8,
+      "avg_score": 85.4375,
+      "chase_bias": 0.0
+    },
+    "Udayana Cricket Ground, Bali": {
+      "chase_wins": 0,
+      "total": 100,
+      "avg_score": 110.65,
+      "chase_bias": 0.0
+    },
+    "Johor Cricket Academy Oval": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 96.75,
+      "chase_bias": 0.0
+    },
+    "University of Doha for Science and Technology": {
+      "chase_wins": 0,
+      "total": 13,
+      "avg_score": 135.84615384615384,
+      "chase_bias": 0.0
+    },
+    "Achimota Senior Secondary School A Field, Accra": {
+      "chase_wins": 0,
+      "total": 21,
+      "avg_score": 103.14285714285714,
+      "chase_bias": 0.0
+    },
+    "Achimota Senior Secondary School B Field, Accra": {
+      "chase_wins": 0,
+      "total": 14,
+      "avg_score": 109.0,
+      "chase_bias": 0.0
+    },
+    "Prairie View Cricket Complex, Houston": {
+      "chase_wins": 0,
+      "total": 7,
+      "avg_score": 152.71428571428572,
+      "chase_bias": 0.0
+    },
+    "Los Reyes Polo Club, Alajuela": {
+      "chase_wins": 0,
+      "total": 6,
+      "avg_score": 78.25,
+      "chase_bias": 0.0
+    },
+    "7he Sevens Stadium, Dubai": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 133.25,
+      "chase_bias": 0.0
+    },
+    "Dreux Sport Cricket Club": {
+      "chase_wins": 0,
+      "total": 6,
+      "avg_score": 132.66666666666666,
+      "chase_bias": 0.0
+    },
+    "Gahanga B Ground": {
+      "chase_wins": 0,
+      "total": 59,
+      "avg_score": 102.94915254237289,
+      "chase_bias": 0.0
+    },
+    "Grand Prairie Stadium, Dallas": {
+      "chase_wins": 0,
+      "total": 19,
+      "avg_score": 187.52631578947367,
+      "chase_bias": 0.0
+    },
+    "Nassau County International Cricket Stadium, New York": {
+      "chase_wins": 0,
+      "total": 8,
+      "avg_score": 106.8125,
+      "chase_bias": 0.0
+    },
+    "Simar Cricket Ground, Rome": {
+      "chase_wins": 0,
+      "total": 19,
+      "avg_score": 128.02631578947367,
+      "chase_bias": 0.0
+    },
+    "Roma Cricket Ground": {
+      "chase_wins": 0,
+      "total": 20,
+      "avg_score": 123.15,
+      "chase_bias": 0.0
+    },
+    "Guernsey Rovers Athletic Club Ground, Port Soif": {
+      "chase_wins": 0,
+      "total": 13,
+      "avg_score": 122.11538461538461,
+      "chase_bias": 0.0
+    },
+    "Sikh Union Club Ground, Nairobi": {
+      "chase_wins": 0,
+      "total": 16,
+      "avg_score": 130.96875,
+      "chase_bias": 0.0
+    },
+    "Mladost Cricket Ground, Zagreb": {
+      "chase_wins": 0,
+      "total": 9,
+      "avg_score": 125.88888888888889,
+      "chase_bias": 0.0
+    },
+    "Ekeberg Cricket Ground 1, Oslo": {
+      "chase_wins": 0,
+      "total": 3,
+      "avg_score": 120.66666666666667,
+      "chase_bias": 0.0
+    },
+    "Ekeberg Cricket Ground 2, Oslo": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 65.5,
+      "chase_bias": 0.0
+    },
+    "Faleata Oval No 2, Apia": {
+      "chase_wins": 0,
+      "total": 12,
+      "avg_score": 138.41666666666666,
+      "chase_bias": 0.0
+    },
+    "Koge Cricket Club 2": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 113.25,
+      "chase_bias": 0.0
+    },
+    "Koge Cricket Club": {
+      "chase_wins": 0,
+      "total": 15,
+      "avg_score": 130.1,
+      "chase_bias": 0.0
+    },
+    "University of Dar-es-Salaam Ground 1": {
+      "chase_wins": 0,
+      "total": 7,
+      "avg_score": 62.07142857142857,
+      "chase_bias": 0.0
+    },
+    "Gymkhana Club Ground, Dar-es-Salaam": {
+      "chase_wins": 0,
+      "total": 9,
+      "avg_score": 70.88888888888889,
+      "chase_bias": 0.0
+    },
+    "Marina Ground, Corfu": {
+      "chase_wins": 0,
+      "total": 13,
+      "avg_score": 95.61538461538461,
+      "chase_bias": 0.0
+    },
+    "Shrimant Madhavrao Scindia Cricket Stadium, Gwalior": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 129.5,
+      "chase_bias": 0.0
+    },
+    "TCA Oval, Blantyre": {
+      "chase_wins": 0,
+      "total": 22,
+      "avg_score": 132.5909090909091,
+      "chase_bias": 0.0
+    },
+    "Sao Fernando Polo and Cricket Club": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 115.25,
+      "chase_bias": 0.0
+    },
+    "Gelephu International Cricket Ground": {
+      "chase_wins": 0,
+      "total": 46,
+      "avg_score": 115.96739130434783,
+      "chase_bias": 0.0
+    },
+    "Singapore National Cricket Ground": {
+      "chase_wins": 0,
+      "total": 58,
+      "avg_score": 124.0,
+      "chase_bias": 0.0
+    },
+    "Jinja Cricket Ground": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 89.75,
+      "chase_bias": 0.0
+    },
+    "Nigeria Cricket Federation Oval 2, Abuja": {
+      "chase_wins": 0,
+      "total": 15,
+      "avg_score": 92.46666666666667,
+      "chase_bias": 0.0
+    },
+    "Nigeria Cricket Federation Oval 1, Abuja": {
+      "chase_wins": 0,
+      "total": 32,
+      "avg_score": 120.578125,
+      "chase_bias": 0.0
+    },
+    "Kotambi Stadium, Vadodara": {
+      "chase_wins": 0,
+      "total": 7,
+      "avg_score": 224.92857142857142,
+      "chase_bias": 0.0
+    },
+    "Niranjan Shah Stadium, Rajkot": {
+      "chase_wins": 0,
+      "total": 5,
+      "avg_score": 255.5,
+      "chase_bias": 0.0
+    },
+    "N'Du Stadium, Noumea, New Caledonia": {
+      "chase_wins": 0,
+      "total": 6,
+      "avg_score": 77.66666666666667,
+      "chase_bias": 0.0
+    },
+    "Namibia Cricket Ground, Windhoek": {
+      "chase_wins": 0,
+      "total": 44,
+      "avg_score": 146.4431818181818,
+      "chase_bias": 0.0
+    },
+    "High Performance Oval, Windhoek": {
+      "chase_wins": 0,
+      "total": 27,
+      "avg_score": 136.44444444444446,
+      "chase_bias": 0.0
+    },
+    "Lahore City Cricket Association Ground": {
+      "chase_wins": 0,
+      "total": 7,
+      "avg_score": 210.64285714285714,
+      "chase_bias": 0.0
+    },
+    "Clayton Panama, Panama City": {
+      "chase_wins": 0,
+      "total": 7,
+      "avg_score": 100.78571428571429,
+      "chase_bias": 0.0
+    },
+    "Jimmy Powell Oval, Cayman Islands": {
+      "chase_wins": 0,
+      "total": 30,
+      "avg_score": 115.36666666666666,
+      "chase_bias": 0.0
+    },
+    "Estonian National Cricket and Rugby Field, Tallinn": {
+      "chase_wins": 0,
+      "total": 12,
+      "avg_score": 106.79166666666667,
+      "chase_bias": 0.0
+    },
+    "Velden Cricket Ground, Latschach": {
+      "chase_wins": 0,
+      "total": 9,
+      "avg_score": 162.5,
+      "chase_bias": 0.0
+    },
+    "Ballpark Ground, Graz": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 126.0,
+      "chase_bias": 0.0
+    },
+    "Stars Arena Hofstade, Zemst": {
+      "chase_wins": 0,
+      "total": 11,
+      "avg_score": 120.5,
+      "chase_bias": 0.0
+    },
+    "Sano International Cricket Ground 2": {
+      "chase_wins": 0,
+      "total": 6,
+      "avg_score": 116.91666666666667,
+      "chase_bias": 0.0
+    },
+    "Three Ws Oval, Cave Hill, Barbados": {
+      "chase_wins": 0,
+      "total": 6,
+      "avg_score": 185.75,
+      "chase_bias": 0.0
+    },
+    "Maple Leaf North-East Ground, King City": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 162.375,
+      "chase_bias": 0.0
+    },
+    "Ishoj Cricket Club, Vejledalen": {
+      "chase_wins": 0,
+      "total": 10,
+      "avg_score": 118.2,
+      "chase_bias": 0.0
+    },
+    "Botkyrka Cricket Center, Stockholm": {
+      "chase_wins": 0,
+      "total": 16,
+      "avg_score": 131.71875,
+      "chase_bias": 0.0
+    },
+    "Stubberudmyra Cricket Ground, Oslo": {
+      "chase_wins": 0,
+      "total": 3,
+      "avg_score": 152.33333333333334,
+      "chase_bias": 0.0
+    },
+    "Albertslund Cricket Club": {
+      "chase_wins": 0,
+      "total": 6,
+      "avg_score": 102.16666666666667,
+      "chase_bias": 0.0
+    },
+    "New Farnley Cricket Club, Leeds": {
+      "chase_wins": 0,
+      "total": 3,
+      "avg_score": 82.16666666666667,
+      "chase_bias": 0.0
+    },
+    "Albert Park 1, Suva": {
+      "chase_wins": 0,
+      "total": 12,
+      "avg_score": 114.16666666666667,
+      "chase_bias": 0.0
+    },
+    "Albert Park 2, Suva": {
+      "chase_wins": 0,
+      "total": 9,
+      "avg_score": 107.72222222222223,
+      "chase_bias": 0.0
+    },
+    "Malkerns Country Club Oval": {
+      "chase_wins": 0,
+      "total": 11,
+      "avg_score": 164.27272727272728,
+      "chase_bias": 0.0
+    },
+    "Maharaja Yadavindra Singh International Cricket Stadium, New Chandigarh": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 265.375,
+      "chase_bias": 0.0
+    },
+    "Bir Sreshtho Flight Lieutenant Matiur Rahman Stadium, Chattogram": {
+      "chase_wins": 0,
+      "total": 11,
+      "avg_score": 159.72727272727272,
+      "chase_bias": 0.0
+    },
+    "Happy Valley Ground 2": {
+      "chase_wins": 0,
+      "total": 27,
+      "avg_score": 130.9814814814815,
+      "chase_bias": 0.0
+    },
+    "People First Stadium, Carrara": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 164.5,
+      "chase_bias": 0.0
+    },
+    "Hnry Stadium, Wellington": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 159.0,
+      "chase_bias": 0.0
+    },
+    "Shahid Kamruzzaman Stadium, Rajshahi": {
+      "chase_wins": 0,
+      "total": 3,
+      "avg_score": 194.83333333333334,
+      "chase_bias": 0.0
+    },
+    "Korogi Sports Park": {
+      "chase_wins": 0,
+      "total": 19,
+      "avg_score": 117.78947368421052,
+      "chase_bias": 0.0
+    },
+    "Kolej Tuanku Jaafar Cricket Oval, Mantin": {
+      "chase_wins": 0,
+      "total": 6,
+      "avg_score": 97.83333333333333,
+      "chase_bias": 0.0
+    },
+    "Hugo Banks Field, Vinor": {
+      "chase_wins": 0,
+      "total": 6,
+      "avg_score": 116.33333333333333,
+      "chase_bias": 0.0
+    },
+    "SSC Karlsruhe": {
+      "chase_wins": 0,
+      "total": 5,
+      "avg_score": 109.3,
+      "chase_bias": 0.0
+    },
+    "Los Pinos Polo Club 1, Cundinamarca": {
+      "chase_wins": 0,
+      "total": 5,
+      "avg_score": 115.7,
+      "chase_bias": 0.0
+    },
+    "Los Pinos Polo Club 2, Cundinamarca": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 95.5,
+      "chase_bias": 0.0
+    },
+    "GelsenTrabPark, Gelsenkirchen": {
+      "chase_wins": 0,
+      "total": 4,
+      "avg_score": 100.5,
+      "chase_bias": 0.0
+    },
+    "New Williamfield No1 Oval, Stirling": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 129.5,
+      "chase_bias": 0.0
+    },
+    "Pocos Oval, Pocos de Caldas": {
+      "chase_wins": 0,
+      "total": 2,
+      "avg_score": 79.5,
+      "chase_bias": 0.0
+    },
+    "Complejo Municipal de Beisbol de Texcoco": {
+      "chase_wins": 0,
+      "total": 3,
+      "avg_score": 124.16666666666667,
+      "chase_bias": 0.0
+    },
+    "Seven Districts Sports Club, Ajman": {
+      "chase_wins": 0,
+      "total": 14,
+      "avg_score": 116.67857142857143,
+      "chase_bias": 0.0
+    },
+    "Karwan Sports Club Cricket Ground, Ajman": {
+      "chase_wins": 0,
+      "total": 16,
+      "avg_score": 119.0625,
+      "chase_bias": 0.0
+    },
+    "Platinum Oval, Stanley": {
+      "chase_wins": 0,
+      "total": 6,
+      "avg_score": 135.16666666666666,
+      "chase_bias": 0.0
+    },
+    "Buffalo Park, KuGumpo City": {
+      "chase_wins": 0,
+      "total": 1,
+      "avg_score": 247.0,
+      "chase_bias": 0.0
+    },
+    "MRC Cricket Oval, Serrekunda": {
+      "chase_wins": 0,
+      "total": 5,
+      "avg_score": 108.7,
+      "chase_bias": 0.0
+    }
+  },
+  "h2h": {
+    "England||Sri Lanka": {
+      "total": 10,
+      "t1_wins": 8
+    },
+    "England||India": {
+      "total": 10,
+      "t1_wins": 8
+    },
+    "India||New Zealand": {
+      "total": 10,
+      "t1_wins": 7
+    },
+    "Australia||Sri Lanka": {
+      "total": 10,
+      "t1_wins": 7
+    },
+    "Australia||England": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "South Africa||West Indies": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Namibia||Zimbabwe": {
+      "total": 10,
+      "t1_wins": 3
+    },
+    "New Zealand||Sri Lanka": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Bangladesh||Canada": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Australia||Pakistan": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "India||Netherlands": {
+      "total": 6,
+      "t1_wins": 6
+    },
+    "Kenya||South Africa": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "New Zealand||West Indies": {
+      "total": 10,
+      "t1_wins": 7
+    },
+    "Canada||Kenya": {
+      "total": 10,
+      "t1_wins": 3
+    },
+    "Australia||India": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Namibia||Pakistan": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "New Zealand||South Africa": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "England||Netherlands": {
+      "total": 8,
+      "t1_wins": 6
+    },
+    "India||Zimbabwe": {
+      "total": 10,
+      "t1_wins": 10
+    },
+    "Canada||Sri Lanka": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "England||Namibia": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Bangladesh||South Africa": {
+      "total": 10,
+      "t1_wins": 0
+    },
+    "England||Pakistan": {
+      "total": 10,
+      "t1_wins": 8
+    },
+    "Canada||West Indies": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "India||Namibia": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Kenya||Sri Lanka": {
+      "total": 5,
+      "t1_wins": 1
+    },
+    "Australia||Zimbabwe": {
+      "total": 10,
+      "t1_wins": 7
+    },
+    "Netherlands||Pakistan": {
+      "total": 10,
+      "t1_wins": 1
+    },
+    "Bangladesh||New Zealand": {
+      "total": 10,
+      "t1_wins": 3
+    },
+    "Canada||South Africa": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Australia||Namibia": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Sri Lanka||West Indies": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Netherlands||Zimbabwe": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Bangladesh||Kenya": {
+      "total": 6,
+      "t1_wins": 5
+    },
+    "India||Pakistan": {
+      "total": 10,
+      "t1_wins": 10
+    },
+    "Canada||New Zealand": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Namibia||Netherlands": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "India||Kenya": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "New Zealand||Zimbabwe": {
+      "total": 10,
+      "t1_wins": 10
+    },
+    "India||Sri Lanka": {
+      "total": 10,
+      "t1_wins": 9
+    },
+    "Australia||New Zealand": {
+      "total": 10,
+      "t1_wins": 10
+    },
+    "Kenya||Zimbabwe": {
+      "total": 9,
+      "t1_wins": 1
+    },
+    "Australia||Kenya": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Sri Lanka||Zimbabwe": {
+      "total": 10,
+      "t1_wins": 7
+    },
+    "Pakistan||Zimbabwe": {
+      "total": 10,
+      "t1_wins": 9
+    },
+    "Pakistan||Sri Lanka": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Kenya||Pakistan": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "New Zealand||Pakistan": {
+      "total": 10,
+      "t1_wins": 9
+    },
+    "Australia||West Indies": {
+      "total": 10,
+      "t1_wins": 10
+    },
+    "England||Zimbabwe": {
+      "total": 7,
+      "t1_wins": 6
+    },
+    "England||South Africa": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "South Africa||Zimbabwe": {
+      "total": 10,
+      "t1_wins": 10
+    },
+    "Australia||Bangladesh": {
+      "total": 10,
+      "t1_wins": 8
+    },
+    "Bangladesh||Pakistan": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "Pakistan||South Africa": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "Bangladesh||England": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "West Indies||Zimbabwe": {
+      "total": 10,
+      "t1_wins": 8
+    },
+    "Bangladesh||Zimbabwe": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "England||West Indies": {
+      "total": 10,
+      "t1_wins": 9
+    },
+    "Bangladesh||West Indies": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "England||New Zealand": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Bangladesh||Sri Lanka": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "South Africa||Sri Lanka": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "New Zealand||United States of America": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Australia||United States of America": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Pakistan||West Indies": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Bangladesh||India": {
+      "total": 10,
+      "t1_wins": 0
+    },
+    "India||West Indies": {
+      "total": 10,
+      "t1_wins": 7
+    },
+    "Africa XI||Asia XI": {
+      "total": 4,
+      "t1_wins": 1
+    },
+    "Australia||ICC World XI": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "India||South Africa": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "Australia||South Africa": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "England||Ireland": {
+      "total": 10,
+      "t1_wins": 8
+    },
+    "Bermuda||Canada": {
+      "total": 8,
+      "t1_wins": 2
+    },
+    "Canada||Netherlands": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Bermuda||Netherlands": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "Kenya||Scotland": {
+      "total": 5,
+      "t1_wins": 1
+    },
+    "Australia||Scotland": {
+      "total": 6,
+      "t1_wins": 6
+    },
+    "Bermuda||Sri Lanka": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Netherlands||South Africa": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Ireland||Pakistan": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Australia||Netherlands": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Canada||England": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Bermuda||India": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Kenya||New Zealand": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Scotland||South Africa": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Netherlands||Scotland": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Ireland||West Indies": {
+      "total": 10,
+      "t1_wins": 3
+    },
+    "England||Kenya": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Bangladesh||Bermuda": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Ireland||South Africa": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Ireland||New Zealand": {
+      "total": 10,
+      "t1_wins": 0
+    },
+    "Australia||Ireland": {
+      "total": 10,
+      "t1_wins": 10
+    },
+    "Bangladesh||Ireland": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Ireland||Sri Lanka": {
+      "total": 10,
+      "t1_wins": 3
+    },
+    "India||Ireland": {
+      "total": 10,
+      "t1_wins": 8
+    },
+    "India||Scotland": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Pakistan||Scotland": {
+      "total": 7,
+      "t1_wins": 7
+    },
+    "Bermuda||Kenya": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Bangladesh||United Arab Emirates": {
+      "total": 9,
+      "t1_wins": 7
+    },
+    "Hong Kong||Pakistan": {
+      "total": 5,
+      "t1_wins": 0
+    },
+    "Hong Kong||India": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Sri Lanka||United Arab Emirates": {
+      "total": 8,
+      "t1_wins": 8
+    },
+    "Ireland||Scotland": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Bermuda||Scotland": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Ireland||Kenya": {
+      "total": 7,
+      "t1_wins": 6
+    },
+    "Ireland||Zimbabwe": {
+      "total": 10,
+      "t1_wins": 7
+    },
+    "Canada||Scotland": {
+      "total": 8,
+      "t1_wins": 3
+    },
+    "New Zealand||Scotland": {
+      "total": 7,
+      "t1_wins": 7
+    },
+    "Ireland||Netherlands": {
+      "total": 10,
+      "t1_wins": 10
+    },
+    "Canada||Ireland": {
+      "total": 8,
+      "t1_wins": 3
+    },
+    "Canada||Zimbabwe": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Netherlands||West Indies": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Canada||Pakistan": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Bangladesh||Netherlands": {
+      "total": 10,
+      "t1_wins": 7
+    },
+    "Australia||Canada": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Kenya||Netherlands": {
+      "total": 5,
+      "t1_wins": 3
+    },
+    "Hong Kong||Nepal": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Netherlands||United Arab Emirates": {
+      "total": 10,
+      "t1_wins": 7
+    },
+    "Bangladesh||Nepal": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Ireland||United Arab Emirates": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Bangladesh||Hong Kong": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "United Arab Emirates||Zimbabwe": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Netherlands||Sri Lanka": {
+      "total": 8,
+      "t1_wins": 0
+    },
+    "Netherlands||New Zealand": {
+      "total": 7,
+      "t1_wins": 0
+    },
+    "Hong Kong||United Arab Emirates": {
+      "total": 10,
+      "t1_wins": 3
+    },
+    "England||Scotland": {
+      "total": 5,
+      "t1_wins": 5
+    },
+    "India||United Arab Emirates": {
+      "total": 5,
+      "t1_wins": 5
+    },
+    "Pakistan||United Arab Emirates": {
+      "total": 7,
+      "t1_wins": 7
+    },
+    "Bangladesh||Scotland": {
+      "total": 10,
+      "t1_wins": 8
+    },
+    "Scotland||Sri Lanka": {
+      "total": 8,
+      "t1_wins": 0
+    },
+    "South Africa||United Arab Emirates": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "United Arab Emirates||West Indies": {
+      "total": 5,
+      "t1_wins": 0
+    },
+    "Nepal||Netherlands": {
+      "total": 10,
+      "t1_wins": 3
+    },
+    "Scotland||United Arab Emirates": {
+      "total": 10,
+      "t1_wins": 8
+    },
+    "Ireland||Nepal": {
+      "total": 4,
+      "t1_wins": 4
+    },
+    "Ireland||Papua New Guinea": {
+      "total": 8,
+      "t1_wins": 6
+    },
+    "Hong Kong||Ireland": {
+      "total": 4,
+      "t1_wins": 2
+    },
+    "Nepal||Papua New Guinea": {
+      "total": 10,
+      "t1_wins": 7
+    },
+    "Hong Kong||Scotland": {
+      "total": 8,
+      "t1_wins": 2
+    },
+    "Hong Kong||Oman": {
+      "total": 10,
+      "t1_wins": 3
+    },
+    "Oman||United Arab Emirates": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Hong Kong||Zimbabwe": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Ireland||Oman": {
+      "total": 8,
+      "t1_wins": 5
+    },
+    "Scotland||Zimbabwe": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Bangladesh||Oman": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Hong Kong||Papua New Guinea": {
+      "total": 8,
+      "t1_wins": 4
+    },
+    "Netherlands||Oman": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Hong Kong||Netherlands": {
+      "total": 7,
+      "t1_wins": 1
+    },
+    "Oman||Scotland": {
+      "total": 10,
+      "t1_wins": 1
+    },
+    "Papua New Guinea||United Arab Emirates": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "ICC World XI||Pakistan": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "Papua New Guinea||West Indies": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Scotland||West Indies": {
+      "total": 7,
+      "t1_wins": 3
+    },
+    "ICC World XI||West Indies": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Pakistan||Thailand": {
+      "total": 6,
+      "t1_wins": 5
+    },
+    "India||Malaysia": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "India||Thailand": {
+      "total": 4,
+      "t1_wins": 4
+    },
+    "Malaysia||Sri Lanka": {
+      "total": 5,
+      "t1_wins": 0
+    },
+    "Malaysia||Thailand": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "Bangladesh||Thailand": {
+      "total": 8,
+      "t1_wins": 8
+    },
+    "Malaysia||Pakistan": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Sri Lanka||Thailand": {
+      "total": 5,
+      "t1_wins": 4
+    },
+    "Bangladesh||Malaysia": {
+      "total": 5,
+      "t1_wins": 5
+    },
+    "Bangladesh||Papua New Guinea": {
+      "total": 4,
+      "t1_wins": 4
+    },
+    "Ireland||Thailand": {
+      "total": 7,
+      "t1_wins": 4
+    },
+    "Scotland||Uganda": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Netherlands||Papua New Guinea": {
+      "total": 7,
+      "t1_wins": 4
+    },
+    "Ireland||Uganda": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Scotland||Thailand": {
+      "total": 9,
+      "t1_wins": 7
+    },
+    "Thailand||United Arab Emirates": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Netherlands||Uganda": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Thailand||Uganda": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Papua New Guinea||Scotland": {
+      "total": 10,
+      "t1_wins": 1
+    },
+    "Botswana||Lesotho": {
+      "total": 10,
+      "t1_wins": 10
+    },
+    "Malawi||Namibia": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Namibia||Sierra Leone": {
+      "total": 4,
+      "t1_wins": 4
+    },
+    "Lesotho||Mozambique": {
+      "total": 9,
+      "t1_wins": 1
+    },
+    "Botswana||Mozambique": {
+      "total": 10,
+      "t1_wins": 9
+    },
+    "Lesotho||Namibia": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Botswana||Sierra Leone": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Mozambique||Namibia": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Malawi||Sierra Leone": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Lesotho||Sierra Leone": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Botswana||Namibia": {
+      "total": 10,
+      "t1_wins": 0
+    },
+    "Lesotho||Malawi": {
+      "total": 6,
+      "t1_wins": 0
+    },
+    "Nepal||United Arab Emirates": {
+      "total": 10,
+      "t1_wins": 7
+    },
+    "Australia||United Arab Emirates": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "China||Thailand": {
+      "total": 5,
+      "t1_wins": 0
+    },
+    "Kuwait||Malaysia": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Kuwait||United Arab Emirates": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "China||Hong Kong": {
+      "total": 10,
+      "t1_wins": 0
+    },
+    "Malaysia||Nepal": {
+      "total": 10,
+      "t1_wins": 3
+    },
+    "China||Kuwait": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Nepal||Thailand": {
+      "total": 9,
+      "t1_wins": 1
+    },
+    "Malaysia||United Arab Emirates": {
+      "total": 10,
+      "t1_wins": 0
+    },
+    "China||Malaysia": {
+      "total": 7,
+      "t1_wins": 1
+    },
+    "Hong Kong||Thailand": {
+      "total": 8,
+      "t1_wins": 1
+    },
+    "China||United Arab Emirates": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Kuwait||Thailand": {
+      "total": 5,
+      "t1_wins": 1
+    },
+    "China||Nepal": {
+      "total": 4,
+      "t1_wins": 1
+    },
+    "Hong Kong||Kuwait": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Kuwait||Nepal": {
+      "total": 10,
+      "t1_wins": 1
+    },
+    "United Arab Emirates||United States of America": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Papua New Guinea||Philippines": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Papua New Guinea||Vanuatu": {
+      "total": 10,
+      "t1_wins": 9
+    },
+    "Philippines||Vanuatu": {
+      "total": 4,
+      "t1_wins": 2
+    },
+    "Namibia||Oman": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Papua New Guinea||United States of America": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "Sierra Leone||Uganda": {
+      "total": 5,
+      "t1_wins": 0
+    },
+    "Mozambique||Zimbabwe": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Indonesia||Japan": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "Tanzania||Zimbabwe": {
+      "total": 6,
+      "t1_wins": 0
+    },
+    "Namibia||Uganda": {
+      "total": 10,
+      "t1_wins": 7
+    },
+    "Indonesia||Papua New Guinea": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Mozambique||Nigeria": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Fiji||Papua New Guinea": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Mozambique||Rwanda": {
+      "total": 5,
+      "t1_wins": 1
+    },
+    "Kenya||Uganda": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Japan||Papua New Guinea": {
+      "total": 5,
+      "t1_wins": 1
+    },
+    "Samoa||Vanuatu": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Fiji||Japan": {
+      "total": 5,
+      "t1_wins": 0
+    },
+    "Rwanda||Zimbabwe": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Japan||Vanuatu": {
+      "total": 7,
+      "t1_wins": 2
+    },
+    "Papua New Guinea||Samoa": {
+      "total": 7,
+      "t1_wins": 5
+    },
+    "Fiji||Indonesia": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Rwanda||Tanzania": {
+      "total": 10,
+      "t1_wins": 0
+    },
+    "Nigeria||Zimbabwe": {
+      "total": 5,
+      "t1_wins": 0
+    },
+    "Canada||United States of America": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Ghana||Namibia": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Botswana||Uganda": {
+      "total": 10,
+      "t1_wins": 0
+    },
+    "Ghana||Kenya": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Botswana||Nigeria": {
+      "total": 9,
+      "t1_wins": 1
+    },
+    "Ghana||Nigeria": {
+      "total": 8,
+      "t1_wins": 0
+    },
+    "Ghana||Uganda": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Germany||Italy": {
+      "total": 10,
+      "t1_wins": 1
+    },
+    "Germany||Guernsey": {
+      "total": 4,
+      "t1_wins": 2
+    },
+    "Denmark||Jersey": {
+      "total": 6,
+      "t1_wins": 0
+    },
+    "Jersey||Norway": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Guernsey||Italy": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Denmark||Norway": {
+      "total": 7,
+      "t1_wins": 6
+    },
+    "Mali||Rwanda": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Tanzania||Uganda": {
+      "total": 10,
+      "t1_wins": 3
+    },
+    "Rwanda||Uganda": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Italy||Jersey": {
+      "total": 8,
+      "t1_wins": 3
+    },
+    "Guernsey||Norway": {
+      "total": 4,
+      "t1_wins": 3
+    },
+    "Denmark||Germany": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "Denmark||Italy": {
+      "total": 4,
+      "t1_wins": 1
+    },
+    "Germany||Jersey": {
+      "total": 8,
+      "t1_wins": 4
+    },
+    "Denmark||Guernsey": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Germany||Norway": {
+      "total": 6,
+      "t1_wins": 4
+    },
+    "Maldives||Thailand": {
+      "total": 8,
+      "t1_wins": 3
+    },
+    "Germany||Netherlands": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Germany||Scotland": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Qatar||Singapore": {
+      "total": 5,
+      "t1_wins": 4
+    },
+    "Nepal||Qatar": {
+      "total": 9,
+      "t1_wins": 8
+    },
+    "Malaysia||Singapore": {
+      "total": 10,
+      "t1_wins": 10
+    },
+    "Kuwait||Qatar": {
+      "total": 10,
+      "t1_wins": 8
+    },
+    "Malaysia||Qatar": {
+      "total": 7,
+      "t1_wins": 4
+    },
+    "Nepal||Singapore": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Netherlands||Thailand": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Oman||Papua New Guinea": {
+      "total": 10,
+      "t1_wins": 9
+    },
+    "Bermuda||United States of America": {
+      "total": 5,
+      "t1_wins": 2
+    },
+    "Canada||Cayman Islands": {
+      "total": 9,
+      "t1_wins": 9
+    },
+    "Cayman Islands||United States of America": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Bermuda||Cayman Islands": {
+      "total": 10,
+      "t1_wins": 8
+    },
+    "Scotland||United States of America": {
+      "total": 10,
+      "t1_wins": 8
+    },
+    "Namibia||Thailand": {
+      "total": 5,
+      "t1_wins": 0
+    },
+    "Bangladesh||United States of America": {
+      "total": 6,
+      "t1_wins": 4
+    },
+    "Papua New Guinea||Thailand": {
+      "total": 8,
+      "t1_wins": 2
+    },
+    "Namibia||Scotland": {
+      "total": 10,
+      "t1_wins": 1
+    },
+    "Nigeria||Rwanda": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Namibia||United States of America": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Japan||South Korea": {
+      "total": 4,
+      "t1_wins": 4
+    },
+    "Hong Kong||Japan": {
+      "total": 10,
+      "t1_wins": 9
+    },
+    "China||South Korea": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Namibia||Papua New Guinea": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Nepal||Zimbabwe": {
+      "total": 4,
+      "t1_wins": 1
+    },
+    "Singapore||Zimbabwe": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "Malaysia||Vanuatu": {
+      "total": 6,
+      "t1_wins": 3
+    },
+    "Nepal||Oman": {
+      "total": 10,
+      "t1_wins": 8
+    },
+    "Scotland||Singapore": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Jersey||Nigeria": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Bermuda||Papua New Guinea": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Bermuda||Singapore": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Canada||Jersey": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Canada||Nigeria": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Netherlands||Singapore": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Jersey||United Arab Emirates": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "Nigeria||Oman": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Hong Kong||Jersey": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Kenya||Singapore": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Bermuda||Namibia": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Nigeria||United Arab Emirates": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Canada||Hong Kong": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Papua New Guinea||Singapore": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Ireland||Jersey": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Portugal||Spain": {
+      "total": 4,
+      "t1_wins": 1
+    },
+    "Kenya||Namibia": {
+      "total": 4,
+      "t1_wins": 1
+    },
+    "Canada||Oman": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Gibraltar||Portugal": {
+      "total": 8,
+      "t1_wins": 0
+    },
+    "Namibia||Singapore": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Gibraltar||Spain": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Ireland||Nigeria": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Hong Kong||Nigeria": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Canada||United Arab Emirates": {
+      "total": 7,
+      "t1_wins": 3
+    },
+    "Jersey||Oman": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Kenya||Papua New Guinea": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Ireland||Namibia": {
+      "total": 8,
+      "t1_wins": 4
+    },
+    "Maldives||Nepal": {
+      "total": 5,
+      "t1_wins": 0
+    },
+    "Bangladesh||Maldives": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Bhutan||Nepal": {
+      "total": 6,
+      "t1_wins": 0
+    },
+    "Bhutan||Maldives": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Namibia||United Arab Emirates": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Germany||Oman": {
+      "total": 4,
+      "t1_wins": 4
+    },
+    "Oman||United States of America": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "Nepal||United States of America": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Hong Kong||Malaysia": {
+      "total": 10,
+      "t1_wins": 7
+    },
+    "Thailand||West Indies": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Maldives||Oman": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Iran||Kuwait": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Bahrain||Qatar": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Saudi Arabia||United Arab Emirates": {
+      "total": 6,
+      "t1_wins": 1
+    },
+    "Bahrain||Kuwait": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "England||Thailand": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Qatar||United Arab Emirates": {
+      "total": 10,
+      "t1_wins": 0
+    },
+    "South Africa||Thailand": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Singapore||Thailand": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Hong Kong||Singapore": {
+      "total": 8,
+      "t1_wins": 7
+    },
+    "Germany||Spain": {
+      "total": 8,
+      "t1_wins": 4
+    },
+    "Austria||Germany": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Guernsey||Isle of Man": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Belgium||Luxembourg": {
+      "total": 6,
+      "t1_wins": 3
+    },
+    "Belgium||Czech Republic": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "Bulgaria||Romania": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Malaysia||Netherlands": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Czech Republic||Luxembourg": {
+      "total": 8,
+      "t1_wins": 6
+    },
+    "Austria||Czech Republic": {
+      "total": 8,
+      "t1_wins": 7
+    },
+    "Austria||Luxembourg": {
+      "total": 7,
+      "t1_wins": 5
+    },
+    "Namibia||Nigeria": {
+      "total": 10,
+      "t1_wins": 8
+    },
+    "Botswana||Kenya": {
+      "total": 10,
+      "t1_wins": 1
+    },
+    "Namibia||Rwanda": {
+      "total": 5,
+      "t1_wins": 4
+    },
+    "Kenya||Rwanda": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "Greece||Romania": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "Greece||Serbia": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Romania||Serbia": {
+      "total": 4,
+      "t1_wins": 4
+    },
+    "France||Germany": {
+      "total": 7,
+      "t1_wins": 1
+    },
+    "Belgium||Malta": {
+      "total": 10,
+      "t1_wins": 8
+    },
+    "Manchester Originals||Oval Invincibles": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Birmingham Phoenix||London Spirit": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "Northern Superchargers||Welsh Fire": {
+      "total": 8,
+      "t1_wins": 5
+    },
+    "Southern Brave||Trent Rockets": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "London Spirit||Oval Invincibles": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "Birmingham Phoenix||Manchester Originals": {
+      "total": 9,
+      "t1_wins": 4
+    },
+    "Northern Superchargers||Trent Rockets": {
+      "total": 9,
+      "t1_wins": 4
+    },
+    "Southern Brave||Welsh Fire": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "London Spirit||Trent Rockets": {
+      "total": 10,
+      "t1_wins": 3
+    },
+    "Birmingham Phoenix||Southern Brave": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Northern Superchargers||Oval Invincibles": {
+      "total": 10,
+      "t1_wins": 7
+    },
+    "Manchester Originals||Welsh Fire": {
+      "total": 9,
+      "t1_wins": 4
+    },
+    "London Spirit||Southern Brave": {
+      "total": 10,
+      "t1_wins": 3
+    },
+    "Birmingham Phoenix||Trent Rockets": {
+      "total": 10,
+      "t1_wins": 3
+    },
+    "Oval Invincibles||Welsh Fire": {
+      "total": 8,
+      "t1_wins": 6
+    },
+    "London Spirit||Northern Superchargers": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "Birmingham Phoenix||Oval Invincibles": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "Manchester Originals||Southern Brave": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "France||Norway": {
+      "total": 7,
+      "t1_wins": 4
+    },
+    "Trent Rockets||Welsh Fire": {
+      "total": 10,
+      "t1_wins": 7
+    },
+    "Northern Superchargers||Southern Brave": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Oval Invincibles||Trent Rockets": {
+      "total": 10,
+      "t1_wins": 7
+    },
+    "Birmingham Phoenix||Welsh Fire": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "London Spirit||Manchester Originals": {
+      "total": 8,
+      "t1_wins": 5
+    },
+    "Manchester Originals||Northern Superchargers": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Denmark||Sweden": {
+      "total": 8,
+      "t1_wins": 2
+    },
+    "Manchester Originals||Trent Rockets": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "Oval Invincibles||Southern Brave": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Birmingham Phoenix||Northern Superchargers": {
+      "total": 9,
+      "t1_wins": 4
+    },
+    "London Spirit||Welsh Fire": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Ghana||Rwanda": {
+      "total": 9,
+      "t1_wins": 3
+    },
+    "Gibraltar||Malta": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Finland||Sweden": {
+      "total": 9,
+      "t1_wins": 4
+    },
+    "Germany||Ireland": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "France||Netherlands": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Thailand||Zimbabwe": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "France||Ireland": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Norway||Sweden": {
+      "total": 7,
+      "t1_wins": 4
+    },
+    "France||Scotland": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Czech Republic||Hungary": {
+      "total": 4,
+      "t1_wins": 3
+    },
+    "Bulgaria||Luxembourg": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "Hungary||Romania": {
+      "total": 6,
+      "t1_wins": 1
+    },
+    "Bulgaria||Malta": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Czech Republic||Romania": {
+      "total": 6,
+      "t1_wins": 2
+    },
+    "Malta||Romania": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Hungary||Luxembourg": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Hungary||Malta": {
+      "total": 4,
+      "t1_wins": 3
+    },
+    "Luxembourg||Romania": {
+      "total": 4,
+      "t1_wins": 1
+    },
+    "Botswana||Eswatini": {
+      "total": 5,
+      "t1_wins": 5
+    },
+    "Nigeria||Sierra Leone": {
+      "total": 10,
+      "t1_wins": 10
+    },
+    "Nigeria||Uganda": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Eswatini||Zimbabwe": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Kenya||Nigeria": {
+      "total": 10,
+      "t1_wins": 8
+    },
+    "Mozambique||Tanzania": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Eswatini||Rwanda": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Eswatini||Tanzania": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Cameroon||Sierra Leone": {
+      "total": 7,
+      "t1_wins": 2
+    },
+    "Botswana||Tanzania": {
+      "total": 6,
+      "t1_wins": 0
+    },
+    "Eswatini||Mozambique": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Uganda||Zimbabwe": {
+      "total": 9,
+      "t1_wins": 1
+    },
+    "Cyprus||Estonia": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Cyprus||Isle of Man": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Estonia||Isle of Man": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Ghana||Seychelles": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Malawi||Uganda": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Lesotho||Seychelles": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Malawi||Swaziland": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Namibia||Sri Lanka": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Swaziland||Uganda": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Lesotho||Uganda": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Argentina||Brazil": {
+      "total": 8,
+      "t1_wins": 3
+    },
+    "Ghana||Malawi": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Ghana||Swaziland": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Malawi||Seychelles": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Lesotho||Rwanda": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Seychelles||Swaziland": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Gibraltar||Switzerland": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Seychelles||Uganda": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Rwanda||Swaziland": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Malawi||Rwanda": {
+      "total": 10,
+      "t1_wins": 3
+    },
+    "Bulgaria||Switzerland": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Maldives||Saudi Arabia": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Malta||Switzerland": {
+      "total": 5,
+      "t1_wins": 1
+    },
+    "Bulgaria||Gibraltar": {
+      "total": 7,
+      "t1_wins": 4
+    },
+    "Maldives||Qatar": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Bahrain||Maldives": {
+      "total": 4,
+      "t1_wins": 4
+    },
+    "Kuwait||Maldives": {
+      "total": 4,
+      "t1_wins": 4
+    },
+    "Bahrain||Saudi Arabia": {
+      "total": 9,
+      "t1_wins": 7
+    },
+    "Cameroon||Mozambique": {
+      "total": 4,
+      "t1_wins": 2
+    },
+    "Sierra Leone||Tanzania": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Namibia||New Zealand": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Botswana||Cameroon": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Mozambique||Sierra Leone": {
+      "total": 5,
+      "t1_wins": 0
+    },
+    "Cameroon||Tanzania": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Belize||United States of America": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Argentina||Bahamas": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "Belize||Panama": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Belize||Canada": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Argentina||Belize": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Bahamas||Bermuda": {
+      "total": 8,
+      "t1_wins": 0
+    },
+    "Argentina||United States of America": {
+      "total": 5,
+      "t1_wins": 0
+    },
+    "Bahamas||Panama": {
+      "total": 4,
+      "t1_wins": 2
+    },
+    "Belize||Bermuda": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Bahamas||United States of America": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Argentina||Canada": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Canada||Panama": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Nigeria||Tanzania": {
+      "total": 6,
+      "t1_wins": 2
+    },
+    "Kenya||Tanzania": {
+      "total": 9,
+      "t1_wins": 4
+    },
+    "Bhutan||Kuwait": {
+      "total": 5,
+      "t1_wins": 2
+    },
+    "Bhutan||United Arab Emirates": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Bhutan||Hong Kong": {
+      "total": 7,
+      "t1_wins": 0
+    },
+    "Bhutan||Malaysia": {
+      "total": 8,
+      "t1_wins": 3
+    },
+    "Ireland||United States of America": {
+      "total": 5,
+      "t1_wins": 4
+    },
+    "Malaysia||Scotland": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Kenya||Malaysia": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Bahrain||Germany": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Canada||Philippines": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Nepal||Philippines": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Germany||United Arab Emirates": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Bahrain||Ireland": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Oman||Philippines": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Bahrain||United Arab Emirates": {
+      "total": 9,
+      "t1_wins": 2
+    },
+    "Canada||Nepal": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Canada||Germany": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Bahrain||Philippines": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Germany||Philippines": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Bahrain||Canada": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "Kuwait||Saudi Arabia": {
+      "total": 6,
+      "t1_wins": 5
+    },
+    "Oman||Saudi Arabia": {
+      "total": 6,
+      "t1_wins": 5
+    },
+    "Kuwait||Oman": {
+      "total": 6,
+      "t1_wins": 1
+    },
+    "Qatar||Saudi Arabia": {
+      "total": 8,
+      "t1_wins": 6
+    },
+    "Oman||Qatar": {
+      "total": 10,
+      "t1_wins": 9
+    },
+    "Malaysia||Papua New Guinea": {
+      "total": 6,
+      "t1_wins": 2
+    },
+    "Guernsey||Spain": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Norway||Spain": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Denmark||Finland": {
+      "total": 7,
+      "t1_wins": 6
+    },
+    "Gibraltar||Hungary": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Czech Republic||Gibraltar": {
+      "total": 4,
+      "t1_wins": 1
+    },
+    "Bulgaria||Hungary": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Czech Republic||Malta": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Bulgaria||Czech Republic": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Gibraltar||Romania": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "Nepal||Uganda": {
+      "total": 8,
+      "t1_wins": 4
+    },
+    "Guernsey||Jersey": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Germany||Sweden": {
+      "total": 7,
+      "t1_wins": 6
+    },
+    "Brazil||Nigeria": {
+      "total": 5,
+      "t1_wins": 3
+    },
+    "Brazil||Rwanda": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Germany||Nigeria": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Austria||Sweden": {
+      "total": 7,
+      "t1_wins": 3
+    },
+    "Brazil||Germany": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Brazil||Kenya": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Germany||Uganda": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Botswana||Rwanda": {
+      "total": 10,
+      "t1_wins": 1
+    },
+    "Singapore||United Arab Emirates": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Bahrain||Hong Kong": {
+      "total": 6,
+      "t1_wins": 3
+    },
+    "Bahrain||Nepal": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Oman||Singapore": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Malaysia||Oman": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Bahrain||Bhutan": {
+      "total": 10,
+      "t1_wins": 10
+    },
+    "Bulgaria||Serbia": {
+      "total": 10,
+      "t1_wins": 3
+    },
+    "Belgium||Gibraltar": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Israel||Spain": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Denmark||Gibraltar": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Belgium||Hungary": {
+      "total": 4,
+      "t1_wins": 4
+    },
+    "Malta||Portugal": {
+      "total": 6,
+      "t1_wins": 0
+    },
+    "Belgium||Denmark": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Israel||Malta": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Belgium||Portugal": {
+      "total": 7,
+      "t1_wins": 1
+    },
+    "Denmark||Spain": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Hungary||Israel": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Belgium||Spain": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Denmark||Portugal": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Malaysia||Maldives": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Bhutan||Thailand": {
+      "total": 10,
+      "t1_wins": 2
+    },
+    "Namibia||Nepal": {
+      "total": 10,
+      "t1_wins": 7
+    },
+    "Jersey||United States of America": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Hong Kong||Uganda": {
+      "total": 7,
+      "t1_wins": 1
+    },
+    "Singapore||United States of America": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Jersey||Zimbabwe": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Papua New Guinea||Uganda": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "Romania||Turkey": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Cyprus||Romania": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Finland||Italy": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Croatia||Sweden": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Nepal||Scotland": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Isle of Man||Serbia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "United States of America||Zimbabwe": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "Papua New Guinea||Zimbabwe": {
+      "total": 6,
+      "t1_wins": 0
+    },
+    "Croatia||Greece": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Serbia||Turkey": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Italy||Sweden": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Netherlands||United States of America": {
+      "total": 10,
+      "t1_wins": 9
+    },
+    "Isle of Man||Romania": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Jersey||Uganda": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Finland||Greece": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Cyprus||Turkey": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Croatia||Italy": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Jersey||Singapore": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Isle of Man||Turkey": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Croatia||Finland": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Greece||Sweden": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Cyprus||Serbia": {
+      "total": 5,
+      "t1_wins": 4
+    },
+    "Isle of Man||Italy": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Romania||Sweden": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Croatia||Serbia": {
+      "total": 5,
+      "t1_wins": 4
+    },
+    "Cyprus||Finland": {
+      "total": 5,
+      "t1_wins": 1
+    },
+    "Bulgaria||Guernsey": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Estonia||Norway": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Czech Republic||France": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Austria||Slovenia": {
+      "total": 5,
+      "t1_wins": 5
+    },
+    "Guernsey||Luxembourg": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "France||Switzerland": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "Estonia||Switzerland": {
+      "total": 5,
+      "t1_wins": 0
+    },
+    "Austria||Guernsey": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Bulgaria||Slovenia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Guernsey||Slovenia": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Czech Republic||Estonia": {
+      "total": 5,
+      "t1_wins": 1
+    },
+    "Norway||Switzerland": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Barbados||Pakistan": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Luxembourg||Slovenia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Czech Republic||Switzerland": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "France||Guernsey": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Australia||Barbados": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Austria||Norway": {
+      "total": 8,
+      "t1_wins": 5
+    },
+    "Luxembourg||Switzerland": {
+      "total": 7,
+      "t1_wins": 2
+    },
+    "Barbados||India": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Kuwait||Singapore": {
+      "total": 7,
+      "t1_wins": 6
+    },
+    "Kenya||Nepal": {
+      "total": 4,
+      "t1_wins": 1
+    },
+    "Cook Islands||Fiji": {
+      "total": 6,
+      "t1_wins": 2
+    },
+    "Cook Islands||Vanuatu": {
+      "total": 7,
+      "t1_wins": 4
+    },
+    "Fiji||Samoa": {
+      "total": 6,
+      "t1_wins": 4
+    },
+    "Cook Islands||Samoa": {
+      "total": 5,
+      "t1_wins": 3
+    },
+    "Fiji||Vanuatu": {
+      "total": 6,
+      "t1_wins": 1
+    },
+    "Ghana||Mozambique": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Botswana||Ghana": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Mozambique||Uganda": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Cameroon||Kenya": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Malawi||Tanzania": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Indonesia||South Korea": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Italy||Spain": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Spain||Sweden": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Canada||Saudi Arabia": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Bahrain||Oman": {
+      "total": 10,
+      "t1_wins": 0
+    },
+    "Lesotho||Mali": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Rwanda||St Helena": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Kenya||Mali": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Kenya||Lesotho": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Lesotho||St Helena": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Botswana||Mali": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Rwanda||Seychelles": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Malawi||St Helena": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Kenya||Seychelles": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Eswatini||Gambia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Ghana||Tanzania": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Eswatini||Nigeria": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Cameroon||Nigeria": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Ghana||Sierra Leone": {
+      "total": 6,
+      "t1_wins": 2
+    },
+    "Eswatini||Sierra Leone": {
+      "total": 6,
+      "t1_wins": 0
+    },
+    "Gambia||Sierra Leone": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Gambia||Tanzania": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Gambia||Mozambique": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Gambia||Ghana": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Cameroon||Gambia": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Kenya||Qatar": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Qatar||Tanzania": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Bahrain||Malaysia": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Bahrain||Singapore": {
+      "total": 5,
+      "t1_wins": 5
+    },
+    "Cambodia||Singapore": {
+      "total": 8,
+      "t1_wins": 1
+    },
+    "Argentina||Bermuda": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Argentina||Panama": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Isle of Man||Spain": {
+      "total": 6,
+      "t1_wins": 0
+    },
+    "Bermuda||Panama": {
+      "total": 5,
+      "t1_wins": 5
+    },
+    "Bahamas||Cayman Islands": {
+      "total": 6,
+      "t1_wins": 0
+    },
+    "Cayman Islands||Panama": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Argentina||Cayman Islands": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Jersey||Namibia": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Jersey||Papua New Guinea": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Canada||Namibia": {
+      "total": 8,
+      "t1_wins": 1
+    },
+    "Canada||Papua New Guinea": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Uganda||United Arab Emirates": {
+      "total": 5,
+      "t1_wins": 2
+    },
+    "Hong Kong||Namibia": {
+      "total": 8,
+      "t1_wins": 1
+    },
+    "Finland||Norway": {
+      "total": 8,
+      "t1_wins": 3
+    },
+    "Sweden||Turkey": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "France||Italy": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Jersey||Turkey": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "France||Sweden": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "France||Jersey": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "France||Turkey": {
+      "total": 4,
+      "t1_wins": 4
+    },
+    "Italy||Turkey": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Jersey||Sweden": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Belgium||Germany": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "United States of America||West Indies": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Nepal||West Indies": {
+      "total": 5,
+      "t1_wins": 2
+    },
+    "Oman||Sri Lanka": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Bulgaria||Croatia": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Croatia||Turkey": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Bulgaria||Turkey": {
+      "total": 5,
+      "t1_wins": 2
+    },
+    "Oman||Zimbabwe": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Oman||West Indies": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "France||Malta": {
+      "total": 7,
+      "t1_wins": 4
+    },
+    "Luxembourg||Malta": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "France||Luxembourg": {
+      "total": 4,
+      "t1_wins": 3
+    },
+    "Romania||Switzerland": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "France||Romania": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Austria||Jersey": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Ireland||Italy": {
+      "total": 6,
+      "t1_wins": 5
+    },
+    "Jersey||Scotland": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Denmark||Ireland": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Japan||Philippines": {
+      "total": 6,
+      "t1_wins": 6
+    },
+    "Austria||Ireland": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Austria||Denmark": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Italy||Scotland": {
+      "total": 4,
+      "t1_wins": 1
+    },
+    "Austria||Scotland": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Bhutan||Myanmar": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "Denmark||Scotland": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Myanmar||Thailand": {
+      "total": 5,
+      "t1_wins": 0
+    },
+    "Malaysia||Myanmar": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Bhutan||China": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "China||Myanmar": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Greece||Isle of Man": {
+      "total": 5,
+      "t1_wins": 0
+    },
+    "Greece||Malta": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Croatia||Hungary": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Isle of Man||Malta": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "New Zealand||United Arab Emirates": {
+      "total": 4,
+      "t1_wins": 3
+    },
+    "Myanmar||Singapore": {
+      "total": 10,
+      "t1_wins": 9
+    },
+    "Jersey||Netherlands": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Nepal||Pakistan": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Hong Kong||Myanmar": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Cook Islands||Japan": {
+      "total": 5,
+      "t1_wins": 1
+    },
+    "Bhutan||Qatar": {
+      "total": 4,
+      "t1_wins": 2
+    },
+    "Japan||Samoa": {
+      "total": 4,
+      "t1_wins": 4
+    },
+    "Cook Islands||Papua New Guinea": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Kenya||Malawi": {
+      "total": 4,
+      "t1_wins": 3
+    },
+    "Cameroon||Eswatini": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Brazil||Canada": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "India||Nepal": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Cook Islands||Indonesia": {
+      "total": 5,
+      "t1_wins": 1
+    },
+    "Indonesia||Samoa": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Brazil||United States of America": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Botswana||Malawi": {
+      "total": 5,
+      "t1_wins": 4
+    },
+    "Kuwait||Myanmar": {
+      "total": 10,
+      "t1_wins": 7
+    },
+    "Indonesia||Vanuatu": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Italy||Netherlands": {
+      "total": 7,
+      "t1_wins": 0
+    },
+    "Mongolia||Nepal": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Estonia||Gibraltar": {
+      "total": 5,
+      "t1_wins": 1
+    },
+    "Gibraltar||Serbia": {
+      "total": 5,
+      "t1_wins": 5
+    },
+    "Rwanda||Sierra Leone": {
+      "total": 10,
+      "t1_wins": 10
+    },
+    "Argentina||Chile": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Gibraltar||Luxembourg": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Chile||Mexico": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Argentina||Mexico": {
+      "total": 8,
+      "t1_wins": 8
+    },
+    "Nepal||Tanzania": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Japan||Tanzania": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Japan||Nepal": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Hong Kong||Tanzania": {
+      "total": 5,
+      "t1_wins": 4
+    },
+    "Cambodia||Indonesia": {
+      "total": 10,
+      "t1_wins": 0
+    },
+    "Namibia||Tanzania": {
+      "total": 8,
+      "t1_wins": 6
+    },
+    "Botswana||Zimbabwe": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Indonesia||Philippines": {
+      "total": 10,
+      "t1_wins": 5
+    },
+    "Cambodia||Myanmar": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Cambodia||China": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Bhutan||Indonesia": {
+      "total": 6,
+      "t1_wins": 3
+    },
+    "Maldives||Singapore": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Japan||Thailand": {
+      "total": 5,
+      "t1_wins": 3
+    },
+    "Bhutan||Saudi Arabia": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Japan||Maldives": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Indonesia||Saudi Arabia": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Japan||Singapore": {
+      "total": 7,
+      "t1_wins": 5
+    },
+    "Indonesia||Thailand": {
+      "total": 10,
+      "t1_wins": 3
+    },
+    "Japan||Saudi Arabia": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Japan||Oman": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Indonesia||Malaysia": {
+      "total": 10,
+      "t1_wins": 4
+    },
+    "China||Japan": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Bahrain||Indonesia": {
+      "total": 9,
+      "t1_wins": 7
+    },
+    "Cambodia||Saudi Arabia": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Hong Kong||Maldives": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Indonesia||Qatar": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Japan||United Arab Emirates": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Saudi Arabia||Thailand": {
+      "total": 5,
+      "t1_wins": 5
+    },
+    "China||Oman": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Japan||Malaysia": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "Indonesia||United Arab Emirates": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Hong Kong||Qatar": {
+      "total": 8,
+      "t1_wins": 6
+    },
+    "Tanzania||Vanuatu": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Kuwait||Tanzania": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Namibia||South Africa": {
+      "total": 7,
+      "t1_wins": 3
+    },
+    "Kuwait||Vanuatu": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "South Africa||Tanzania": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Bahrain||Tanzania": {
+      "total": 4,
+      "t1_wins": 2
+    },
+    "Malaysia||Tanzania": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Bahrain||Vanuatu": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "South Africa||Uganda": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Ghana||South Africa": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Costa Rica||Mexico": {
+      "total": 9,
+      "t1_wins": 1
+    },
+    "Malaysia||Saudi Arabia": {
+      "total": 5,
+      "t1_wins": 3
+    },
+    "Cambodia||Kuwait": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Cambodia||Oman": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Hong Kong||Saudi Arabia": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Jersey||Spain": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "Bahrain||Cambodia": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Cambodia||United Arab Emirates": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Nepal||Saudi Arabia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Indonesia||Mongolia": {
+      "total": 6,
+      "t1_wins": 6
+    },
+    "Vanuatu||Zimbabwe": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Uganda||United States of America": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Netherlands||Vanuatu": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Ireland||Vanuatu": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Sri Lanka||Uganda": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Thailand||United States of America": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "United Arab Emirates||Vanuatu": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Sri Lanka||United States of America": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Japan||Mongolia": {
+      "total": 7,
+      "t1_wins": 7
+    },
+    "Belgium||France": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Cameroon||Rwanda": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Cameroon||Malawi": {
+      "total": 5,
+      "t1_wins": 0
+    },
+    "Australia||Oman": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Cameroon||Uganda": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Malawi||Nigeria": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Uganda||West Indies": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Hungary||Portugal": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Austria||Romania": {
+      "total": 10,
+      "t1_wins": 6
+    },
+    "France||Isle of Man": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Italy||Luxembourg": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Portugal||Romania": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Austria||Israel": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "India||United States of America": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Austria||Portugal": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Luxembourg||Turkey": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Israel||Portugal": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "England||Oman": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Croatia||Czech Republic": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "New Zealand||Uganda": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Nepal||South Africa": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Croatia||Gibraltar": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Austria||Hungary": {
+      "total": 8,
+      "t1_wins": 7
+    },
+    "Isle of Man||Luxembourg": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Israel||Romania": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Isle of Man||Portugal": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Israel||Luxembourg": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Austria||France": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Italy||Romania": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "New Zealand||Papua New Guinea": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "South Africa||United States of America": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "England||United States of America": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Indonesia||Singapore": {
+      "total": 8,
+      "t1_wins": 6
+    },
+    "Bhutan||Singapore": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Belgium||Switzerland": {
+      "total": 6,
+      "t1_wins": 2
+    },
+    "Jersey||Serbia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Belgium||Croatia": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Germany||Gibraltar": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Norway||Slovenia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Jersey||Switzerland": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Belgium||Jersey": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Gibraltar||Slovenia": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Serbia||Switzerland": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Gibraltar||Sweden": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Belgium||Serbia": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Slovenia||Sweden": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Gibraltar||Norway": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Croatia||Switzerland": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Croatia||Germany": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Croatia||Spain": {
+      "total": 10,
+      "t1_wins": 0
+    },
+    "Denmark||Estonia": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Cyprus||Spain": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Czech Republic||Denmark": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Finland||Malta": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Czech Republic||Spain": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Denmark||Greece": {
+      "total": 5,
+      "t1_wins": 4
+    },
+    "Guernsey||Malta": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Estonia||Finland": {
+      "total": 7,
+      "t1_wins": 3
+    },
+    "Finland||Guernsey": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Bulgaria||Estonia": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Cyprus||Greece": {
+      "total": 6,
+      "t1_wins": 5
+    },
+    "Greece||Spain": {
+      "total": 5,
+      "t1_wins": 0
+    },
+    "Estonia||Guernsey": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Cyprus||Czech Republic": {
+      "total": 6,
+      "t1_wins": 5
+    },
+    "Bulgaria||Finland": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Estonia||Malta": {
+      "total": 4,
+      "t1_wins": 2
+    },
+    "Czech Republic||Greece": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Cyprus||Denmark": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Cyprus||Malta": {
+      "total": 5,
+      "t1_wins": 5
+    },
+    "Finland||Spain": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Kuwait||Mongolia": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Hong Kong||Mongolia": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Mongolia||Myanmar": {
+      "total": 5,
+      "t1_wins": 0
+    },
+    "Maldives||Myanmar": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Mongolia||Singapore": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Maldives||Mongolia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Malaysia||Mongolia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Luxembourg||Norway": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Denmark||Luxembourg": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Mali||Tanzania": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Cameroon||Ghana": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Cameroon||Mali": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Malawi||Mali": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Ghana||Lesotho": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Ghana||Mali": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Cameroon||Lesotho": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Philippines||South Korea": {
+      "total": 8,
+      "t1_wins": 6
+    },
+    "Brazil||Mexico": {
+      "total": 5,
+      "t1_wins": 3
+    },
+    "Hong Kong||South Korea": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Indonesia||Maldives": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Seychelles||Zimbabwe": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Kenya||Mozambique": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Gambia||Kenya": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Mozambique||Seychelles": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Gambia||Zimbabwe": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Bulgaria||Greece": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Bahrain||Uganda": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "China||Mongolia": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Indonesia||Myanmar": {
+      "total": 10,
+      "t1_wins": 10
+    },
+    "Qatar||Thailand": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Cambodia||Thailand": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Bahrain||Thailand": {
+      "total": 6,
+      "t1_wins": 4
+    },
+    "Ivory Coast||Sierra Leone": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Cambodia||Qatar": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Nigeria||St Helena": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Eswatini||St Helena": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Ivory Coast||Nigeria": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Botswana||Ivory Coast": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Sierra Leone||St Helena": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Eswatini||Ivory Coast": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Botswana||St Helena": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Ivory Coast||St Helena": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Bhutan||Cambodia": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "China||Namibia": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Bahamas||Brazil": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Panama||Suriname": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Bermuda||Suriname": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Brazil||Suriname": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Belize||Cayman Islands": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Malaysia||Namibia": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Cayman Islands||Suriname": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Bermuda||Mexico": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Bahamas||Belize": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Argentina||Suriname": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Bermuda||Brazil": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Cayman Islands||Mexico": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Brazil||Panama": {
+      "total": 4,
+      "t1_wins": 3
+    },
+    "Mexico||Suriname": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Brazil||Cayman Islands": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Bahamas||Suriname": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Mexico||Panama": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Belize||Brazil": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Gibraltar||Jersey": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Bahamas||Mexico": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Belize||Suriname": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Philippines||Singapore": {
+      "total": 6,
+      "t1_wins": 3
+    },
+    "Austria||Malta": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "France||Vanuatu": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "France||Samoa": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Fiji||France": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Norway||Portugal": {
+      "total": 8,
+      "t1_wins": 2
+    },
+    "Cook Islands||Philippines": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Panama||Turks and Caicos Island": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Costa Rica||Panama": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Mexico||Turks and Caicos Island": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Costa Rica||Turks and Caicos Island": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Bahamas||Canada": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Saudi Arabia||Singapore": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Croatia||Malta": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Cook Islands||Thailand": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Germany||Greece": {
+      "total": 5,
+      "t1_wins": 5
+    },
+    "Isle of Man||Sweden": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Isle of Man||Jersey": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Germany||Isle of Man": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Austria||Switzerland": {
+      "total": 5,
+      "t1_wins": 3
+    },
+    "Brazil||Malawi": {
+      "total": 4,
+      "t1_wins": 4
+    },
+    "China||Philippines": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Mongolia||Philippines": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Serbia||Slovenia": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Brazil||Uganda": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Brazil||Tanzania": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Czech Republic||Norway": {
+      "total": 4,
+      "t1_wins": 2
+    },
+    "Brazil||Cameroon": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Austria||Gibraltar": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Brazil||Sierra Leone": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Hungary||Slovenia": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Austria||Belgium": {
+      "total": 5,
+      "t1_wins": 5
+    },
+    "France||Hungary": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Germany||Malawi": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Germany||Tanzania": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Greece||Turkey": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Bahrain||Malawi": {
+      "total": 7,
+      "t1_wins": 7
+    },
+    "Guernsey||Netherlands": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Gibraltar||Turkey": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Samoa||Singapore": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Bahrain||Rwanda": {
+      "total": 4,
+      "t1_wins": 4
+    },
+    "Finland||Switzerland": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Hong Kong||Samoa": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Malaysia||Samoa": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Kenya||United Arab Emirates": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Eswatini||Lesotho": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "Croatia||Cyprus": {
+      "total": 5,
+      "t1_wins": 1
+    },
+    "Guernsey||Papua New Guinea": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Hungary||Norway": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Hungary||Sweden": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Finland||Germany": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Brazil||Isle of Man": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Sierra Leone||Zimbabwe": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Philippines||Samoa": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Oman||Pakistan": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Fiji||Philippines": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Hong Kong||Sri Lanka": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "India||Oman": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Oman||Samoa": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Japan||Kuwait": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Austria||Turkey": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Austria||Bulgaria": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Norway||Romania": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Norway||Turkey": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Bulgaria||Norway": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Samoa||United Arab Emirates": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Japan||Qatar": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Qatar||Samoa": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Nepal||Samoa": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Canada||Uganda": {
+      "total": 6,
+      "t1_wins": 1
+    },
+    "Bulgaria||Cyprus": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Canada||Tanzania": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Indonesia||Timor-Leste": {
+      "total": 4,
+      "t1_wins": 4
+    },
+    "Myanmar||Timor-Leste": {
+      "total": 4,
+      "t1_wins": 4
+    },
+    "Scotland||Tanzania": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Netherlands||Tanzania": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Tanzania||Thailand": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Tanzania||United Arab Emirates": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Papua New Guinea||Tanzania": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Nigeria||Zambia": {
+      "total": 4,
+      "t1_wins": 4
+    },
+    "Rwanda||Zambia": {
+      "total": 6,
+      "t1_wins": 3
+    },
+    "Sierra Leone||Zambia": {
+      "total": 4,
+      "t1_wins": 1
+    },
+    "Malaysia||Philippines": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Philippines||Thailand": {
+      "total": 4,
+      "t1_wins": 2
+    },
+    "Bangladesh||Namibia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Denmark||Oman": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "England||Nepal": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Pakistan||United States of America": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Italy||Nepal": {
+      "total": 4,
+      "t1_wins": 2
+    },
+    "England||Italy": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Italy||West Indies": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Bahrain||Japan": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Bhutan||Japan": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Austria||Cyprus": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Seychelles||St Helena": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Eswatini||Malawi": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Ghana||St Helena": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Seychelles||Tanzania": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "St Helena||Tanzania": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Eswatini||Ghana": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Brazil||Costa Rica": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "France||Portugal": {
+      "total": 4,
+      "t1_wins": 1
+    },
+    "Mozambique||Zambia": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Botswana||Brazil": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "Indonesia||Sweden": {
+      "total": 8,
+      "t1_wins": 1
+    },
+    "Brazil||Mozambique": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Lesotho||Zambia": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Brazil||Zambia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Botswana||Zambia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Malawi||Mozambique": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Malawi||Zambia": {
+      "total": 4,
+      "t1_wins": 3
+    },
+    "Brazil||Lesotho": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Italy||Rwanda": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Rwanda||Vanuatu": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Rwanda||United States of America": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Italy||Vanuatu": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "United States of America||Vanuatu": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Nepal||Rwanda": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Nepal||Vanuatu": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Italy||United States of America": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Chile||Costa Rica": {
+      "total": 4,
+      "t1_wins": 0
+    },
+    "Cook Islands||South Korea": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Papua New Guinea||South Korea": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Fiji||South Korea": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Cyprus||France": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Guernsey||Sweden": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Croatia||France": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Cyprus||Jersey": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Cyprus||Switzerland": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Croatia||Jersey": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Malta||Sweden": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Malta||Slovenia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Austria||Croatia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Ivory Coast||Rwanda": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Ivory Coast||Mali": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "China||Indonesia": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "Cameroon||Ivory Coast": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Kenya||Sierra Leone": {
+      "total": 3,
+      "t1_wins": 3
+    },
+    "Indonesia||Nepal": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Ivory Coast||Kenya": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Mali||Sierra Leone": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Bahrain||Myanmar": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Mongolia||Thailand": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Philippines||Saudi Arabia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Indonesia||Kuwait": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Japan||Myanmar": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Bahrain||Mongolia": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Philippines||United Arab Emirates": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Indonesia||Oman": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Austria||Finland": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Hong Kong||Indonesia": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Hungary||Switzerland": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Belgium||Romania": {
+      "total": 3,
+      "t1_wins": 2
+    },
+    "Singapore||Uzbekistan": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Indonesia||Uzbekistan": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Thailand||Uzbekistan": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Luxembourg||Serbia": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Denmark||Switzerland": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Portugal||Sweden": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Finland||Portugal": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Denmark||Turkey": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Germany||Switzerland": {
+      "total": 5,
+      "t1_wins": 4
+    },
+    "Estonia||Hungary": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Hungary||Turkey": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Estonia||Turkey": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Denmark||Hungary": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Estonia||Serbia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Denmark||Romania": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "MI London||Sunrisers Leeds": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "London Spirit||Manchester Super Giants": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Southern Brave||Sunrisers Leeds": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "MI London||Welsh Fire": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Birmingham Phoenix||Manchester Super Giants": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "MI London||Southern Brave": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Manchester Super Giants||Sunrisers Leeds": {
+      "total": 5,
+      "t1_wins": 3
+    },
+    "Israel||Turkey": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "London Spirit||MI London": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "France||Israel": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Manchester Super Giants||Trent Rockets": {
+      "total": 3,
+      "t1_wins": 1
+    },
+    "Bahrain||Kenya": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Sunrisers Leeds||Trent Rockets": {
+      "total": 3,
+      "t1_wins": 0
+    },
+    "MI London||Manchester Super Giants": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "London Spirit||Sunrisers Leeds": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Manchester Super Giants||Welsh Fire": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Birmingham Phoenix||Sunrisers Leeds": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "MI London||Trent Rockets": {
+      "total": 2,
+      "t1_wins": 0
+    },
+    "Manchester Super Giants||Southern Brave": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Panama||Peru": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Mexico||Peru": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Sunrisers Leeds||Welsh Fire": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "Birmingham Phoenix||MI London": {
+      "total": 2,
+      "t1_wins": 1
+    },
+    "Czech Republic||Germany": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Germany||Portugal": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Bulgaria||Isle of Man": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Germany||Israel": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Luxembourg||Spain": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Greece||Portugal": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Finland||Luxembourg": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Bulgaria||Spain": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Czech Republic||Israel": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Czech Republic||Portugal": {
+      "total": 4,
+      "t1_wins": 2
+    },
+    "Greece||Israel": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Isle of Man||Israel": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Czech Republic||Turkey": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Guernsey||Turkey": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Czech Republic||Guernsey": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Greece||Norway": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Isle of Man||Norway": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Bangladesh||Indonesia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Indonesia||Sri Lanka": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "India||Japan": {
+      "total": 2,
+      "t1_wins": 2
+    },
+    "China||Maldives": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Bhutan||Mongolia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Myanmar||Qatar": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "China||Singapore": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "China||Saudi Arabia": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Bulgaria||Sweden": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Gambia||Nigeria": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Uganda||Zambia": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Gambia||Uganda": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Gambia||Zambia": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Lesotho||Nigeria": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Gambia||Lesotho": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Costa Rica||Falkland Islands": {
+      "total": 6,
+      "t1_wins": 1
+    },
+    "Papua New Guinea||Sri Lanka": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Canada||Kuwait": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Italy||Namibia": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Jersey||Kuwait": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Canada||Italy": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Kuwait||Namibia": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Gambia||Mali": {
+      "total": 5,
+      "t1_wins": 3
+    },
+    "Jersey||Nepal": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Kuwait||Uganda": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Italy||United Arab Emirates": {
+      "total": 1,
+      "t1_wins": 0
+    },
+    "Italy||Uganda": {
+      "total": 1,
+      "t1_wins": 1
+    },
+    "Italy||Kuwait": {
+      "total": 1,
+      "t1_wins": 0
+    }
+  },
+  "recent_form": {
+    "England": [
+      0,
+      1,
+      1,
+      1,
+      0
+    ],
+    "Sri Lanka": [
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "India": [
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "New Zealand": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "Australia": [
+      0,
+      0,
+      1,
+      1,
+      1
+    ],
+    "West Indies": [
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "South Africa": [
+      1,
+      1,
+      1,
+      0,
+      0
+    ],
+    "Zimbabwe": [
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "Namibia": [
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "Canada": [
+      0,
+      1,
+      0,
+      0,
+      1
+    ],
+    "Bangladesh": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Pakistan": [
+      0,
+      1,
+      0,
+      1,
+      1
+    ],
+    "Netherlands": [
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "Kenya": [
+      1,
+      1,
+      1,
+      0,
+      1
+    ],
+    "United States of America": [
+      0,
+      0,
+      1,
+      0,
+      1
+    ],
+    "Africa XI": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "Asia XI": [
+      0,
+      1,
+      1,
+      1
+    ],
+    "ICC World XI": [
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "Ireland": [
+      0,
+      1,
+      1,
+      1,
+      0
+    ],
+    "Bermuda": [
+      1,
+      1,
+      0,
+      1,
+      1
+    ],
+    "Scotland": [
+      1,
+      1,
+      0,
+      0,
+      1
+    ],
+    "United Arab Emirates": [
+      0,
+      1,
+      0,
+      1,
+      1
+    ],
+    "Hong Kong": [
+      1,
+      1,
+      1,
+      0,
+      1
+    ],
+    "Nepal": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "Papua New Guinea": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Oman": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Thailand": [
+      0,
+      1,
+      1,
+      0,
+      1
+    ],
+    "Malaysia": [
+      0,
+      1,
+      0,
+      1,
+      0
+    ],
+    "Uganda": [
+      1,
+      1,
+      0,
+      0,
+      0
+    ],
+    "Botswana": [
+      1,
+      0,
+      0,
+      0,
+      1
+    ],
+    "Lesotho": [
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Malawi": [
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "Sierra Leone": [
+      0,
+      0,
+      1,
+      1,
+      0
+    ],
+    "Mozambique": [
+      0,
+      1,
+      0,
+      0,
+      1
+    ],
+    "China": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Kuwait": [
+      0,
+      0,
+      1,
+      1,
+      0
+    ],
+    "Philippines": [
+      0,
+      0,
+      1,
+      1,
+      0
+    ],
+    "Vanuatu": [
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    "Indonesia": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "Japan": [
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "Tanzania": [
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "Nigeria": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "Fiji": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Rwanda": [
+      0,
+      1,
+      1,
+      1,
+      0
+    ],
+    "Samoa": [
+      1,
+      1,
+      0,
+      0,
+      1
+    ],
+    "Ghana": [
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Germany": [
+      1,
+      1,
+      0,
+      0,
+      1
+    ],
+    "Italy": [
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "Guernsey": [
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "Denmark": [
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    "Jersey": [
+      0,
+      0,
+      0,
+      1,
+      1
+    ],
+    "Norway": [
+      0,
+      1,
+      1,
+      0,
+      0
+    ],
+    "Mali": [
+      0,
+      1,
+      1,
+      0,
+      0
+    ],
+    "Maldives": [
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Singapore": [
+      1,
+      1,
+      1,
+      0,
+      0
+    ],
+    "Qatar": [
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "Cayman Islands": [
+      1,
+      0,
+      1,
+      1,
+      0
+    ],
+    "South Korea": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "Spain": [
+      1,
+      1,
+      1,
+      1,
+      0
+    ],
+    "Portugal": [
+      0,
+      0,
+      1,
+      1,
+      1
+    ],
+    "Gibraltar": [
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    "Bhutan": [
+      0,
+      0,
+      1,
+      1,
+      0
+    ],
+    "Iran": [
+      0
+    ],
+    "Bahrain": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "Saudi Arabia": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "Austria": [
+      1,
+      0,
+      1,
+      1,
+      0
+    ],
+    "Isle of Man": [
+      1,
+      1,
+      1,
+      1,
+      0
+    ],
+    "Belgium": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Luxembourg": [
+      0,
+      1,
+      0,
+      1,
+      1
+    ],
+    "Czech Republic": [
+      1,
+      1,
+      1,
+      1,
+      0
+    ],
+    "Bulgaria": [
+      0,
+      0,
+      0,
+      1,
+      1
+    ],
+    "Romania": [
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Greece": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Serbia": [
+      0,
+      0,
+      1,
+      1,
+      0
+    ],
+    "France": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "Malta": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Manchester Originals": [
+      1,
+      0,
+      0,
+      0,
+      1
+    ],
+    "Oval Invincibles": [
+      0,
+      0,
+      1,
+      0,
+      1
+    ],
+    "Birmingham Phoenix": [
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "London Spirit": [
+      0,
+      1,
+      1,
+      1,
+      0
+    ],
+    "Welsh Fire": [
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "Northern Superchargers": [
+      1,
+      1,
+      0,
+      1,
+      1
+    ],
+    "Southern Brave": [
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "Trent Rockets": [
+      1,
+      0,
+      1,
+      0,
+      1
+    ],
+    "Sweden": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "Finland": [
+      0,
+      0,
+      1,
+      1,
+      0
+    ],
+    "Hungary": [
+      0,
+      1,
+      1,
+      0,
+      0
+    ],
+    "Eswatini": [
+      0,
+      1,
+      1,
+      1,
+      0
+    ],
+    "Cameroon": [
+      1,
+      0,
+      1,
+      0,
+      1
+    ],
+    "Estonia": [
+      0,
+      1,
+      1,
+      0,
+      0
+    ],
+    "Cyprus": [
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "Seychelles": [
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "Swaziland": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Argentina": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "Brazil": [
+      0,
+      0,
+      1,
+      1,
+      1
+    ],
+    "Switzerland": [
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "Belize": [
+      1,
+      0,
+      0,
+      1,
+      0
+    ],
+    "Bahamas": [
+      0,
+      1,
+      1,
+      0,
+      0
+    ],
+    "Panama": [
+      0,
+      1,
+      0,
+      1,
+      0
+    ],
+    "Israel": [
+      0,
+      0,
+      1,
+      1,
+      0
+    ],
+    "Turkey": [
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "Croatia": [
+      1,
+      0,
+      1,
+      1,
+      1
+    ],
+    "Slovenia": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Barbados": [
+      1,
+      0,
+      0
+    ],
+    "Cook Islands": [
+      0,
+      1,
+      1,
+      1,
+      0
+    ],
+    "St Helena": [
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Gambia": [
+      1,
+      0,
+      0,
+      1,
+      1
+    ],
+    "Cambodia": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Myanmar": [
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "Mongolia": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Chile": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Mexico": [
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "Costa Rica": [
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "Ivory Coast": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Suriname": [
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "Turks and Caicos Island": [
+      0,
+      0,
+      1,
+      0
+    ],
+    "Timor-Leste": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Zambia": [
+      0,
+      0,
+      1,
+      1,
+      0
+    ],
+    "Uzbekistan": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "MI London": [
+      1,
+      0,
+      0,
+      1,
+      0
+    ],
+    "Sunrisers Leeds": [
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "Manchester Super Giants": [
+      1,
+      0,
+      1,
+      1,
+      1
+    ],
+    "Peru": [
+      0,
+      0
+    ],
+    "Falkland Islands": [
+      1,
+      1,
+      1,
+      1,
+      0
+    ]
+  }
+}
