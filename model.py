@@ -1,5 +1,5 @@
-# Unified Cricket AI Prediction Model (Trained LightGBM + Real TreeSHAP Explanations)
-# Fixed: Team Strength normalization & realistic Venue/Format score projection
+# Unified Cricket AI Prediction Model
+# Format-wise Venue Average & Team Strength + Trained LightGBM TreeSHAP
 
 import math
 import os
@@ -91,12 +91,20 @@ def _load_artifacts():
 
             for k, v in (_STATS.get("team_strength") or {}).items():
                 _STATS_LOWER[("strength", norm(k))] = float(v)
+                _TEAM_KEYS.append(norm(k))
+
+            for fmt, d in (_STATS.get("team_strength_by_format") or {}).items():
+                for k, v in d.items():
+                    _STATS_LOWER[("strength_fmt", fmt.upper(), norm(k))] = float(v)
+
             for k, v in (_STATS.get("venue_stats") or {}).items():
                 _STATS_LOWER[("venue", norm(k))] = v
                 _VENUE_KEYS.append(norm(k))
+
             for k, v in (_STATS.get("recent_form") or {}).items():
                 _STATS_LOWER[("form", norm(k))] = v
                 _TEAM_KEYS.append(norm(k))
+
             for k, v in (_STATS.get("h2h") or {}).items():
                 _STATS_LOWER[("h2h", norm(k))] = v
 
@@ -124,15 +132,8 @@ def _match_key(query, keys):
     return None
 
 
-def get_strength(team):
-    """78 baseline rating scale (60..95) for score adjustment"""
+def _fallback_strength(team):
     t = norm(team)
-    if not t:
-        return 78.0
-    mk = _match_key(t, _TEAM_KEYS)
-    if mk and ("strength", mk) in _STATS_LOWER:
-        ratio = float(_STATS_LOWER[("strength", mk)])
-        return max(58.0, min(96.0, 78.0 + (ratio - 0.50) * 80.0))
     if t in TEAM_STRENGTH:
         return float(TEAM_STRENGTH[t])
     keys = sorted(TEAM_STRENGTH.keys(), key=len, reverse=True)
@@ -146,28 +147,58 @@ def get_strength(team):
     return 78.0
 
 
-def get_strength_ratio(team):
-    """0..1 ratio for LightGBM features"""
+def get_strength_ratio(team, fmt=None):
     t = norm(team)
     mk = _match_key(t, _TEAM_KEYS)
+    f = (fmt or "").upper()
+    if mk and f and ("strength_fmt", f, mk) in _STATS_LOWER:
+        return float(_STATS_LOWER[("strength_fmt", f, mk)])
     if mk and ("strength", mk) in _STATS_LOWER:
         return float(_STATS_LOWER[("strength", mk)])
-    return max(0.15, min(0.85, 0.5 + (get_strength(team) - 78.0) / 100.0))
+    return max(0.15, min(0.85, 0.5 + (_fallback_strength(team) - 78.0) / 100.0))
 
 
-def get_venue(venue):
+def get_strength(team, fmt=None):
+    t = norm(team)
+    mk = _match_key(t, _TEAM_KEYS)
+    f = (fmt or "").upper()
+    ratio = None
+    if mk and f and ("strength_fmt", f, mk) in _STATS_LOWER:
+        ratio = float(_STATS_LOWER[("strength_fmt", f, mk)])
+    elif mk and ("strength", mk) in _STATS_LOWER:
+        ratio = float(_STATS_LOWER[("strength", mk)])
+
+    if ratio is not None:
+        return max(58.0, min(96.0, 78.0 + (ratio - 0.50) * 80.0))
+    return _fallback_strength(team)
+
+
+def get_venue(venue, fmt=None):
+    f = (fmt or "T20").upper()
     v = norm(venue)
     mk = _match_key(v, _VENUE_KEYS)
     if mk and ("venue", mk) in _STATS_LOWER:
         vs = _STATS_LOWER[("venue", mk)]
-        avg = float(vs.get("avg_score", 165.0))
+        avg_all = float(vs.get("avg_score", 165.0))
+        chase_all = float(vs.get("chase_bias", 50.0))
+
+        by_fmt = vs.get("by_format") or {}
+        fobj = by_fmt.get(f)
+        if fobj and fobj.get("total", 0) >= 10:
+            avg_used = float(fobj.get("avg_score", avg_all))
+            chase_used = float(fobj.get("chase_bias", chase_all))
+        else:
+            avg_used = avg_all
+            chase_used = chase_all
+
         return mk, {
-            "t20_avg": avg,
-            "odi_avg": avg * 1.65,
-            "100_avg": avg * 0.82,
-            "chase_bias": (float(vs.get("chase_bias", 50.0)) - 50.0) * 0.2,
-            "pitch": "cricsheet/trained"
+            "t20_avg": avg_used if f == "T20" else avg_all,
+            "odi_avg": avg_used if f == "ODI" else avg_all * 1.65,
+            "100_avg": avg_used if f == "100BALL" else avg_all * 0.82,
+            "chase_bias": (chase_used - 50.0) * 0.2,
+            "pitch": f"cricsheet/format-{f}"
         }
+
     keys = sorted(VENUES.keys(), key=len, reverse=True)
     for k in keys:
         if k != "default" and (k in v or v in k):
@@ -176,17 +207,18 @@ def get_venue(venue):
 
 
 def _venue_base_avg(venue, fmt):
-    """Format-safe blended venue average score"""
-    if fmt == "ODI":
-        default_avg = 280.0
-    elif fmt == "100BALL":
-        default_avg = 135.0
-    else:
-        default_avg = 165.0
+    defaults = {"ODI": 280.0, "100BALL": 135.0, "T20": 165.0}
+    default_avg = defaults.get(fmt, 165.0)
 
     mk = _match_key(norm(venue), _VENUE_KEYS)
     if mk and ("venue", mk) in _STATS_LOWER:
-        raw = float(_STATS_LOWER[("venue", mk)].get("avg_score", default_avg))
+        vs = _STATS_LOWER[("venue", mk)]
+        by_fmt = vs.get("by_format") or {}
+        fobj = by_fmt.get(fmt)
+        if fobj and fobj.get("total", 0) >= 10:
+            return float(fobj.get("avg_score", default_avg))
+
+        raw = float(vs.get("avg_score", default_avg))
         if fmt == "ODI":
             return (0.45 * raw + 0.55 * default_avg) if 200 <= raw <= 360 else default_avg
         elif fmt == "100BALL":
@@ -194,7 +226,7 @@ def _venue_base_avg(venue, fmt):
         else:
             return (0.45 * raw + 0.55 * default_avg) if 125 <= raw <= 205 else default_avg
 
-    v_key, v_data = get_venue(venue)
+    v_key, v_data = get_venue(venue, fmt)
     if v_key != "default":
         if fmt == "ODI":
             return float(v_data.get("odi_avg", default_avg))
@@ -205,14 +237,27 @@ def _venue_base_avg(venue, fmt):
     return default_avg
 
 
-def get_stats_venue_raw(venue):
+def get_stats_venue_raw(venue, fmt=None):
     v = norm(venue)
     mk = _match_key(v, _VENUE_KEYS)
     if mk and ("venue", mk) in _STATS_LOWER:
         vs = _STATS_LOWER[("venue", mk)]
+        if fmt:
+            by_fmt = vs.get("by_format") or {}
+            fobj = by_fmt.get(fmt.upper())
+            if fobj and fobj.get("total", 0) >= 10:
+                return float(fobj.get("avg_score", 165.0)), float(fobj.get("chase_bias", 50.0))
         return float(vs.get("avg_score", 165.0)), float(vs.get("chase_bias", 50.0))
-    _, vd = get_venue(venue)
-    return float(vd["t20_avg"]), 50.0 + float(vd["chase_bias"]) * 2.5
+
+    _, vd = get_venue(venue, fmt)
+    f = (fmt or "T20").upper()
+    if f == "ODI":
+        avg = float(vd.get("odi_avg", 280.0))
+    elif f == "100BALL":
+        avg = float(vd.get("100_avg", 135.0))
+    else:
+        avg = float(vd.get("t20_avg", 165.0))
+    return avg, 50.0 + float(vd.get("chase_bias", 0.0)) * 2.5
 
 
 def get_stats_h2h_pct(team1, team2):
@@ -317,9 +362,9 @@ def sigmoid(z):
 
 
 def _build_feature_row(team1, team2, fmt, venue, toss_winner, toss_decision):
-    s1_ratio = get_strength_ratio(team1)
-    s2_ratio = get_strength_ratio(team2)
-    venue_avg_raw, venue_chase_raw = get_stats_venue_raw(venue)
+    s1_ratio = get_strength_ratio(team1, fmt)
+    s2_ratio = get_strength_ratio(team2, fmt)
+    venue_avg_raw, venue_chase_raw = get_stats_venue_raw(venue, fmt)
     h2h_pct = get_stats_h2h_pct(team1, team2)
     form1_ratio = get_stats_form(team1)
     form2_ratio = get_stats_form(team2)
@@ -357,7 +402,12 @@ def _get_lgbm_shap(team1, team2, fmt, venue, toss_winner, toss_decision):
     if _LGBM_MODEL is None or _FEATURE_COLS is None:
         return None, None, None
     try:
-        scenarios = [(toss_winner, toss_decision or "bat")] if toss_winner else [(team1, "bat"), (team2, "bowl")]
+        if toss_winner:
+            scenarios = [(toss_winner, toss_decision or "bat")]
+        else:
+            # Pre-toss: 4 outcomes ka average (toss unknown)
+            scenarios = [(team1, "bat"), (team1, "bowl"), (team2, "bat"), (team2, "bowl")]
+
         contribs_list, base_logits = [], []
         for tw_s, td_s in scenarios:
             fm = _build_feature_row(team1, team2, fmt, venue, tw_s, td_s)
@@ -385,7 +435,7 @@ def _get_lgbm_shap(team1, team2, fmt, venue, toss_winner, toss_decision):
 
 FACTOR_GROUPS = [
     ("Modern Team Strength & Identity (Trained Stats)", ["team1", "team2", "team1_strength", "team2_strength", "strength_diff"]),
-    ("Venue / Pitch Conditions (Trained Ground Data)", ["venue", "venue_avg_score", "venue_chase_bias"]),
+    ("Venue / Pitch Conditions (Trained Format-wise Ground Data)", ["venue", "venue_avg_score", "venue_chase_bias"]),
     ("Toss Factor", ["toss_winner", "toss_decision", "toss_win_team1", "toss_bat_team1"]),
     ("Head-to-Head (Trained Last 10)", ["h2h_team1_win_pct"]),
     ("Recent Form (Trained Last 5)", ["form_team1", "form_team2"]),
@@ -400,7 +450,7 @@ def calculate_prediction(
     form_team1_wins: int = None, form_team2_wins: int = None
 ):
     fmt, max_overs, max_balls, bpo = format_info(format_type)
-    v_key, v_data = get_venue(venue)
+    v_key, v_data = get_venue(venue, fmt)
 
     feat_shap, base_logit, final_prob = _get_lgbm_shap(team1, team2, fmt, venue, toss_winner, toss_decision)
     used_lgbm = final_prob is not None
@@ -435,7 +485,7 @@ def calculate_prediction(
         base_probability_pct = {team1: 50.0, team2: 50.0}
         prob1 = 50.0
         factors = []
-        delta = (get_strength(team1) - get_strength(team2)) * 0.85
+        delta = (get_strength(team1, fmt) - get_strength(team2, fmt)) * 0.85
         prob1 = max(2.0, min(98.0, prob1 + delta))
         factors.append({
             "factor": "Modern Team Strength (Fallback)",
@@ -446,9 +496,9 @@ def calculate_prediction(
         prob1 = round(prob1, 2)
         prob2 = round(100.0 - prob1, 2)
 
-    # Score Projection (Fixed)
+    # Format-wise Score Projection
     base_avg = _venue_base_avg(venue, fmt)
-    avg_strength = (get_strength(team1) + get_strength(team2)) / 2.0
+    avg_strength = (get_strength(team1, fmt) + get_strength(team2, fmt)) / 2.0
     projected_total = int(round(base_avg + (avg_strength - 78.0) * 0.75))
 
     if fmt == "ODI":
@@ -488,7 +538,7 @@ def project_from_current_state(
     chasing_team_strength: float = None
 ):
     fmt, max_overs, max_balls, bpo = format_info(format_type)
-    v_key, v_data = get_venue(venue)
+    v_key, v_data = get_venue(venue, fmt)
 
     if current_balls is not None:
         balls_bowled = int(current_balls)
@@ -499,13 +549,13 @@ def project_from_current_state(
     balls_left = max(0, max_balls - balls_bowled)
     wickets_left = max(1, 10 - current_wickets)
 
-    _, venue_chase_raw = get_stats_venue_raw(venue)
+    _, venue_chase_raw = get_stats_venue_raw(venue, fmt)
     par_total = _venue_base_avg(venue, fmt)
 
     if chasing_team_strength is not None:
         str_val = chasing_team_strength
     elif batting_team and batting_team != "Batting Team":
-        str_val = get_strength(batting_team)
+        str_val = get_strength(batting_team, fmt)
     elif team_strength is not None:
         str_val = team_strength
     else:
