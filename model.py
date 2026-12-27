@@ -1,5 +1,6 @@
-# Unified Cricket AI Prediction Model
-# Zero-Leakage Trained LightGBM + TreeSHAP + Team-at-Venue + Clean Venue Matching
+# Unified Cricket AI Prediction Engine (Production Ready)
+# Fixes: Team-specific forecast, Toss impact, 1st Innings live %, 2nd Innings Chase calibration
+# Supports: T20, ODI, 100-ball, Men/Women, Major Leagues, Pre-match & Live Re-Forecast
 
 import math
 import os
@@ -9,6 +10,7 @@ import pandas as pd
 
 MODEL_DIR = "models"
 
+# Fallback ratings (0-100)
 TEAM_STRENGTH = {
     "india": 92, "australia": 90, "south africa": 87, "england": 86,
     "new zealand": 85, "pakistan": 82, "sri lanka": 78, "afghanistan": 80,
@@ -149,7 +151,6 @@ def _match_team_key(team):
         return t
     if t in _TEAM_KEYS:
         return t
-    # strip common suffixes
     for suffix in [" women", " w"]:
         if t.endswith(suffix):
             base = t[:-len(suffix)].strip()
@@ -396,6 +397,57 @@ def sigmoid(z):
     return 100.0 / (1.0 + math.exp(-z))
 
 
+def get_toss_batting_teams(team1, team2, toss_winner, toss_decision):
+    """
+    Toss winner + decision se automatically First Innings Batting/Bowling team nikalta hai.
+    Returns: (batting_team, bowling_team)
+    """
+    if not toss_winner:
+        return team1, team2
+
+    tw = norm(toss_winner)
+    td = norm(toss_decision)
+    t1_n, t2_n = norm(team1), norm(team2)
+
+    winner_is_t1 = (tw in t1_n or t1_n in tw)
+    winner_is_t2 = (tw in t2_n or t2_n in tw)
+
+    is_bowl = any(w in td for w in ["bowl", "field", "chase"])
+    is_bat = any(w in td for w in ["bat", "defend"])
+
+    if winner_is_t1:
+        if is_bowl:
+            return team2, team1
+        return team1, team2
+    elif winner_is_t2:
+        if is_bowl:
+            return team1, team2
+        return team2, team1
+
+    return team1, team2
+
+
+def _team_specific_par_score(batting_team, bowling_team, venue, fmt):
+    """
+    Batting team ki strength + opposition bowling + venue average ke hisab se realistic par score.
+    Dono teams ke liye alag score deta hai.
+    """
+    base_avg = _venue_base_avg(venue, fmt)
+    bat_s = get_strength(batting_team, fmt)
+    bowl_s = get_strength(bowling_team, fmt)
+
+    # Net batting advantage: (+/-)
+    net = (bat_s - bowl_s) * 0.9 + (bat_s - 78.0) * 0.65
+    score = base_avg + net
+
+    if fmt == "ODI":
+        return max(220.0, min(365.0, score))
+    elif fmt == "100BALL":
+        return max(108.0, min(185.0, score))
+    else:
+        return max(130.0, min(220.0, score))
+
+
 def _build_feature_row(team1, team2, fmt, venue, toss_winner, toss_decision):
     s1_ratio = get_strength_ratio(team1, fmt)
     s2_ratio = get_strength_ratio(team2, fmt)
@@ -484,31 +536,95 @@ FACTOR_GROUPS = [
 def calculate_prediction(
     team1: str, team2: str, format_type: str = "T20", venue: str = "default",
     toss_winner: str = None, toss_decision: str = None,
+    first_innings_batting_team: str = None,
     h2h_team1_wins: int = None, h2h_total: int = None,
     form_team1_wins: int = None, form_team2_wins: int = None
 ):
     fmt, max_overs, max_balls, bpo = format_info(format_type)
     v_key, v_data = get_venue(venue, fmt)
+    _, venue_chase_raw = get_stats_venue_raw(venue, fmt)
+
+    t1_n, t2_n = norm(team1), norm(team2)
+    tw = norm(toss_winner)
+    td = norm(toss_decision)
+
+    # Determine batting/bowling teams from toss or explicit parameter
+    if first_innings_batting_team:
+        batting_team = first_innings_batting_team
+        bowling_team = team2 if norm(batting_team) in t1_n else team1
+    elif toss_winner:
+        batting_team, bowling_team = get_toss_batting_teams(team1, team2, toss_winner, toss_decision)
+    else:
+        batting_team, bowling_team = team1, team2
 
     feat_shap, base_logit, final_prob = _get_lgbm_shap(team1, team2, fmt, venue, toss_winner, toss_decision)
     used_lgbm = final_prob is not None
 
+    # Explicit Toss Impact (jo SHAP mein 0% ho jata tha wo ab clearly apply hoga)
+    toss_winner_is_t1 = tw and (tw in t1_n or t1_n in tw)
+    toss_winner_is_t2 = tw and (tw in t2_n or t2_n in tw)
+    toss_decision_is_bowl = any(w in td for w in ["bowl", "field", "chase"])
+    toss_decision_is_bat = any(w in td for w in ["bat", "defend"])
+
+    explicit_toss_eff_t1 = 0.0
+    if tw and td:
+        # Toss jeetne ka chhota natural edge
+        base_toss = 0.5 if toss_winner_is_t1 else (-0.5 if toss_winner_is_t2 else 0.0)
+        # Venue chase bias + decision interaction
+        venue_chase_edge = max(-1.2, min(1.2, (venue_chase_raw - 50.0) * 0.04))
+        decision_edge = 0.0
+        if toss_decision_is_bowl:
+            # Chasing advantage -> toss winner (fielding first) ko advantage
+            decision_edge = venue_chase_edge
+        elif toss_decision_is_bat:
+            # Defending advantage -> agar venue par defend easy hai to +, warna chhota -
+            decision_edge = -venue_chase_edge * 0.6 + 0.3
+
+        if toss_winner_is_t1:
+            explicit_toss_eff_t1 = base_toss + decision_edge
+        elif toss_winner_is_t2:
+            explicit_toss_eff_t1 = base_toss - decision_edge
+        else:
+            explicit_toss_eff_t1 = 0.0
+
     if used_lgbm:
         base_prob = sigmoid(base_logit)
-        prob1 = round(max(2.0, min(98.0, final_prob)), 2)
+        prob1 = float(final_prob)
+
+        # Apply explicit toss delta if SHAP toss contribution was ~0
+        shap_toss_total = sum(feat_shap.get(c, 0.0) for c in FACTOR_GROUPS[2][1])
+        shap_toss_pct_equiv = sigmoid(logit_prob(base_prob) + shap_toss_total) - base_prob
+        if toss_winner and abs(shap_toss_pct_equiv) < 0.15:
+            prob1 += explicit_toss_eff_t1
+
+        prob1 = round(max(2.0, min(98.0, prob1)), 2)
         prob2 = round(100.0 - prob1, 2)
 
         factors = []
         cur_logit = base_logit
         cur_prob = base_prob
-        for group_name, cols in FACTOR_GROUPS:
+
+        for idx, (group_name, cols) in enumerate(FACTOR_GROUPS):
             g_logit = sum(feat_shap.get(c, 0.0) for c in cols)
             before1 = round(cur_prob, 2)
             before2 = round(100.0 - cur_prob, 2)
-            cur_logit += g_logit
-            next_prob = sigmoid(cur_logit)
+
+            # Step 3 (Toss) par explicit toss impact bhi add karo agar SHAP zero tha
+            if idx == 2 and toss_winner:
+                cur_prob_mid = sigmoid(cur_logit + g_logit)
+                if abs((cur_prob_mid - cur_prob)) < 0.15:
+                    next_prob = max(2.0, min(98.0, cur_prob + explicit_toss_eff_t1))
+                    cur_logit = logit_prob(next_prob / 100.0)
+                else:
+                    cur_logit += g_logit
+                    next_prob = sigmoid(cur_logit)
+            else:
+                cur_logit += g_logit
+                next_prob = sigmoid(cur_logit)
+
             after1 = round(next_prob, 2)
             after2 = round(100.0 - next_prob, 2)
+
             factors.append({
                 "factor": group_name,
                 "team1_before_pct": before1, "team2_before_pct": before2,
@@ -518,9 +634,19 @@ def calculate_prediction(
             })
             cur_prob = next_prob
 
+        # Align final factor step to actual prob1 if slight mismatch due to explicit toss
+        if factors:
+            last = factors[-1]
+            if abs(last["team1_after_pct"] - prob1) > 0.05:
+                diff1 = round(prob1 - last["team1_before_pct"], 2)
+                last["team1_effect_pct"] = diff1
+                last["team2_effect_pct"] = round(-diff1, 2)
+                last["team1_after_pct"] = prob1
+                last["team2_after_pct"] = prob2
+
         base_probability_pct = {team1: round(base_prob, 2), team2: round(100.0 - base_prob, 2)}
     else:
-        base_probability_pct = {team1: 50.0, team2: 50.0}
+        base_prob = 50.0
         prob1 = 50.0
         factors = []
         delta = (get_strength(team1, fmt) - get_strength(team2, fmt)) * 0.85
@@ -531,41 +657,58 @@ def calculate_prediction(
             "team1_effect_pct": round(delta, 2), "team2_effect_pct": round(-delta, 2),
             "team1_after_pct": round(prob1, 2), "team2_after_pct": round(100.0 - prob1, 2)
         })
+        if toss_winner:
+            before1 = round(prob1, 2)
+            prob1 = max(2.0, min(98.0, prob1 + explicit_toss_eff_t1))
+            factors.append({
+                "factor": "Toss Factor",
+                "team1_before_pct": before1, "team2_before_pct": round(100.0 - before1, 2),
+                "team1_effect_pct": round(prob1 - before1, 2),
+                "team2_effect_pct": round(-(prob1 - before1), 2),
+                "team1_after_pct": round(prob1, 2),
+                "team2_after_pct": round(100.0 - prob1, 2)
+            })
         prob1 = round(prob1, 2)
         prob2 = round(100.0 - prob1, 2)
+        base_probability_pct = {team1: 50.0, team2: 50.0}
 
-    # Score Projection
-    base_avg = _venue_base_avg(venue, fmt)
-    avg_strength = (get_strength(team1, fmt) + get_strength(team2, fmt)) / 2.0
-    projected_total = int(round(base_avg + (avg_strength - 78.0) * 0.75))
-
-    if fmt == "ODI":
-        projected_total = max(220, min(360, projected_total))
-    elif fmt == "100BALL":
-        projected_total = max(110, min(180, projected_total))
-    else:
-        projected_total = max(135, min(215, projected_total))
+    # Team-specific Score Projection (Ab dono teams ke liye alag)
+    batting_proj = int(round(_team_specific_par_score(batting_team, bowling_team, venue, fmt)))
+    bowling_first_proj = int(round(_team_specific_par_score(bowling_team, batting_team, venue, fmt)))
 
     fracs = curve_fractions(fmt)
     progression = {}
     for cp, frac in fracs.items():
         if fmt == "100BALL":
-            progression[f"{cp} balls"] = int(round(projected_total * frac))
+            progression[f"{cp} balls"] = int(round(batting_proj * frac))
         else:
-            progression[f"{cp} overs"] = int(round(projected_total * frac))
-    progression["100 balls" if fmt == "100BALL" else f"{max_overs} overs"] = projected_total
+            progression[f"{cp} overs"] = int(round(batting_proj * frac))
+    progression["100 balls" if fmt == "100BALL" else f"{max_overs} overs"] = batting_proj
 
     return {
         "match": f"{team1} vs {team2} ({fmt}) @ {venue}",
         "model_source": "trained_lightgbm_shap" if used_lgbm else "heuristic_fallback",
+        "toss_applied": bool(toss_winner),
+        "first_innings_batting_team": batting_team,
+        "first_innings_bowling_team": bowling_team,
         "base_probability_pct": base_probability_pct,
         "win_probability_pct": {team1: prob1, team2: prob2},
         "factor_breakdown_pct": factors,
+        "team_batting_projections": {
+            batting_team: batting_proj,
+            bowling_team: bowling_first_proj
+        },
         "score_projection": {
-            "projected_total": projected_total,
+            "for_batting_team": batting_team,
+            "projected_total": batting_proj,
             "overs_forecast": progression
         }
     }
+
+
+def logit_prob(p):
+    p = max(1e-4, min(1.0 - 1e-4, float(p)))
+    return math.log(p / (1.0 - p))
 
 
 def project_from_current_state(
@@ -587,51 +730,67 @@ def project_from_current_state(
     balls_left = max(0, max_balls - balls_bowled)
     wickets_left = max(1, 10 - current_wickets)
 
-    _, venue_chase_raw = get_stats_venue_raw(venue, fmt)
-    par_total = _venue_base_avg(venue, fmt)
-
-    if chasing_team_strength is not None:
-        str_val = chasing_team_strength
-    elif batting_team and batting_team != "Batting Team":
-        str_val = get_strength(batting_team, fmt)
+    # Team-specific par score
+    if batting_team and batting_team != "Batting Team":
+        bat_s = get_strength(batting_team, fmt)
+    elif chasing_team_strength is not None:
+        bat_s = chasing_team_strength
     elif team_strength is not None:
-        str_val = team_strength
+        bat_s = team_strength
     else:
-        str_val = 78.0
+        bat_s = 78.0
 
-    par_total_adj = par_total * (1.0 + (str_val - 78.0) * 0.004)
-    chase_bias_centered = (venue_chase_raw - 50.0) * 0.12
+    if bowling_team and bowling_team != "Bowling Team":
+        bowl_s = get_strength(bowling_team, fmt)
+    else:
+        bowl_s = 78.0
 
-    crr = (current_runs / balls_bowled) * bpo if balls_bowled > 0 else 0.0
-    base_rr_per_over = (par_total_adj / max_overs) if fmt != "100BALL" else (par_total_adj / max_balls * bpo)
-    progress = balls_bowled / max_balls
-    blend = 0.35 + 0.45 * progress
-    expected_rr_per_over = (crr * blend) + (base_rr_per_over * (1.0 - blend))
+    par_total = _team_specific_par_score(batting_team, bowling_team, venue, fmt)
+    _, venue_chase_raw = get_stats_venue_raw(venue, fmt)
+    # Balanced venue chase bias (-1.5% to +1.5%)
+    chase_bias_centered = max(-1.5, min(1.5, (venue_chase_raw - 50.0) * 0.05))
 
-    death_start = 0.75
-    wicket_factor = 0.75 + (wickets_left / 10.0) * 0.35
-    remaining_overs_equiv = (balls_left / bpo) if fmt != "100BALL" else (balls_left / 5.0)
-    remaining_runs_est = remaining_overs_equiv * expected_rr_per_over * wicket_factor
-
-    if progress > death_start and wickets_left >= 5:
-        remaining_runs_est *= 1.10
-
-    final_projected = int(round(current_runs + remaining_runs_est))
-
+    # ---------------- 2ND INNINGS CHASE MODE ----------------
     if target is not None:
         runs_needed = max(0, target - current_runs + 1)
-        req_rate = ((runs_needed / balls_left) * bpo) if balls_left > 0 else (99.0 if runs_needed > 0 else 0.0)
-        par_rate = base_rr_per_over
+        if balls_left == 0:
+            req_rate = 99.0 if runs_needed > 0 else 0.0
+        else:
+            req_rate = (runs_needed / balls_left) * bpo
+
+        par_rate = (par_total / max_overs) if fmt != "100BALL" else (par_total / max_balls * bpo)
         rate_diff = req_rate - par_rate
 
-        z = (-0.42 * rate_diff + 0.22 * (wickets_left - 5.0) + chase_bias_centered + ((str_val - 78.0) * 0.025) + 0.10)
+        # Realistic Chase Model:
+        # - Par RRR ke barabar ho to ~50%
+        # - Har 1 RRR zyada par chasers ka chance kam
+        # - Wickets in hand ka strong positive asar
+        # - Team strength & venue ka balanced asar
+        wkts_factor = (wickets_left - 4.5) * 0.38
+        team_factor = (bat_s - bowl_s) * 0.045
         if runs_needed <= 0:
             chase_pct = 99.5
         elif balls_left == 0:
             chase_pct = 0.5
         else:
+            z = (
+                -0.95 * rate_diff
+                + wkts_factor
+                + team_factor
+                + chase_bias_centered * 0.6
+                + 0.15
+            )
+            # Extreme easy/hard finish calibration
+            if req_rate <= 4.5 and wickets_left >= 5:
+                z += 1.8
+            elif req_rate <= 6.0 and wickets_left >= 6:
+                z += 0.9
+            elif req_rate >= 16.0:
+                z -= 1.5
+            elif req_rate >= 20.0:
+                z -= 2.5
             chase_pct = sigmoid(z)
-        chase_pct = max(1.0, min(99.0, chase_pct))
+        chase_pct = max(0.5, min(99.5, chase_pct))
 
         return {
             "format": fmt, "mode": "chase",
@@ -639,15 +798,47 @@ def project_from_current_state(
             "venue": v_key, "chase_target": target, "runs_needed": runs_needed,
             "balls_left": balls_left, "required_run_rate": round(req_rate, 2),
             "par_run_rate": round(par_rate, 2),
-            "win_probability_pct": {batting_team: round(chase_pct, 2), bowling_team: round(100.0 - chase_pct, 2)}
+            "win_probability_pct": {
+                batting_team: round(chase_pct, 2),
+                bowling_team: round(100.0 - chase_pct, 2)
+            }
         }
 
-    diff_vs_par = final_projected - par_total_adj
-    z_first = ((diff_vs_par / 16.0) + ((wickets_left - 5.0) * 0.15) - chase_bias_centered + ((str_val - 78.0) * 0.015) + 0.10)
-    bat_win_pct = sigmoid(z_first)
+    # ---------------- 1ST INNINGS LIVE MODE ----------------
+    crr = (current_runs / balls_bowled) * bpo if balls_bowled > 0 else 0.0
+    base_rr_per_over = (par_total / max_overs) if fmt != "100BALL" else (par_total / max_balls * bpo)
+    progress = balls_bowled / max_balls
+    blend = 0.30 + 0.50 * progress
+    expected_rr_per_over = (crr * blend) + (base_rr_per_over * (1.0 - blend))
+
+    death_start = 0.75
+    wicket_factor = 0.72 + (wickets_left / 10.0) * 0.38
+    remaining_overs_equiv = (balls_left / bpo) if fmt != "100BALL" else (balls_left / 5.0)
+    remaining_runs_est = remaining_overs_equiv * expected_rr_per_over * wicket_factor
+
+    if progress > death_start and wickets_left >= 5:
+        remaining_runs_est *= 1.08
+
+    final_projected = int(round(current_runs + remaining_runs_est))
+
+    # 1st Innings Win Probability:
+    # Compare projected score vs opposition expected par score (bowling team ki batting projection)
+    opp_par = _team_specific_par_score(bowling_team, batting_team, venue, fmt)
+    diff_vs_opp_par = final_projected - opp_par
+    rr_edge = crr - base_rr_per_over
+
+    z_first = (
+        (diff_vs_opp_par / 15.0)
+        + (rr_edge * 0.22)
+        + ((wickets_left - 5.0) * 0.16)
+        + ((bat_s - bowl_s) * 0.02)
+        - (chase_bias_centered * 0.5)
+        + 0.10
+    )
     if balls_left == 0:
-        bat_win_pct = sigmoid((diff_vs_par / 10.0) + 0.25)
-    bat_win_pct = max(5.0, min(95.0, bat_win_pct))
+        z_first = (diff_vs_opp_par / 8.0) + 0.15
+    bat_win_pct = sigmoid(z_first)
+    bat_win_pct = max(3.0, min(97.0, bat_win_pct))
 
     forecasts = {}
     if fmt == "100BALL":
@@ -670,8 +861,12 @@ def project_from_current_state(
     return {
         "format": fmt, "mode": "first_innings",
         "current_state": f"{current_runs}/{current_wickets} in {balls_to_overs_str(balls_bowled, bpo)} overs",
-        "venue": v_key, "par_score": int(round(par_total_adj)),
+        "venue": v_key,
+        "par_score": int(round(opp_par)),
         "projected_final_score": final_projected,
         "updated_forecasts": forecasts,
-        "win_probability_pct": {batting_team: round(bat_win_pct, 2), bowling_team: round(100.0 - bat_win_pct, 2)}
+        "win_probability_pct": {
+            batting_team: round(bat_win_pct, 2),
+            bowling_team: round(100.0 - bat_win_pct, 2)
+        }
     }
