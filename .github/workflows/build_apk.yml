@@ -55,7 +55,7 @@ jobs:
 
           cat > apk_build/gradle.properties << 'EOF'
           org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
-          android.useAndroidX=true
+          android.useAndroidX=false
           android.nonTransitiveRClass=true
           EOF
 
@@ -86,11 +86,6 @@ jobs:
                   targetCompatibility JavaVersion.VERSION_17
               }
           }
-
-          dependencies {
-              implementation 'androidx.appcompat:appcompat:1.7.0'
-              implementation 'androidx.webkit:webkit:1.11.0'
-          }
           EOF
 
           cat > apk_build/app/src/main/AndroidManifest.xml << 'EOF'
@@ -102,7 +97,7 @@ jobs:
                   android:label="Cricket Guru AI"
                   android:icon="@drawable/logo"
                   android:roundIcon="@drawable/logo"
-                  android:theme="@style/Theme.AppCompat.NoActionBar"
+                  android:theme="@android:style/Theme.Material.NoActionBar"
                   android:usesCleartextTraffic="true">
                   <activity
                       android:name=".MainActivity"
@@ -121,13 +116,13 @@ jobs:
           package com.cricketguru.ai;
 
           import android.annotation.SuppressLint;
+          import android.app.Activity;
           import android.os.Bundle;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
-          import androidx.appcompat.app.AppCompatActivity;
 
-          public class MainActivity extends AppCompatActivity {
+          public class MainActivity extends Activity {
               private WebView webView;
 
               @SuppressLint("SetJavaScriptEnabled")
