@@ -60,16 +60,11 @@ def detect_actual_winner(m):
     if t2 and (t2 in status or t2 in state):
         return m.get("team2")
 
-    # State abbreviations e.g. "IND won"
     first_t1 = t1.split()[0] if t1 else ""
     first_t2 = t2.split()[0] if t2 else ""
-    if first_t1 and first_t1 in state:
+    if first_t1 and (first_t1 in state or first_t1 in status):
         return m.get("team1")
-    if first_t2 and first_t2 in state:
-        return m.get("team2")
-    if first_t1 and first_t1 in status:
-        return m.get("team1")
-    if first_t2 and first_t2 in status:
+    if first_t2 and (first_t2 in state or first_t2 in status):
         return m.get("team2")
     return None
 
@@ -77,14 +72,43 @@ def detect_actual_winner(m):
 def enrich(matches):
     out = []
     for m in matches:
+        fmt = m["format"] or "T20"
+        venue = m["venue"] or "default"
         pred = calculate_prediction(
             team1=m["team1"],
             team2=m["team2"],
-            format_type=m["format"] or "T20",
-            venue=m["venue"] or "default"
+            format_type=fmt,
+            venue=venue
         )
         mc = dict(m)
         mc["auto_prediction"] = pred
+
+        # Live match ke liye automatic live forecast
+        ls = m.get("live_state")
+        if m.get("category") == "live" and ls:
+            try:
+                bat_team = ls.get("batting_team") or m["team1"]
+                bowl_team = ls.get("bowling_team") or m["team2"]
+                target = ls.get("target")
+                chasing = m["team2"] if ls.get("is_chase") else None
+                str_val = get_strength(chasing or bat_team, fmt)
+
+                mc["live_forecast"] = project_from_current_state(
+                    format_type=fmt,
+                    current_overs=float(ls.get("current_overs") or 0),
+                    current_runs=int(ls.get("current_runs") or 0),
+                    current_wickets=int(ls.get("current_wickets") or 0),
+                    team_strength=str_val,
+                    venue=venue,
+                    target=target,
+                    batting_team=bat_team,
+                    bowling_team=bowl_team,
+                    chasing_team_strength=str_val if chasing else None
+                )
+            except Exception as e:
+                print("live_forecast error:", e)
+                mc["live_forecast"] = None
+
         out.append(mc)
     return out
 
@@ -100,7 +124,6 @@ def track_accuracy(live_list, upcoming_list, finished_list):
         p2 = float(wp.get(t2, 50.0))
         return (t1, p1) if p1 >= p2 else (t2, p2)
 
-    # 1. Upcoming & Live -> record pre-match prediction if not already logged
     for m in (upcoming_list + live_list):
         mid = str(m["id"])
         if mid not in log:
@@ -115,7 +138,6 @@ def track_accuracy(live_list, upcoming_list, finished_list):
             }
             changed = True
 
-    # 2. Finished -> compare with actual winner
     for m in finished_list:
         mid = str(m["id"])
         actual = detect_actual_winner(m)
@@ -123,7 +145,6 @@ def track_accuracy(live_list, upcoming_list, finished_list):
             continue
 
         if mid not in log:
-            # Retroactive evaluation for finished match not previously logged
             w_name, w_prob = pick_winner_from_pred(m, m["auto_prediction"])
             log[mid] = {
                 "team1": m["team1"],
