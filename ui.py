@@ -9,9 +9,24 @@ UI_HTML = """<!DOCTYPE html>
   body { background: radial-gradient(circle at top, #101d33 0%, #070d17 70%); color: #e2e8f0; padding-bottom: 40px; min-height: 100vh; }
   .container { max-width: 600px; margin: 0 auto; padding: 12px; }
 
-  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   .brand { font-size: 20px; font-weight: 800; background: linear-gradient(90deg, #00e5a8, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
   .refresh-btn { background: #142238; color: #94a3b8; border: 1px solid #263854; padding: 6px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+
+  /* AI Accuracy Top Bar */
+  .acc-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    background: linear-gradient(145deg, #111e33, #0c1627);
+    border: 1px solid #1f3350;
+    border-radius: 12px;
+    padding: 9px 12px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+  }
+  .acc-label { color: #94a3b8; font-weight: 700; }
+  .acc-value { font-weight: 800; color: #00e5a8; text-align: right; }
+  .acc-pending { color: #facc15; font-weight: 800; }
 
   /* Tabs */
   .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
@@ -24,7 +39,6 @@ UI_HTML = """<!DOCTYPE html>
   .tab .badge { font-size: 11px; background: #17263c; color: #cbd5e1; padding: 1px 6px; border-radius: 99px; font-weight: 700; }
   .tab.active .badge { background: rgba(6, 19, 28, 0.18); color: #06131c; }
 
-  /* Match Cards */
   .card { background: linear-gradient(160deg, #111d30, #0c1524); border: 1px solid #1f304a; border-radius: 16px; padding: 15px; margin-bottom: 14px; box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
   .card-top { display: inline-block; font-size: 11px; color: #00d1ff; background: rgba(0, 209, 255, 0.1); border: 1px solid rgba(0, 209, 255, 0.25); padding: 3px 8px; border-radius: 6px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 8px; }
   .card-title { font-size: 18px; font-weight: 800; color: #ffffff; margin-bottom: 8px; line-height: 1.3; }
@@ -34,7 +48,6 @@ UI_HTML = """<!DOCTYPE html>
   .predict-btn:active { transform: scale(0.99); }
   .empty { text-align: center; color: #64748b; padding: 40px 10px; font-size: 15px; }
 
-  /* Modal */
   .modal { display: none; position: fixed; inset: 0; background: rgba(3, 7, 18, 0.94); z-index: 100; overflow-y: auto; padding: 12px; backdrop-filter: blur(4px); }
   .modal.open { display: block; }
   .modal-box { max-width: 600px; margin: 0 auto; background: #0c1626; border: 1px solid #233652; border-radius: 18px; padding: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.6); }
@@ -47,7 +60,6 @@ UI_HTML = """<!DOCTYPE html>
   .section-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12.5px; font-weight: 800; color: #00e5a8; text-transform: uppercase; margin-bottom: 12px; letter-spacing: 0.6px; }
   .live-badge { font-size: 10px; background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.4); padding: 2px 7px; border-radius: 99px; text-transform: none; }
 
-  /* Win Probability */
   .prob-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; font-weight: 800; font-size: 14.5px; }
   .prob-row span { flex: 1; line-height: 1.25; word-break: break-word; }
   .prob-row span:last-child { text-align: right; }
@@ -59,56 +71,27 @@ UI_HTML = """<!DOCTYPE html>
   .prob-legend { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; font-weight: 700; }
   .prob-legend span:last-child { text-align: right; }
 
-  /* Step-by-Step Factor Cards */
-  .base-step {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
-    background: rgba(23, 35, 56, 0.6); border: 1px dashed #2d4264; border-radius: 11px;
-    padding: 10px 12px; margin-bottom: 12px; font-size: 12.5px; color: #94a3b8;
-  }
+  .base-step { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; background: rgba(23, 35, 56, 0.6); border: 1px dashed #2d4264; border-radius: 11px; padding: 10px 12px; margin-bottom: 12px; font-size: 12.5px; color: #94a3b8; }
   .base-step span:last-child { text-align: right; }
 
-  .factor-card {
-    position: relative;
-    background: linear-gradient(145deg, #101d31, #0b1424);
-    border: 1px solid #1e314d;
-    border-left: 4px solid #38bdf8;
-    border-radius: 12px;
-    padding: 11px 12px;
-    margin-bottom: 10px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
-  }
+  .factor-card { position: relative; background: linear-gradient(145deg, #101d31, #0b1424); border: 1px solid #1e314d; border-left: 4px solid #38bdf8; border-radius: 12px; padding: 11px 12px; margin-bottom: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
   .factor-card:last-child { margin-bottom: 0; }
-
   .factor-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
   .factor-name { color: #f1f5f9; font-weight: 700; font-size: 13.5px; line-height: 1.3; }
   .factor-tag { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 99px; background: rgba(56, 189, 248, 0.14); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); text-transform: uppercase; white-space: nowrap; flex-shrink: 0; }
-
   .factor-deltas { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 9px; flex-wrap: wrap; }
-  .delta-pill {
-    display: inline-flex; align-items: center; gap: 4px;
-    font-size: 12px; font-weight: 800; padding: 4px 9px; border-radius: 8px;
-  }
+  .delta-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; padding: 4px 9px; border-radius: 8px; }
   .pill-pos { background: rgba(0, 229, 168, 0.14); color: #00e5a8; border: 1px solid rgba(0, 229, 168, 0.3); }
   .pill-neg { background: rgba(248, 113, 113, 0.14); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.3); }
   .pill-zero { background: rgba(148, 163, 184, 0.12); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.2); }
-
   .step-bar-wrap { height: 7px; background: #17253a; border-radius: 99px; overflow: hidden; display: flex; margin-bottom: 8px; }
   .step-bar-t1 { background: #00e5a8; transition: width 0.3s; }
   .step-bar-t2 { background: #3b82f6; transition: width 0.3s; }
-
-  .factor-after {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
-    font-size: 11.5px; color: #94a3b8;
-    background: rgba(8, 14, 25, 0.7);
-    padding: 6px 9px;
-    border-radius: 8px;
-    border: 1px solid #182840;
-  }
+  .factor-after { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11.5px; color: #94a3b8; background: rgba(8, 14, 25, 0.7); padding: 6px 9px; border-radius: 8px; border: 1px solid #182840; }
   .after-teams { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; font-weight: 800; font-size: 12px; }
   .after-green { color: #00e5a8; }
   .after-red { color: #f87171; }
 
-  /* Score Projection */
   .proj-total-box { display: flex; justify-content: space-between; align-items: center; background: rgba(0, 229, 168, 0.08); border: 1px solid rgba(0, 229, 168, 0.25); padding: 9px 12px; border-radius: 10px; margin-bottom: 10px; }
   .proj-total-val { font-size: 22px; font-weight: 900; color: #00e5a8; }
   .forecast-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
@@ -116,7 +99,6 @@ UI_HTML = """<!DOCTYPE html>
   .fc-ov { font-size: 11.5px; color: #94a3b8; font-weight: 600; }
   .fc-val { font-size: 17px; font-weight: 800; color: #fff; margin-top: 2px; }
 
-  /* Integrated Live Input Box */
   .live-input-box { background: rgba(10, 19, 34, 0.85); border: 1px solid #223856; border-radius: 11px; padding: 11px; margin-top: 10px; }
   .live-input-title { font-size: 11.5px; font-weight: 800; color: #38bdf8; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.4px; }
   .input-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -126,7 +108,6 @@ UI_HTML = """<!DOCTYPE html>
   .apply-btn { width: 100%; margin-top: 10px; background: linear-gradient(90deg, #3b82f6, #2563eb); color: #fff; border: none; padding: 10px; border-radius: 9px; font-weight: 800; font-size: 13.5px; cursor: pointer; }
   .clear-btn { width: 100%; margin-top: 6px; background: transparent; color: #94a3b8; border: 1px solid #283c59; padding: 8px; border-radius: 8px; font-size: 12px; cursor: pointer; }
 
-  /* Chase Dashboard (2nd Innings) */
   .chase-dashboard { display: none; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 11px; padding: 12px; margin-bottom: 10px; }
   .chase-dashboard.active { display: block; }
   .chase-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
@@ -143,6 +124,12 @@ UI_HTML = """<!DOCTYPE html>
   <div class="header">
     <div class="brand">🏏 Cricket Guru AI</div>
     <button class="refresh-btn" onclick="loadMatches()">Refresh</button>
+  </div>
+
+  <!-- AI Accuracy Bar -->
+  <div class="acc-bar">
+    <span class="acc-label">🤖 AI Accuracy:</span>
+    <span class="acc-value" id="acc-text">0 / 0 Correct (0%) | <span class="acc-pending">0 Pending</span></span>
   </div>
 
   <div class="tabs">
@@ -171,7 +158,6 @@ UI_HTML = """<!DOCTYPE html>
       <button class="close-btn" onclick="closeDetail()">✕</button>
     </div>
 
-    <!-- Win Probability -->
     <div class="section">
       <div class="section-title">
         <span>🏆 Match Win Probability</span>
@@ -191,17 +177,14 @@ UI_HTML = """<!DOCTYPE html>
       </div>
     </div>
 
-    <!-- Factor Breakdown -->
     <div class="section">
       <div class="section-title"><span>📊 Pre-Match Factor Impact (Step-by-Step %)</span></div>
       <div id="factor-list"></div>
     </div>
 
-    <!-- Integrated Score Projection + Live Tracker / Chase Dashboard -->
     <div class="section">
       <div class="section-title"><span>🎯 Score Projection & Live Tracker</span></div>
 
-      <!-- 1st Innings Forecast View -->
       <div id="first-innings-view">
         <div class="proj-total-box">
           <span style="font-size:13px; color:#cbd5e1; font-weight:600;">Projected Total (1st Innings)</span>
@@ -210,7 +193,6 @@ UI_HTML = """<!DOCTYPE html>
         <div class="forecast-grid" id="forecast-grid"></div>
       </div>
 
-      <!-- 2nd Innings Chase Dashboard -->
       <div class="chase-dashboard" id="chase-dashboard">
         <div style="font-size:12px; font-weight:800; color:#60a5fa; margin-bottom:8px; text-transform:uppercase;">⚡ 2nd Innings Chase Analysis</div>
         <div class="chase-stats">
@@ -230,7 +212,6 @@ UI_HTML = """<!DOCTYPE html>
         <div style="font-size:12px; color:#cbd5e1; text-align:center;" id="ch-summary-line"></div>
       </div>
 
-      <!-- Live Score Input -->
       <div class="live-input-box">
         <div class="live-input-title">⚡ Live Score Input (Manual Update)</div>
         <div class="input-grid">
@@ -256,7 +237,6 @@ UI_HTML = """<!DOCTYPE html>
       </div>
     </div>
 
-    <!-- Manual Toss Update -->
     <div class="section manual-box">
       <div class="section-title"><span>🎲 Manual Toss Update</span></div>
       <label>Toss Winner</label>
@@ -305,6 +285,11 @@ async function loadMatches() {
     const res = await fetch(API_BASE + "/matches");
     const data = await res.json();
     allTabs = data.tabs || { live: [], upcoming: [], finished: [] };
+
+    const acc = data.ai_accuracy || { correct: 0, total: 0, pct: 0, pending: 0 };
+    document.getElementById("acc-text").innerHTML =
+      `${acc.correct} / ${acc.total} Correct (${acc.pct}%) | <span class="acc-pending">${acc.pending} Pending</span>`;
+
     document.getElementById("cnt-live").innerText = allTabs.live.length;
     document.getElementById("cnt-upcoming").innerText = allTabs.upcoming.length;
     document.getElementById("cnt-finished").innerText = allTabs.finished.length;
@@ -420,8 +405,6 @@ function renderPreMatchPrediction(pred) {
 
   const fList = document.getElementById("factor-list");
   const factors = pred.factor_breakdown_pct || [];
-
-  // Dynamic Base Probability from trained model (SHAP)
   const baseWp = pred.base_probability_pct || {};
   const b1 = Number(baseWp[t1] ?? (factors[0]?.team1_before_pct ?? 50)).toFixed(2);
   const b2 = Number(baseWp[t2] ?? (factors[0]?.team2_before_pct ?? 50)).toFixed(2);
@@ -473,7 +456,6 @@ function renderPreMatchPrediction(pred) {
 
   fList.innerHTML = html;
 
-  // Score projection
   const sp = pred.score_projection || {};
   document.getElementById("proj-total").innerText = sp.projected_total ?? "-";
   const fc = sp.overs_forecast || {};
