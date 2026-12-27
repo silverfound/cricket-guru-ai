@@ -1,3 +1,5 @@
+import os
+import json
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
@@ -15,6 +17,62 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+LOG_DIR = "data"
+LOG_PATH = os.path.join(LOG_DIR, "predictions_log.json")
+
+
+def norm(s):
+    return str(s or "").strip().lower()
+
+
+def load_log():
+    try:
+        if os.path.exists(LOG_PATH):
+            with open(LOG_PATH, "r", encoding="utf-8") as f:
+                return json.load(f)
+    except Exception:
+        pass
+    return {}
+
+
+def save_log(log):
+    try:
+        os.makedirs(LOG_DIR, exist_ok=True)
+        with open(LOG_PATH, "w", encoding="utf-8") as f:
+            json.dump(log, f, indent=2)
+    except Exception:
+        pass
+
+
+def detect_actual_winner(m):
+    status = norm(m.get("status"))
+    state = norm(m.get("state"))
+    t1 = norm(m.get("team1"))
+    t2 = norm(m.get("team2"))
+
+    if any(x in status for x in ["drawn", "no result", "abandoned", "tied"]):
+        return None
+    if "won" not in status and "won" not in state:
+        return None
+
+    if t1 and (t1 in status or t1 in state):
+        return m.get("team1")
+    if t2 and (t2 in status or t2 in state):
+        return m.get("team2")
+
+    # State abbreviations e.g. "IND won"
+    first_t1 = t1.split()[0] if t1 else ""
+    first_t2 = t2.split()[0] if t2 else ""
+    if first_t1 and first_t1 in state:
+        return m.get("team1")
+    if first_t2 and first_t2 in state:
+        return m.get("team2")
+    if first_t1 and first_t1 in status:
+        return m.get("team1")
+    if first_t2 and first_t2 in status:
+        return m.get("team2")
+    return None
+
 
 def enrich(matches):
     out = []
@@ -29,6 +87,76 @@ def enrich(matches):
         mc["auto_prediction"] = pred
         out.append(mc)
     return out
+
+
+def track_accuracy(live_list, upcoming_list, finished_list):
+    log = load_log()
+    changed = False
+
+    def pick_winner_from_pred(m, pred):
+        wp = pred.get("win_probability_pct") or {}
+        t1, t2 = m["team1"], m["team2"]
+        p1 = float(wp.get(t1, 50.0))
+        p2 = float(wp.get(t2, 50.0))
+        return (t1, p1) if p1 >= p2 else (t2, p2)
+
+    # 1. Upcoming & Live -> record pre-match prediction if not already logged
+    for m in (upcoming_list + live_list):
+        mid = str(m["id"])
+        if mid not in log:
+            w_name, w_prob = pick_winner_from_pred(m, m["auto_prediction"])
+            log[mid] = {
+                "team1": m["team1"],
+                "team2": m["team2"],
+                "predicted_winner": w_name,
+                "predicted_prob": round(w_prob, 2),
+                "actual_winner": None,
+                "status": "pending"
+            }
+            changed = True
+
+    # 2. Finished -> compare with actual winner
+    for m in finished_list:
+        mid = str(m["id"])
+        actual = detect_actual_winner(m)
+        if actual is None:
+            continue
+
+        if mid not in log:
+            # Retroactive evaluation for finished match not previously logged
+            w_name, w_prob = pick_winner_from_pred(m, m["auto_prediction"])
+            log[mid] = {
+                "team1": m["team1"],
+                "team2": m["team2"],
+                "predicted_winner": w_name,
+                "predicted_prob": round(w_prob, 2),
+                "actual_winner": actual,
+                "status": "correct" if w_name == actual else "wrong"
+            }
+            changed = True
+        else:
+            if log[mid].get("status") == "pending":
+                pred_w = log[mid].get("predicted_winner")
+                log[mid]["actual_winner"] = actual
+                log[mid]["status"] = "correct" if pred_w == actual else "wrong"
+                changed = True
+
+    if changed:
+        save_log(log)
+
+    correct = sum(1 for v in log.values() if v.get("status") == "correct")
+    wrong = sum(1 for v in log.values() if v.get("status") == "wrong")
+    total_eval = correct + wrong
+    pct = round((correct / total_eval) * 100.0, 1) if total_eval > 0 else 0.0
+    pending = len(live_list) + len(upcoming_list)
+
+    return {
+        "correct": correct,
+        "wrong": wrong,
+        "total": total_eval,
+        "pct": pct,
+        "pending": pending
+    }
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -49,7 +177,10 @@ def matches():
     upcoming_list = enrich([m for m in all_m if m.get("category") == "upcoming"])
     finished_list = enrich([m for m in all_m if m.get("category") == "finished"])
 
+    accuracy = track_accuracy(live_list, upcoming_list, finished_list)
+
     return {
+        "ai_accuracy": accuracy,
         "tabs": {
             "live": live_list,
             "upcoming": upcoming_list,
@@ -85,16 +216,10 @@ def predict(
     form_team2_wins: int = 2
 ):
     return calculate_prediction(
-        team1=team1,
-        team2=team2,
-        format_type=format_type,
-        venue=venue,
-        toss_winner=toss_winner,
-        toss_decision=toss_decision,
-        h2h_team1_wins=h2h_team1_wins,
-        h2h_total=h2h_total,
-        form_team1_wins=form_team1_wins,
-        form_team2_wins=form_team2_wins
+        team1=team1, team2=team2, format_type=format_type, venue=venue,
+        toss_winner=toss_winner, toss_decision=toss_decision,
+        h2h_team1_wins=h2h_team1_wins, h2h_total=h2h_total,
+        form_team1_wins=form_team1_wins, form_team2_wins=form_team2_wins
     )
 
 
@@ -117,15 +242,10 @@ def project(
         str_val = get_strength(chasing_team, format_type)
 
     return project_from_current_state(
-        format_type=format_type,
-        current_overs=current_overs,
-        current_runs=current_runs,
-        current_wickets=current_wickets,
-        team_strength=str_val,
-        venue=venue,
-        target=target,
-        current_balls=current_balls,
-        batting_team=batting_team,
-        bowling_team=bowling_team,
+        format_type=format_type, current_overs=current_overs,
+        current_runs=current_runs, current_wickets=current_wickets,
+        team_strength=str_val, venue=venue,
+        target=target, current_balls=current_balls,
+        batting_team=batting_team, bowling_team=bowling_team,
         chasing_team_strength=str_val
     )
