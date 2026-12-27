@@ -3,7 +3,7 @@ import json
 import re
 import requests
 
-CACHE_TTL = 600  # 10 minute safe cache
+CACHE_TTL = 600  # 10 minutes safe cache
 _cache = {"timestamp": 0, "matches": [], "debug": {}}
 
 MAJOR_LEAGUES = [
@@ -22,8 +22,10 @@ INTL_COUNTRIES = [
     "uae", "united arab emirates", "canada", "hong kong", "papua new guinea"
 ]
 
+
 def norm(s):
     return str(s or "").strip().lower()
+
 
 def is_intl_team(name):
     n = norm(name).replace(" women", "").strip()
@@ -34,6 +36,7 @@ def is_intl_team(name):
             return True
     return False
 
+
 def is_valid_match(match):
     title = norm(match.get("title"))
     fmt = (match.get("format") or "").upper()
@@ -41,25 +44,22 @@ def is_valid_match(match):
     team1 = match.get("team1", "")
     team2 = match.get("team2", "")
 
-    # Test / First-class / Local club bilkul nahi chahiye
     if "TEST" in fmt or "test" in title:
         return False
     if any(x in title for x in ["first-class", "list a", "club", "local", "county championship", "silver league", "d3 trophy"]):
         return False
 
-    # Sirf T20/T20I/ODI/100-ball formats
     if not any(f in fmt for f in ["T20", "ODI", "100", "IT20"]) and fmt != "":
         return False
 
-    # 1. Major Leagues allowed
     if any(lg in league or lg in title for lg in MAJOR_LEAGUES):
         return True
 
-    # 2. International match: dono teams country names hon
     if is_intl_team(team1) and is_intl_team(team2):
         return True
 
     return False
+
 
 def classify_status(state, status):
     s_state = norm(state)
@@ -76,6 +76,7 @@ def classify_status(state, status):
         return "upcoming"
 
     return "live"
+
 
 def extract_balanced_json(text, start_idx):
     depth = 0
@@ -100,6 +101,7 @@ def extract_balanced_json(text, start_idx):
                 if depth == 0:
                     return text[start_idx:i+1]
     return None
+
 
 def parse_next_flight(html):
     chunks = re.findall(r'self\.__next_f\.push\(\[1,"(.*?)"\]\)', html, flags=re.S)
@@ -153,13 +155,50 @@ def parse_next_flight(html):
             "state": state,
             "status": status,
             "category": category,
-            "startDate": start_ts
+            "startDate": str(start_ts)
         }
         if is_valid_match(item):
             seen.add(mid)
             matches.append(item)
 
     return matches
+
+
+def apply_24h_filter(matches):
+    """
+    24-hour strict filter:
+    - Live: always keep
+    - Upcoming: only if start time is within next 24 hours
+    - Finished: only if started/finished within last 24 hours
+    """
+    now_ms = time.time() * 1000.0
+    window_ms = 24 * 3600 * 1000.0
+    out = []
+
+    for m in matches:
+        cat = m.get("category")
+        ts_raw = m.get("startDate")
+        try:
+            ts = float(ts_raw) if ts_raw not in (None, "", "0", 0) else 0.0
+        except Exception:
+            ts = 0.0
+
+        if cat == "live":
+            out.append(m)
+            continue
+
+        if cat == "upcoming":
+            if ts <= 0 or (now_ms - 3600 * 1000 <= ts <= now_ms + window_ms):
+                out.append(m)
+            continue
+
+        if cat == "finished":
+            if ts <= 0 or (ts >= now_ms - window_ms):
+                out.append(m)
+            continue
+
+    return out
+
 
 def fetch_all_matches(force=False):
     now = time.time()
@@ -195,13 +234,17 @@ def fetch_all_matches(force=False):
         except Exception as e:
             debug[url] = f"err: {str(e)[:80]}"
 
+    all_matches = apply_24h_filter(all_matches)
+
     _cache["timestamp"] = now
     _cache["matches"] = all_matches
     _cache["debug"] = debug
     return all_matches
 
+
 def fetch_live_matches(force=False):
     return fetch_all_matches(force=force)
+
 
 def get_debug():
     return _cache.get("debug", {})
