@@ -421,4 +421,343 @@ function restoreFirstInnings(st, fmt) {
     populateOversSelect(fmt, "1st", latest.num);
     document.getElementById("in-overs-select").value = String(latest.num);
     document.getElementById("in-runs").value = latest.runs;
-    document.getElementById("in-wickets").value = latest.wk
+    document.getElementById("in-wickets").value = latest.wkts;
+    applyLiveScore(true);
+  } else {
+    setDefaultInputs(fmt);
+  }
+}
+
+function restoreSecondInnings(st, fmt) {
+  const keys = Object.keys(st.secondInnings || {});
+  if (keys.length) {
+    let latest = null;
+    keys.forEach(k => {
+      const num = parseFloat(k);
+      if (!latest || num > latest.num) latest = { num, k, runs: st.secondInnings[k].runs, wkts: st.secondInnings[k].wkts };
+    });
+    document.getElementById("in-innings").value = "2nd";
+    populateOversSelect(fmt, "2nd", latest.num);
+    document.getElementById("in-overs-select").value = String(latest.num);
+    document.getElementById("in-runs").value = latest.runs;
+    document.getElementById("in-wickets").value = latest.wkts;
+    document.getElementById("in-target").value = st.target;
+    applyLiveScore(true);
+  } else {
+    document.getElementById("in-innings").value = "2nd";
+    populateOversSelect(fmt, "2nd", 0);
+    document.getElementById("in-overs-select").value = "0";
+    document.getElementById("in-runs").value = 0;
+    document.getElementById("in-wickets").value = 0;
+    document.getElementById("in-target").value = st.target;
+    applyLiveScore(true);
+  }
+}
+
+function setDefaultInputs(fmt) {
+  document.getElementById("in-innings").value = "1st";
+  populateOversSelect(fmt, "1st", 6);
+  document.getElementById("in-overs-select").value = fmt === "T20" ? "6" : (fmt === "ODI" ? "10" : "25");
+  document.getElementById("in-runs").value = fmt === "T20" ? 50 : (fmt === "ODI" ? 60 : 40);
+  document.getElementById("in-wickets").value = 1;
+}
+
+function renderFirstCard(forecastMap, firstBat, st) {
+  document.getElementById("first-team-lbl").innerText = firstBat;
+  const fmt = getMatchFmt(currentMatch);
+  const keys = getCheckpointKeys(fmt);
+  const grid = document.getElementById("first-forecast-grid");
+  const lockedMap = st.firstInnings || {};
+  grid.innerHTML = keys.map(k => {
+    let valHtml = "-", lockHtml = "";
+    if (lockedMap[k]) {
+      valHtml = `${lockedMap[k].runs}/${lockedMap[k].wkts}`;
+      lockHtml = `<div class="fc-lock">LOCKED</div>`;
+    } else if (forecastMap && forecastMap[k] !== undefined) {
+      valHtml = forecastMap[k];
+    }
+    return `<div class="fc-item" onclick="selectCheckpoint('${k}','1st')">
+      <div class="fc-ov">${k}</div>
+      <div class="fc-val">${valHtml}</div>
+      ${lockHtml}
+    </div>`;
+  }).join("");
+}
+
+function renderSecondCard(forecastMap, st) {
+  const m = currentMatch;
+  const firstBat = document.getElementById("sel-first-bat").value;
+  const chasingTeam = (norm(firstBat) === norm(m.team1)) ? m.team2 : m.team1;
+  document.getElementById("second-team-lbl").innerText = chasingTeam;
+  const fmt = getMatchFmt(m);
+  const keys = getCheckpointKeys(fmt);
+  const grid = document.getElementById("second-forecast-grid");
+  const lockedMap = st.secondInnings || {};
+  grid.innerHTML = keys.map(k => {
+    let valHtml = "-", lockHtml = "";
+    if (lockedMap[k]) {
+      valHtml = `${lockedMap[k].runs}/${lockedMap[k].wkts}`;
+      lockHtml = `<div class="fc-lock">LOCKED</div>`;
+    } else if (forecastMap && forecastMap[k] !== undefined) {
+      valHtml = forecastMap[k];
+    }
+    return `<div class="fc-item" onclick="selectCheckpoint('${k}','2nd')">
+      <div class="fc-ov">${k}</div>
+      <div class="fc-val">${valHtml}</div>
+      ${lockHtml}
+    </div>`;
+  }).join("");
+}
+
+function selectCheckpoint(key, mode) {
+  const num = parseFloat(key);
+  const fmt = getMatchFmt(currentMatch);
+  document.getElementById("in-innings").value = mode;
+  populateOversSelect(fmt, mode, num);
+  document.getElementById("in-overs-select").value = String(num);
+  document.querySelectorAll(".fc-item").forEach(el => el.classList.remove("selected"));
+}
+
+function onInningsChange() {
+  const fmt = getMatchFmt(currentMatch);
+  const inn = document.getElementById("in-innings").value;
+  populateOversSelect(fmt, inn, 0);
+  if (inn === "2nd") {
+    showSecondCard(true);
+    document.getElementById("in-target").value = loadState(String(currentMatch.id)).target || "";
+  }
+}
+
+function updateWinProbBar(t1, p1, t2, p2) {
+  p1 = Number(p1); p2 = Number(p2);
+  const n1 = document.getElementById("prob-t1-name");
+  const n2 = document.getElementById("prob-t2-name");
+  const v1 = document.getElementById("prob-t1-val");
+  const v2 = document.getElementById("prob-t2-val");
+  n1.innerText = t1; n2.innerText = t2;
+  v1.innerText = p1 + "%"; v2.innerText = p2 + "%";
+  if (p1 > p2) { n1.className = "team-lead"; v1.className = "team-lead"; n2.className = "team-trail"; v2.className = "team-trail"; }
+  else if (p2 > p1) { n1.className = "team-trail"; v1.className = "team-trail"; n2.className = "team-lead"; v2.className = "team-lead"; }
+  else { n1.className = ""; v1.className = ""; n2.className = ""; v2.className = ""; }
+  document.getElementById("prob-bar-t1").style.width = p1 + "%";
+  document.getElementById("prob-bar-t2").style.width = p2 + "%";
+}
+
+function fmtPct(val) {
+  const n = Number(val) || 0;
+  if (Math.abs(n) < 0.05) return "0%";
+  return (n > 0 ? "+" : "") + n + "%";
+}
+
+function renderPreMatchPrediction(pred) {
+  if (!pred) return;
+  const m = currentMatch;
+  const t1 = m.team1, t2 = m.team2;
+  const wp = pred.win_probability_pct || {};
+  updateWinProbBar(t1, Number(wp[t1] ?? 50), t2, Number(wp[t2] ?? 50));
+
+  const fList = document.getElementById("factor-list");
+  const factors = pred.factor_breakdown_pct || [];
+  const baseWp = pred.base_probability_pct || {};
+  const b1 = Number(baseWp[t1] ?? 50).toFixed(2);
+  const b2 = Number(baseWp[t2] ?? 50).toFixed(2);
+  let html = `<div class="base-step"><span>🏁 Starting Base Probability</span>
+    <span><b style="color:#fff">${t1}: ${b1}%</b> vs <b style="color:#fff">${t2}: ${b2}%</b></span></div>`;
+  html += factors.map((f, i) => {
+    const e1 = Number(f.team1_effect_pct) || 0;
+    const e2 = Number(f.team2_effect_pct) || 0;
+    const after1 = Number(f.team1_after_pct ?? 50);
+    const after2 = Number(f.team2_after_pct ?? 50);
+    const pill1 = Math.abs(e1) < 0.05 ? "pill-zero" : (e1 > 0 ? "pill-pos" : "pill-neg");
+    const pill2 = Math.abs(e2) < 0.05 ? "pill-zero" : (e2 > 0 ? "pill-pos" : "pill-neg");
+    const after1Cls = after1 > after2 ? "after-green" : (after1 < after2 ? "after-red" : "");
+    const after2Cls = after2 > after1 ? "after-green" : (after2 < after1 ? "after-red" : "");
+    return `<div class="factor-card">
+      <div class="factor-head"><span class="factor-name">${f.factor}</span><span class="factor-tag">Step ${i+1}</span></div>
+      <div class="factor-deltas">
+        <span class="delta-pill ${pill1}">${t1}: ${fmtPct(e1)}</span>
+        <span class="delta-pill ${pill2}">${t2}: ${fmtPct(e2)}</span>
+      </div>
+      <div class="step-bar-wrap"><div class="step-bar-t1" style="width:${after1}%"></div><div class="step-bar-t2" style="width:${after2}%"></div></div>
+      <div class="factor-after"><span>After step ${i+1}:</span>
+        <span class="after-teams"><span class="${after1Cls}">${t1} ${after1}%</span><span style="color:#64748b">|</span>
+        <span class="${after2Cls}">${t2} ${after2}%</span></span></div>
+    </div>`;
+  }).join("");
+  fList.innerHTML = html;
+}
+
+async function applyToss() {
+  if (!currentMatch) return;
+  const m = currentMatch;
+  const tw = document.getElementById("in-toss-winner").value;
+  const td = document.getElementById("in-toss-decision").value;
+  let url = `${API_BASE}/predict?team1=${encodeURIComponent(m.team1)}&team2=${encodeURIComponent(m.team2)}&format_type=${encodeURIComponent(m.format || "T20")}&venue=${encodeURIComponent(m.venue || "default")}&toss_winner=${encodeURIComponent(tw)}&toss_decision=${encodeURIComponent(td)}`;
+  try {
+    const r = await fetch(url);
+    const pred = await r.json();
+    currentPred = pred;
+    const fb = pred.first_innings_batting_team || m.team1;
+    document.getElementById("sel-first-bat").value = fb;
+    document.getElementById("first-team-lbl").innerText = fb;
+
+    const st = loadState(String(m.id));
+    st.tossWinner = tw; st.tossDecision = td; st.firstBat = fb;
+    st.firstInnings = {}; st.secondInnings = {}; st.target = ""; st.innings = "1st";
+    saveState(String(m.id), st);
+
+    const fmt = getMatchFmt(m);
+    populateOversSelect(fmt, "1st", 0);
+    setDefaultInputs(fmt);
+    showSecondCard(false);
+    document.getElementById("in-innings").value = "1st";
+    document.getElementById("in-target").value = "";
+    renderPreMatchPrediction(pred);
+    renderFirstCard(pred.score_projection ? pred.score_projection.overs_forecast : {}, fb, st);
+    document.getElementById("wp-mode-badge").style.display = "none";
+  } catch(e) { alert("Toss update failed"); }
+}
+
+async function changeFirstBat() {
+  if (!currentMatch) return;
+  const m = currentMatch;
+  const fb = document.getElementById("sel-first-bat").value;
+  const tw = document.getElementById("in-toss-winner").value;
+  const td = document.getElementById("in-toss-decision").value;
+  let url = `${API_BASE}/predict?team1=${encodeURIComponent(m.team1)}&team2=${encodeURIComponent(m.team2)}&format_type=${encodeURIComponent(m.format || "T20")}&venue=${encodeURIComponent(m.venue || "default")}&first_innings_batting_team=${encodeURIComponent(fb)}`;
+  if (tw) url += `&toss_winner=${encodeURIComponent(tw)}&toss_decision=${encodeURIComponent(td)}`;
+  try {
+    const r = await fetch(url);
+    const pred = await r.json();
+    currentPred = pred;
+    const st = loadState(String(m.id));
+    st.firstBat = fb; st.firstInnings = {}; st.secondInnings = {}; st.target = ""; st.innings = "1st";
+    saveState(String(m.id), st);
+    document.getElementById("first-team-lbl").innerText = fb;
+    showSecondCard(false);
+    document.getElementById("in-target").value = "";
+    renderPreMatchPrediction(pred);
+    renderFirstCard(pred.score_projection ? pred.score_projection.overs_forecast : {}, fb, st);
+    setDefaultInputs(getMatchFmt(m));
+    document.getElementById("in-innings").value = "1st";
+  } catch(e) { alert("First batting team update failed"); }
+}
+
+async function applyLiveScore(silent) {
+  if (!currentMatch) return;
+  const m = currentMatch;
+  const fmt = getMatchFmt(m);
+  const st = loadState(String(m.id));
+  const firstBat = document.getElementById("sel-first-bat").value;
+  const otherTeam = (norm(firstBat) === norm(m.team1)) ? m.team2 : m.team1;
+
+  let innings = document.getElementById("in-innings").value;
+  let oversVal = parseFloat(document.getElementById("in-overs-select").value || "0");
+  let runs = parseInt(document.getElementById("in-runs").value || "0", 10);
+  let wkts = parseInt(document.getElementById("in-wickets").value || "0", 10);
+  let targetVal = document.getElementById("in-target").value.trim();
+
+  if (targetVal !== "" && innings === "1st") {
+    innings = "2nd";
+    document.getElementById("in-innings").value = "2nd";
+    populateOversSelect(fmt, "2nd", 0);
+    oversVal = 0;
+  }
+
+  if (innings === "1st") {
+    if (targetVal !== "") { if (!silent) alert("Target sirf 2nd innings ke liye hai"); return; }
+    const cpKey = oversVal > 0 ? (fmt === "100BALL" ? `${oversVal} balls` : `${oversVal} overs`) : null;
+    if (cpKey) st.firstInnings[cpKey] = { runs, wkts };
+    st.target = "";
+    st.innings = "1st";
+    saveState(String(m.id), st);
+
+    let url = `${API_BASE}/project?format_type=${encodeURIComponent(m.format || "T20")}&current_runs=${runs}&current_wickets=${wkts}&venue=${encodeURIComponent(m.venue || "default")}&batting_team=${encodeURIComponent(firstBat)}&bowling_team=${encodeURIComponent(otherTeam)}`;
+    if (fmt === "100BALL") {
+      url += `&current_balls=${oversVal}&current_overs=${(oversVal/5).toFixed(1)}`;
+    } else {
+      url += `&current_overs=${oversVal}`;
+    }
+    try {
+      const r = await fetch(url);
+      const data = await r.json();
+      lastForecast = data;
+      const wp = data.win_probability_pct || {};
+      updateWinProbBar(m.team1, wp[m.team1] ?? 50, m.team2, wp[m.team2] ?? 50);
+      document.getElementById("wp-mode-badge").style.display = "inline-block";
+      document.getElementById("wp-mode-badge").innerText = "1st Innings Live %";
+      showSecondCard(false);
+      renderFirstCard(data.updated_forecasts || {}, firstBat, st);
+    } catch(e) { if (!silent) alert("Live forecast failed"); }
+  } else {
+    if (targetVal === "") { if (!silent) alert("Target enter karein 2nd innings ke liye"); return; }
+    const target = parseInt(targetVal, 10);
+    if (st.target !== String(target)) {
+      st.secondInnings = {};
+    }
+    st.target = String(target);
+    st.innings = "2nd";
+    const chasingTeam = otherTeam;
+    const bowlingTeam = firstBat;
+
+    const cpKey = oversVal > 0 ? (fmt === "100BALL" ? `${oversVal} balls` : `${oversVal} overs`) : null;
+    if (cpKey) {
+      st.secondInnings[cpKey] = { runs, wkts };
+    }
+    saveState(String(m.id), st);
+
+    let url = `${API_BASE}/project?format_type=${encodeURIComponent(m.format || "T20")}&current_runs=${runs}&current_wickets=${wkts}&venue=${encodeURIComponent(m.venue || "default")}&target=${target}&batting_team=${encodeURIComponent(chasingTeam)}&bowling_team=${encodeURIComponent(bowlingTeam)}&chasing_team=${encodeURIComponent(chasingTeam)}`;
+    if (fmt === "100BALL") {
+      url += `&current_balls=${oversVal}&current_overs=${(oversVal/5).toFixed(1)}`;
+    } else {
+      url += `&current_overs=${oversVal}`;
+    }
+    try {
+      const r = await fetch(url);
+      const data = await r.json();
+      lastForecast = data;
+      const wp = data.win_probability_pct || {};
+      updateWinProbBar(m.team1, wp[m.team1] ?? 50, m.team2, wp[m.team2] ?? 50);
+      document.getElementById("wp-mode-badge").style.display = "inline-block";
+      document.getElementById("wp-mode-badge").innerText = "Chase Live %";
+
+      showSecondCard(true);
+      renderFirstCard(currentPred && currentPred.score_projection ? currentPred.score_projection.overs_forecast : {}, firstBat, st);
+      renderSecondCard(data.updated_forecasts || {}, st);
+
+      if (data.mode === "chase") {
+        document.getElementById("ch-target").innerText = data.chase_target ?? "-";
+        document.getElementById("ch-needed").innerText = data.runs_needed ?? "-";
+        document.getElementById("ch-rrr").innerText = data.required_run_rate ?? "-";
+        document.getElementById("ch-summary-line").innerText =
+          `Balls Left: ${data.balls_left} • Par RR: ${data.par_run_rate} • ${chasingTeam} Chase Win: ${data.win_probability_pct[chasingTeam] ?? 0}%`;
+      }
+    } catch(e) { if (!silent) alert("Chase forecast failed"); }
+  }
+}
+
+function resetLiveTracker() {
+  if (!currentMatch) return;
+  const m = currentMatch;
+  const st = defaultState();
+  saveState(String(m.id), st);
+  const fmt = getMatchFmt(m);
+  document.getElementById("in-target").value = "";
+  document.getElementById("wp-mode-badge").style.display = "none";
+  document.getElementById("auto-live-banner").classList.remove("active");
+  document.getElementById("in-innings").value = "1st";
+  setDefaultInputs(fmt);
+  showSecondCard(false);
+  if (currentPred) renderPreMatchPrediction(currentPred);
+  renderFirstCard(currentPred && currentPred.score_projection ? currentPred.score_projection.overs_forecast : {}, st.firstBat || m.team1, st);
+}
+
+function closeDetail() {
+  document.getElementById("detail-modal").classList.remove("open");
+}
+
+loadMatches();
+</script>
+</body>
+</html>
+"""
