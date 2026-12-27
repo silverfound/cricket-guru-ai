@@ -1,5 +1,5 @@
 # Unified Cricket AI Prediction Engine (Production Ready)
-# Toss cascade + Team-specific forecast + Realistic 1st/2nd innings win%
+# Separate 1st/2nd innings forecast + 0-over chase start + realistic chase win%
 
 import math
 import os
@@ -403,26 +403,16 @@ def logit_prob(p):
 def get_toss_batting_teams(team1, team2, toss_winner, toss_decision):
     if not toss_winner:
         return team1, team2
-
     tw = norm(toss_winner)
     td = norm(toss_decision)
     t1_n, t2_n = norm(team1), norm(team2)
-
     winner_is_t1 = (tw in t1_n or t1_n in tw)
     winner_is_t2 = (tw in t2_n or t2_n in tw)
-
     is_bowl = any(w in td for w in ["bowl", "field", "chase"])
-    is_bat = any(w in td for w in ["bat", "defend"])
-
     if winner_is_t1:
-        if is_bowl:
-            return team2, team1
-        return team1, team2
+        return (team2, team1) if is_bowl else (team1, team2)
     elif winner_is_t2:
-        if is_bowl:
-            return team1, team2
-        return team2, team1
-
+        return (team1, team2) if is_bowl else (team2, team1)
     return team1, team2
 
 
@@ -430,11 +420,8 @@ def _team_specific_par_score(batting_team, bowling_team, venue, fmt):
     base_avg = _venue_base_avg(venue, fmt)
     bat_s = get_strength(batting_team, fmt)
     bowl_s = get_strength(bowling_team, fmt)
-
-    # Stronger differentiation between batting teams
     net = (bat_s - bowl_s) * 1.2 + (bat_s - 78.0) * 0.75
     score = base_avg + net
-
     if fmt == "ODI":
         return max(220.0, min(365.0, score))
     elif fmt == "100BALL":
@@ -544,8 +531,7 @@ def calculate_prediction(
     td = norm(toss_decision)
 
     if first_innings_batting_team:
-        batting_team = first_innings_batting_team
-        if norm(batting_team) in t1_n or t1_n in norm(batting_team):
+        if norm(first_innings_batting_team) in t1_n or t1_n in norm(first_innings_batting_team):
             batting_team, bowling_team = team1, team2
         else:
             batting_team, bowling_team = team2, team1
@@ -590,14 +576,12 @@ def calculate_prediction(
             temp_logit = cur_logit + g_logit
             temp_prob = sigmoid(temp_logit)
 
-            # Explicit toss injection agar SHAP toss effect ~0 ho
             if idx == 2 and toss_winner and abs(temp_prob - cur_prob) < 0.15:
                 temp_prob = max(2.0, min(98.0, cur_prob + explicit_toss_eff_t1))
                 temp_logit = logit_prob(temp_prob / 100.0)
 
             after1 = round(temp_prob, 2)
             after2 = round(100.0 - temp_prob, 2)
-
             factors.append({
                 "factor": group_name,
                 "team1_before_pct": before1, "team2_before_pct": before2,
@@ -605,7 +589,6 @@ def calculate_prediction(
                 "team2_effect_pct": round(after2 - before2, 2),
                 "team1_after_pct": after1, "team2_after_pct": after2
             })
-
             cur_logit = temp_logit
             cur_prob = temp_prob
 
@@ -687,11 +670,14 @@ def project_from_current_state(
     if current_balls is not None:
         balls_bowled = int(current_balls)
     else:
-        balls_bowled = int(round(current_overs * 5)) if fmt == "100BALL" else overs_to_balls(current_overs, bpo)
+        if fmt == "100BALL":
+            balls_bowled = int(round(current_overs * 5))
+        else:
+            balls_bowled = overs_to_balls(current_overs, bpo)
 
-    balls_bowled = max(1, min(max_balls, balls_bowled))
+    balls_bowled = max(0, min(max_balls, balls_bowled))
     balls_left = max(0, max_balls - balls_bowled)
-    wickets_left = max(1, 10 - current_wickets)
+    wickets_left = max(0, 10 - current_wickets)
 
     bat_s = get_strength(batting_team, fmt) if batting_team and batting_team != "Batting Team" else (chasing_team_strength or team_strength or 78.0)
     bowl_s = get_strength(bowling_team, fmt) if bowling_team and bowling_team != "Bowling Team" else 78.0
@@ -704,7 +690,7 @@ def project_from_current_state(
 
     # ---------------- 2ND INNINGS CHASE MODE ----------------
     if target is not None:
-        runs_needed = max(0, target - current_runs + 1)
+        runs_needed = max(0, target - current_runs)
         if balls_left == 0:
             req_rate = 99.0 if runs_needed > 0 else 0.0
         else:
@@ -719,26 +705,40 @@ def project_from_current_state(
             chase_pct = 0.5
         else:
             z = (
-                -0.80 * rate_diff
-                + 0.30 * (wickets_left - 4.5)
+                -0.85 * rate_diff
+                + 0.18 * (wickets_left - 5.0)
                 + 0.040 * (bat_s - bowl_s)
                 + chase_bias_centered * 0.5
-                + 0.10
+                + 0.05
             )
+            if target > par_total:
+                excess = target - par_total
+                z -= 0.35 * (excess / max_overs)
             if req_rate <= 4.5 and wickets_left >= 5:
                 z += 1.6
             elif req_rate <= 6.0 and wickets_left >= 6:
                 z += 0.7
             elif req_rate >= 15.0:
-                z -= 1.8
+                z -= 1.5
             elif req_rate >= 20.0:
-                z -= 2.5
+                z -= 2.0
             chase_pct = sigmoid(z)
         chase_pct = max(0.5, min(99.5, chase_pct))
 
-        # Chase forecasts at future checkpoints (for reference)
         forecasts = {}
-        if balls_left > 0:
+        if balls_bowled == 0:
+            expected_total = _team_specific_par_score(batting_team, bowling_team, venue, fmt)
+            fracs = curve_fractions(fmt)
+            for cp, frac in fracs.items():
+                if fmt == "100BALL":
+                    forecasts[f"{cp} balls"] = int(round(expected_total * frac))
+                else:
+                    forecasts[f"{cp} overs"] = int(round(expected_total * frac))
+            if fmt == "100BALL":
+                forecasts["100 balls"] = int(round(expected_total))
+            else:
+                forecasts[f"{max_overs} overs"] = int(round(expected_total))
+        else:
             expected_rr = max(3.0, min(15.0, (crr * 0.35 + min(req_rate, 16.0) * 0.65)))
             wicket_factor = 0.75 + (wickets_left / 10.0) * 0.35
             if fmt == "100BALL":
@@ -774,6 +774,36 @@ def project_from_current_state(
         }
 
     # ---------------- 1ST INNINGS LIVE MODE ----------------
+    if balls_bowled == 0:
+        expected_total = _team_specific_par_score(batting_team, bowling_team, venue, fmt)
+        fracs = curve_fractions(fmt)
+        forecasts = {}
+        for cp, frac in fracs.items():
+            if fmt == "100BALL":
+                forecasts[f"{cp} balls"] = int(round(expected_total * frac))
+            else:
+                forecasts[f"{cp} overs"] = int(round(expected_total * frac))
+        if fmt == "100BALL":
+            forecasts["100 balls"] = int(round(expected_total))
+        else:
+            forecasts[f"{max_overs} overs"] = int(round(expected_total))
+
+        z_first = ((bat_s - bowl_s) * 0.02) + 0.10
+        bat_win_pct = max(3.0, min(97.0, sigmoid(z_first)))
+
+        return {
+            "format": fmt, "mode": "first_innings",
+            "current_state": f"0/0 in 0 overs",
+            "venue": v_key,
+            "par_score": int(round(par_total)),
+            "projected_final_score": int(round(expected_total)),
+            "updated_forecasts": forecasts,
+            "win_probability_pct": {
+                batting_team: round(bat_win_pct, 2),
+                bowling_team: round(100.0 - bat_win_pct, 2)
+            }
+        }
+
     base_rr_per_over = (par_total / max_overs) if fmt != "100BALL" else (par_total / max_balls * bpo)
     progress = balls_bowled / max_balls
     blend = 0.30 + 0.50 * progress
