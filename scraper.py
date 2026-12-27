@@ -12,7 +12,9 @@ MAJOR_LEAGUES = [
     "cpl", "caribbean premier league", "mlc", "major league cricket",
     "the hundred", "hundred", "ilt20", "international league t20",
     "sa20", "lpl", "lanka premier league", "bpl", "bangladesh premier league",
-    "t20 blast", "vitality blast", "super smash"
+    "t20 blast", "vitality blast", "super smash",
+    "women's national cricket league", "women's super smash",
+    "women's big bash", "hundred women"
 ]
 
 INTL_COUNTRIES = [
@@ -65,14 +67,12 @@ def classify_status(state, status):
     s_state = norm(state)
     s_status = norm(status)
 
-    if any(k in s_status for k in ["won by", "match drawn", "no result", "abandoned", "tied"]):
+    if any(k in s_status for k in ["won by", "match drawn", "no result", "abandoned", "tied", "final"]):
         return "finished"
-    if any(k in s_state for k in ["complete", "won", "draw", "abandon", "no result"]):
+    if any(k in s_state for k in ["complete", "won", "draw", "abandon", "no result", "final"]):
         return "finished"
 
-    if "preview" in s_state or "upcoming" in s_state:
-        return "upcoming"
-    if "starts at" in s_status or "match starts" in s_status:
+    if "preview" in s_state or "upcoming" in s_state or "scheduled" in s_status:
         return "upcoming"
 
     return "live"
@@ -113,10 +113,6 @@ def _pick_latest_inngs(team_score):
 
 
 def extract_live_state(obj, team1, team2):
-    """
-    Cricbuzz matchInfo ke matchScore se live score state nikalta hai.
-    Agar matchScore na ho to status string se fallback parse karta hai.
-    """
     ms = obj.get("matchScore")
     if isinstance(ms, dict):
         t1s = _pick_latest_inngs(ms.get("team1Score"))
@@ -130,37 +126,24 @@ def extract_live_state(obj, team1, team2):
         t2_wkts = int(t2s.get("wickets") or 0) if t2s else 0
         t2_ov = float(t2s.get("overs") or 0) if t2s else 0.0
 
-        # Agar team2 ne batting shuru ki hai to chase ongoing hai
         if t2s and (t2_runs > 0 or t2_ov > 0):
             target = t1_runs + 1 if t1_runs > 0 else None
             return {
-                "current_overs": t2_ov,
-                "current_runs": t2_runs,
-                "current_wickets": t2_wkts,
-                "target": target,
-                "batting_team": team2,
-                "bowling_team": team1,
-                "is_chase": True
+                "current_overs": t2_ov, "current_runs": t2_runs, "current_wickets": t2_wkts,
+                "target": target, "batting_team": team2, "bowling_team": team1, "is_chase": True
             }
         elif t1s and (t1_runs > 0 or t1_ov > 0):
             return {
-                "current_overs": t1_ov,
-                "current_runs": t1_runs,
-                "current_wickets": t1_wkts,
-                "target": None,
-                "batting_team": team1,
-                "bowling_team": team2,
-                "is_chase": False
+                "current_overs": t1_ov, "current_runs": t1_runs, "current_wickets": t1_wkts,
+                "target": None, "batting_team": team1, "bowling_team": team2, "is_chase": False
             }
 
-    # Fallback: status string parse karo
     status = str(obj.get("status") or "")
     m = re.search(r"(\d+)\s*/\s*(\d+)\s*\((\d+(?:\.\d+)?)\s*ov\)", status)
     if m:
         runs = int(m.group(1))
         wkts = int(m.group(2))
         ov = float(m.group(3))
-        # Check kaunsi team lead kar rahi hai status mein
         st_low = norm(status)
         if norm(team2) in st_low and norm(team2).split()[0] in st_low:
             return {
@@ -238,6 +221,148 @@ def parse_next_flight(html):
     return matches
 
 
+def _parse_espn_score(score_str, team_id, team_name, full_status):
+    """ESPN competitor score string se live_state banata hai"""
+    if not score_str:
+        return None
+    m = re.search(r"(\d+)\s*/\s*(\d+)\s*\((\d+(?:\.\d+)?)\s*/\s*(\d+)?\s*ov", score_str)
+    if not m:
+        return None
+    runs = int(m.group(1))
+    wkts = int(m.group(2))
+    ov = float(m.group(3))
+    batting_team_id = full_status.get("battingTeamId")
+    is_batting = (str(team_id) == str(batting_team_id)) if batting_team_id else True
+    return {
+        "current_overs": ov,
+        "current_runs": runs,
+        "current_wickets": wkts,
+        "is_chase": False,
+        "batting_team": team_name if is_batting else "",
+        "bowling_team": ""
+    }
+
+
+def fetch_espn_matches():
+    """ESPN public header endpoint se matches lata hai (men's + women's)"""
+    url = "https://site.web.api.espn.com/apis/personalized/v2/scoreboard/header?sport=cricket"
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept": "application/json"
+    }
+    out = []
+    debug = {}
+    try:
+        r = requests.get(url, headers=headers, timeout=20)
+        debug["espn"] = r.status_code
+        if r.status_code != 200:
+            return out, debug
+
+        data = r.json()
+        sports = data.get("sports") or []
+        if not sports:
+            return out, debug
+
+        leagues = sports[0].get("leagues") or []
+        for league in leagues:
+            league_name = league.get("name") or ""
+            events = league.get("events") or []
+            for ev in events:
+                ev_id = ev.get("id")
+                if not ev_id:
+                    continue
+
+                name = ev.get("name") or ""
+                short_name = ev.get("shortName") or ""
+                date_iso = ev.get("date") or ""
+                status_code = norm(ev.get("status"))
+                summary = ev.get("summary") or ""
+                desc = ev.get("description") or ""
+                location = ev.get("location") or ""
+
+                # Format detect
+                fmt = ""
+                if "test" in norm(desc) or "test" in norm(name):
+                    fmt = "TEST"
+                elif "odi" in norm(desc) or "one-day" in norm(desc):
+                    fmt = "ODI"
+                elif "t20" in norm(desc) or "twenty20" in norm(desc):
+                    fmt = "T20"
+                elif "100" in norm(desc):
+                    fmt = "100BALL"
+
+                # Test matches skip
+                if fmt == "TEST":
+                    continue
+
+                competitors = ev.get("competitors") or []
+                if len(competitors) < 2:
+                    continue
+
+                t1_obj = competitors[0]
+                t2_obj = competitors[1]
+                team1 = t1_obj.get("displayName") or t1_obj.get("name") or ""
+                team2 = t2_obj.get("displayName") or t2_obj.get("name") or ""
+
+                winner_obj = None
+                for c in competitors:
+                    if c.get("winner") is True:
+                        winner_obj = c
+                        break
+
+                # Category
+                if status_code in ["post", "final"] or "won" in norm(summary):
+                    category = "finished"
+                elif status_code in ["pre", "scheduled"] or "scheduled" in norm(summary):
+                    category = "upcoming"
+                else:
+                    category = "live"
+
+                full_status = ev.get("fullStatus") or {}
+                toss_text = full_status.get("longSummary") or ""
+                state_text = toss_text or summary or ""
+
+                # Timestamp ms for 24h filter
+                ts_ms = 0
+                if date_iso:
+                    try:
+                        from datetime import datetime, timezone
+                        dt = datetime.fromisoformat(date_iso.replace("Z", "+00:00"))
+                        ts_ms = int(dt.timestamp() * 1000)
+                    except Exception:
+                        ts_ms = 0
+
+                live_state = None
+                if category == "live":
+                    s1 = t1_obj.get("score") or ""
+                    s2 = t2_obj.get("score") or ""
+                    if s1:
+                        live_state = _parse_espn_score(s1, t1_obj.get("id"), team1, full_status)
+                    if live_state and live_state.get("batting_team") == "" and s2:
+                        live_state = _parse_espn_score(s2, t2_obj.get("id"), team2, full_status)
+
+                item = {
+                    "id": f"espn_{ev_id}",
+                    "title": name,
+                    "team1": team1,
+                    "team2": team2,
+                    "format": fmt or "T20",
+                    "league": league_name,
+                    "venue": location,
+                    "state": state_text,
+                    "status": summary or status_code,
+                    "category": category,
+                    "startDate": str(ts_ms) if ts_ms else "",
+                    "live_state": live_state
+                }
+                if is_valid_match(item):
+                    out.append(item)
+    except Exception as e:
+        debug["espn_err"] = str(e)[:100]
+
+    return out, debug
+
+
 def apply_24h_filter(matches):
     now_ms = time.time() * 1000.0
     window_ms = 24 * 3600 * 1000.0
@@ -268,6 +393,24 @@ def apply_24h_filter(matches):
     return out
 
 
+def _dedup_key(m):
+    t1 = norm(m.get("team1"))
+    t2 = norm(m.get("team2"))
+    pair = tuple(sorted([t1, t2]))
+    date_part = ""
+    ts_raw = m.get("startDate")
+    if ts_raw:
+        try:
+            ts = float(ts_raw)
+            if ts > 1e11:
+                date_part = time.strftime("%Y-%m-%d", time.gmtime(ts / 1000.0))
+            else:
+                date_part = str(int(ts))[:8]
+        except Exception:
+            date_part = ""
+    return (pair[0], pair[1], date_part)
+
+
 def fetch_all_matches(force=False):
     now = time.time()
     if not force and (now - _cache["timestamp"] < CACHE_TTL) and _cache["matches"]:
@@ -289,6 +432,7 @@ def fetch_all_matches(force=False):
     seen_ids = set()
     debug = {}
 
+    # 1. Cricbuzz primary
     for url in urls:
         try:
             r = requests.get(url, headers=headers, timeout=20)
@@ -301,6 +445,18 @@ def fetch_all_matches(force=False):
                         all_matches.append(m)
         except Exception as e:
             debug[url] = f"err: {str(e)[:80]}"
+
+    # 2. ESPN fallback
+    espn_matches, espn_debug = fetch_espn_matches()
+    debug.update(espn_debug)
+
+    existing_keys = {_dedup_key(m) for m in all_matches}
+    for m in espn_matches:
+        k = _dedup_key(m)
+        if m["id"] not in seen_ids and k not in existing_keys:
+            seen_ids.add(m["id"])
+            existing_keys.add(k)
+            all_matches.append(m)
 
     all_matches = apply_24h_filter(all_matches)
 
