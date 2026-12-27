@@ -21,6 +21,7 @@ NUM_FEATURES = [
     "toss_win_team1", "toss_bat_team1"
 ]
 
+
 def load_cricsheet_matches(data_dir):
     all_matches = []
     files = glob.glob(os.path.join(data_dir, "*.json"))
@@ -97,42 +98,71 @@ def load_cricsheet_matches(data_dir):
 
 
 def compute_team_strength(df):
-    team_wins, team_matches = {}, {}
+    wins, matches = {}, {}
+    fmt_wins, fmt_matches = {}, {}
     for _, row in df.iterrows():
-        t1, t2 = row["team1"], row["team2"]
-        team_matches[t1] = team_matches.get(t1, 0) + 1
-        team_matches[t2] = team_matches.get(t2, 0) + 1
-        if row["winner"] == t1:
-            team_wins[t1] = team_wins.get(t1, 0) + 1
+        t1, t2, w, f = row["team1"], row["team2"], row["winner"], row["format"]
+        for t in (t1, t2):
+            matches[t] = matches.get(t, 0) + 1
+            fmt_matches.setdefault(f, {})[t] = fmt_matches.get(f, {}).get(t, 0) + 1
+        if w == t1:
+            wins[t1] = wins.get(t1, 0) + 1
+            fmt_wins.setdefault(f, {})[t1] = fmt_wins.get(f, {}).get(t1, 0) + 1
         else:
-            team_wins[t2] = team_wins.get(t2, 0) + 1
-    return {t: team_wins.get(t, 0) / max(1, team_matches[t]) for t in team_matches}
+            wins[t2] = wins.get(t2, 0) + 1
+            fmt_wins.setdefault(f, {})[t2] = fmt_wins.get(f, {}).get(t2, 0) + 1
+
+    overall = {t: wins.get(t, 0) / max(1, matches[t]) for t in matches}
+    by_fmt = {}
+    for f, tm in fmt_matches.items():
+        by_fmt[f] = {}
+        for t, m in tm.items():
+            if m >= 5:
+                by_fmt[f][t] = fmt_wins.get(f, {}).get(t, 0) / m
+    return overall, by_fmt
 
 
 def compute_venue_stats(df):
     venue_stats = {}
     for _, row in df.iterrows():
         v = row["venue"]
+        fmt = row["format"]
         if v not in venue_stats:
-            venue_stats[v] = {"scores": [], "chase_wins": 0, "total": 0}
+            venue_stats[v] = {
+                "scores": [], "chase_wins": 0, "total": 0, "by_format": {}
+            }
         venue_stats[v]["scores"].append(row["team1_runs"])
         venue_stats[v]["scores"].append(row["team2_runs"])
         venue_stats[v]["total"] += 1
         if row["toss_decision"] == "bowl" and row["winner"] == row["team2"]:
             venue_stats[v]["chase_wins"] += 1
-    for v in venue_stats:
-        scores = venue_stats[v]["scores"]
-        venue_stats[v]["avg_score"] = float(np.mean(scores)) if scores else 160.0
-        venue_stats[v]["chase_bias"] = (venue_stats[v]["chase_wins"] / max(1, venue_stats[v]["total"])) * 100.0
-        venue_stats[v].pop("scores", None)
+
+        fobj = venue_stats[v]["by_format"].setdefault(fmt, {"scores": [], "chase_wins": 0, "total": 0})
+        fobj["scores"].append(row["team1_runs"])
+        fobj["scores"].append(row["team2_runs"])
+        fobj["total"] += 1
+        if row["toss_decision"] == "bowl" and row["winner"] == row["team2"]:
+            fobj["chase_wins"] += 1
+
+    for v, obj in venue_stats.items():
+        scores = obj.pop("scores", [])
+        obj["avg_score"] = float(np.mean(scores)) if scores else 160.0
+        obj["chase_bias"] = (obj["chase_wins"] / max(1, obj["total"])) * 100.0
+
+        fmt_clean = {}
+        for fmt, fobj in obj["by_format"].items():
+            fs = fobj.pop("scores", [])
+            fmt_clean[fmt] = {
+                "avg_score": float(np.mean(fs)) if fs else obj["avg_score"],
+                "chase_bias": (fobj["chase_wins"] / max(1, fobj["total"])) * 100.0,
+                "total": fobj["total"]
+            }
+        obj["by_format"] = fmt_clean
     return venue_stats
 
 
-def build_features(df):
+def build_features(df, strength, strength_by_fmt, venue_stats):
     df = df.sort_values("date").reset_index(drop=True)
-    strength = compute_team_strength(df)
-    venue_stats = compute_venue_stats(df)
-
     team_recent = {}
     h2h = {}
     rows = []
@@ -140,13 +170,19 @@ def build_features(df):
     for _, row in df.iterrows():
         t1, t2 = row["team1"], row["team2"]
         v = row["venue"]
+        fmt = row["format"]
 
-        s1 = strength.get(t1, 0.5)
-        s2 = strength.get(t2, 0.5)
+        s1 = strength_by_fmt.get(fmt, {}).get(t1, strength.get(t1, 0.5))
+        s2 = strength_by_fmt.get(fmt, {}).get(t2, strength.get(t2, 0.5))
 
-        vs = venue_stats.get(v, {"avg_score": 160.0, "chase_bias": 0.0})
-        avg_score = vs.get("avg_score", 160.0)
-        chase_bias = vs.get("chase_bias", 0.0)
+        vs = venue_stats.get(v, {})
+        fobj = (vs.get("by_format") or {}).get(fmt)
+        if fobj and fobj.get("total", 0) >= 10:
+            avg_score = fobj["avg_score"]
+            chase_bias = fobj["chase_bias"]
+        else:
+            avg_score = vs.get("avg_score", 160.0)
+            chase_bias = vs.get("chase_bias", 50.0)
 
         key = tuple(sorted([t1, t2]))
         h2h_list = h2h.get(key, [])
@@ -163,7 +199,7 @@ def build_features(df):
         toss_bat_team1 = 1 if (row["toss_winner"] == t1 and row["toss_decision"] == "bat") else 0
 
         rows.append({
-            "team1": t1, "team2": t2, "venue": v, "format": row["format"],
+            "team1": t1, "team2": t2, "venue": v, "format": fmt,
             "toss_winner": row["toss_winner"], "toss_decision": row["toss_decision"],
             "team1_strength": s1, "team2_strength": s2, "strength_diff": s1 - s2,
             "venue_avg_score": avg_score, "venue_chase_bias": chase_bias,
@@ -182,7 +218,6 @@ def build_features(df):
         team_recent[t1].append(1 if row["winner"] == t1 else 0)
         team_recent[t2].append(1 if row["winner"] == t2 else 0)
 
-    # Runtime ke liye real stats save karo
     h2h_json = {}
     for k, winners in h2h.items():
         t1, t2 = k
@@ -192,12 +227,11 @@ def build_features(df):
             "t1_wins": sum(1 for w in last10 if w == t1)
         }
 
-    recent_json = {
-        t: vals[-5:] for t, vals in team_recent.items()
-    }
+    recent_json = {t: vals[-5:] for t, vals in team_recent.items()}
 
     stats = {
         "team_strength": strength,
+        "team_strength_by_format": strength_by_fmt,
         "venue_stats": venue_stats,
         "h2h": h2h_json,
         "recent_form": recent_json
@@ -213,8 +247,7 @@ def train_lightgbm(features_df):
         print("❌ Features khali hain.")
         return None
 
-    cat_cols = CAT_FEATURES
-    for col in cat_cols:
+    for col in CAT_FEATURES:
         le = LabelEncoder()
         features_df[col] = le.fit_transform(features_df[col].astype(str))
         with open(os.path.join(MODEL_DIR, f"le_{col}.pkl"), "wb") as f:
@@ -258,7 +291,9 @@ if __name__ == "__main__":
     if df.empty:
         print("⚠️ Data nahi mila.")
     else:
-        features, stats = build_features(df)
+        strength, strength_by_fmt = compute_team_strength(df)
+        venue_stats = compute_venue_stats(df)
+        features, stats = build_features(df, strength, strength_by_fmt, venue_stats)
         model = train_lightgbm(features)
         if model:
-            print("🎉 Training mukammal! Model aur stats.json models/ folder mein save ho gaye.")
+            print("🎉 Training mukammal! Format-wise stats.json save ho gaya.")
