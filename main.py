@@ -100,8 +100,8 @@ def project(
     chasing_team: str = None
 ):
     str_val = team_strength
-    if chasing_team:
-        str_val = get_strength(chasing_team)
+if chasing_team:
+    str_val = get_strength(chasing_team, format_type)
 
     return project_from_current_state(
         format_type=format_type, current_overs=current_overs,
