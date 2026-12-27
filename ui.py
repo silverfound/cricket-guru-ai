@@ -13,22 +13,11 @@ UI_HTML = """<!DOCTYPE html>
   .brand { font-size: 20px; font-weight: 800; background: linear-gradient(90deg, #00e5a8, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
   .refresh-btn { background: #142238; color: #94a3b8; border: 1px solid #263854; padding: 6px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; }
 
-  /* AI Accuracy Top Bar */
-  .acc-bar {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    background: linear-gradient(145deg, #111e33, #0c1627);
-    border: 1px solid #1f3350;
-    border-radius: 12px;
-    padding: 9px 12px;
-    margin-bottom: 12px;
-    font-size: 13px;
-    box-shadow: 0 3px 10px rgba(0,0,0,0.25);
-  }
+  .acc-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: linear-gradient(145deg, #111e33, #0c1627); border: 1px solid #1f3350; border-radius: 12px; padding: 9px 12px; margin-bottom: 12px; font-size: 13px; box-shadow: 0 3px 10px rgba(0,0,0,0.25); }
   .acc-label { color: #94a3b8; font-weight: 700; }
   .acc-value { font-weight: 800; color: #00e5a8; text-align: right; }
   .acc-pending { color: #facc15; font-weight: 800; }
 
-  /* Tabs */
   .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
   .tab { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 10px 4px; border-radius: 12px; background: #101b2d; border: 1px solid #1e2f48; color: #94a3b8; font-weight: 600; font-size: 13px; cursor: pointer; transition: all 0.2s ease; white-space: nowrap; }
   .tab.active { background: linear-gradient(135deg, #00e5a8, #00b894); color: #05131c; border-color: #00e5a8; font-weight: 800; box-shadow: 0 4px 14px rgba(0, 229, 168, 0.28); }
@@ -101,6 +90,9 @@ UI_HTML = """<!DOCTYPE html>
 
   .live-input-box { background: rgba(10, 19, 34, 0.85); border: 1px solid #223856; border-radius: 11px; padding: 11px; margin-top: 10px; }
   .live-input-title { font-size: 11.5px; font-weight: 800; color: #38bdf8; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.4px; }
+  .auto-live-banner { display: none; font-size: 11.5px; font-weight: 700; color: #00e5a8; background: rgba(0, 229, 168, 0.12); border: 1px solid rgba(0, 229, 168, 0.35); padding: 6px 9px; border-radius: 8px; margin-bottom: 8px; text-align: center; }
+  .auto-live-banner.active { display: block; }
+
   .input-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .input-field label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 3px; font-weight: 600; }
   .input-field input { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #2b3f5e; background: #070e1a; color: #fff; font-size: 14px; text-align: center; font-weight: 700; }
@@ -126,7 +118,6 @@ UI_HTML = """<!DOCTYPE html>
     <button class="refresh-btn" onclick="loadMatches()">Refresh</button>
   </div>
 
-  <!-- AI Accuracy Bar -->
   <div class="acc-bar">
     <span class="acc-label">🤖 AI Accuracy:</span>
     <span class="acc-value" id="acc-text">0 / 0 Correct (0%) | <span class="acc-pending">0 Pending</span></span>
@@ -147,7 +138,6 @@ UI_HTML = """<!DOCTYPE html>
   <div id="match-list"><div class="empty">Loading matches...</div></div>
 </div>
 
-<!-- Detail Modal -->
 <div class="modal" id="detail-modal">
   <div class="modal-box">
     <div class="modal-header">
@@ -213,7 +203,8 @@ UI_HTML = """<!DOCTYPE html>
       </div>
 
       <div class="live-input-box">
-        <div class="live-input-title">⚡ Live Score Input (Manual Update)</div>
+        <div class="live-input-title">⚡ Live Score Input (Auto / Manual)</div>
+        <div class="auto-live-banner" id="auto-live-banner">🟢 Auto-synced from Cricbuzz Live Score</div>
         <div class="input-grid">
           <div class="input-field">
             <label id="lbl-overs">Overs</label>
@@ -336,6 +327,7 @@ function openDetail(idx) {
 
   document.getElementById("in-target").value = "";
   document.getElementById("wp-mode-badge").style.display = "none";
+  document.getElementById("auto-live-banner").classList.remove("active");
 
   const fmt = (m.format || "T20").toUpperCase();
   if (fmt.includes("100")) {
@@ -355,6 +347,29 @@ function openDetail(idx) {
 
   renderPreMatchPrediction(currentPred);
   setFirstInningsMode();
+
+  // Agar live match hai aur Cricbuzz se live_state mila hai to auto sync karo
+  if (m.live_state) {
+    const ls = m.live_state;
+    let ovVal = Number(ls.current_overs || 0);
+    if (fmt.includes("100")) {
+      ovVal = Math.round(ovVal * 5);
+    }
+    document.getElementById("in-overs").value = ovVal;
+    document.getElementById("in-runs").value = ls.current_runs ?? 0;
+    document.getElementById("in-wickets").value = ls.current_wickets ?? 0;
+    if (ls.is_chase && ls.target) {
+      document.getElementById("in-target").value = ls.target;
+    }
+    document.getElementById("auto-live-banner").classList.add("active");
+
+    if (m.live_forecast) {
+      renderLiveForecastData(m.live_forecast);
+    } else {
+      applyLiveScore();
+    }
+  }
+
   document.getElementById("detail-modal").classList.add("open");
 }
 
@@ -464,6 +479,36 @@ function renderPreMatchPrediction(pred) {
   `).join("");
 }
 
+function renderLiveForecastData(data) {
+  if (!data || !currentMatch) return;
+  const m = currentMatch;
+  const isChase = data.mode === "chase";
+
+  const wp = data.win_probability_pct || {};
+  const p1 = wp[m.team1] ?? 50;
+  const p2 = wp[m.team2] ?? 50;
+  updateWinProbBar(m.team1, p1, m.team2, p2);
+
+  document.getElementById("wp-mode-badge").style.display = "inline-block";
+  document.getElementById("wp-mode-badge").innerText = isChase ? "Chase Live %" : "1st Innings Live %";
+
+  if (isChase) {
+    setChaseMode();
+    document.getElementById("ch-target").innerText = data.chase_target;
+    document.getElementById("ch-needed").innerText = data.runs_needed;
+    document.getElementById("ch-rrr").innerText = data.required_run_rate;
+    document.getElementById("ch-summary-line").innerText =
+      `Balls Left: ${data.balls_left} • Par RR: ${data.par_run_rate} • ${m.team2} Chase Win: ${data.win_probability_pct[m.team2]}%`;
+  } else {
+    setFirstInningsMode();
+    document.getElementById("proj-total").innerText = data.projected_final_score ?? "-";
+    const uf = data.updated_forecasts || {};
+    document.getElementById("forecast-grid").innerHTML = Object.keys(uf).map(k => `
+      <div class="fc-item"><div class="fc-ov">${k}</div><div class="fc-val">${uf[k]}</div></div>
+    `).join("");
+  }
+}
+
 function setFirstInningsMode() {
   document.getElementById("first-innings-view").style.display = "block";
   document.getElementById("chase-dashboard").classList.remove("active");
@@ -518,29 +563,7 @@ async function applyLiveScore() {
   try {
     const r = await fetch(url);
     const data = await r.json();
-
-    const wp = data.win_probability_pct || {};
-    const p1 = wp[m.team1] ?? 50;
-    const p2 = wp[m.team2] ?? 50;
-    updateWinProbBar(m.team1, p1, m.team2, p2);
-    document.getElementById("wp-mode-badge").style.display = "inline-block";
-    document.getElementById("wp-mode-badge").innerText = isChase ? "Chase Live %" : "1st Innings Live %";
-
-    if (isChase) {
-      setChaseMode();
-      document.getElementById("ch-target").innerText = data.chase_target;
-      document.getElementById("ch-needed").innerText = data.runs_needed;
-      document.getElementById("ch-rrr").innerText = data.required_run_rate;
-      document.getElementById("ch-summary-line").innerText =
-        `Balls Left: ${data.balls_left} • Par RR: ${data.par_run_rate} • ${m.team2} Chase Win: ${data.win_probability_pct[m.team2]}%`;
-    } else {
-      setFirstInningsMode();
-      document.getElementById("proj-total").innerText = data.projected_final_score ?? "-";
-      const uf = data.updated_forecasts || {};
-      document.getElementById("forecast-grid").innerHTML = Object.keys(uf).map(k => `
-        <div class="fc-item"><div class="fc-ov">${k}</div><div class="fc-val">${uf[k]}</div></div>
-      `).join("");
-    }
+    renderLiveForecastData(data);
   } catch (e) {
     alert("Live forecast failed");
   }
@@ -549,6 +572,7 @@ async function applyLiveScore() {
 function resetLiveTracker() {
   document.getElementById("in-target").value = "";
   document.getElementById("wp-mode-badge").style.display = "none";
+  document.getElementById("auto-live-banner").classList.remove("active");
   setFirstInningsMode();
   if (currentPred) {
     renderPreMatchPrediction(currentPred);
