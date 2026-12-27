@@ -1,5 +1,5 @@
 # Unified Cricket AI Prediction Model
-# Format-wise Venue Average & Team Strength + Trained LightGBM TreeSHAP
+# Zero-Leakage Trained LightGBM + TreeSHAP + Team-at-Venue + Clean Venue Matching
 
 import math
 import os
@@ -66,6 +66,12 @@ def norm(name):
     return str(name or "").strip().lower()
 
 
+def clean_venue_name(venue):
+    raw = str(venue or "default")
+    part = raw.split(",")[0].strip()
+    return norm(part if len(part) >= 3 else raw)
+
+
 def _load_artifacts():
     global _LGBM_MODEL, _FEATURE_COLS, _ENCODERS, _STATS, _STATS_LOWER, _VENUE_KEYS, _TEAM_KEYS
     try:
@@ -101,6 +107,9 @@ def _load_artifacts():
                 _STATS_LOWER[("venue", norm(k))] = v
                 _VENUE_KEYS.append(norm(k))
 
+            for k, v in (_STATS.get("team_venue_stats") or {}).items():
+                _STATS_LOWER[("team_venue", norm(k))] = v
+
             for k, v in (_STATS.get("recent_form") or {}).items():
                 _STATS_LOWER[("form", norm(k))] = v
                 _TEAM_KEYS.append(norm(k))
@@ -132,6 +141,24 @@ def _match_key(query, keys):
     return None
 
 
+def _match_team_key(team):
+    t = norm(team)
+    if not t:
+        return t
+    if ("strength", t) in _STATS_LOWER:
+        return t
+    if t in _TEAM_KEYS:
+        return t
+    # strip common suffixes
+    for suffix in [" women", " w"]:
+        if t.endswith(suffix):
+            base = t[:-len(suffix)].strip()
+            for k in _TEAM_KEYS:
+                if norm(k).startswith(base):
+                    return k
+    return _match_key(t, _TEAM_KEYS) or t
+
+
 def _fallback_strength(team):
     t = norm(team)
     if t in TEAM_STRENGTH:
@@ -148,8 +175,7 @@ def _fallback_strength(team):
 
 
 def get_strength_ratio(team, fmt=None):
-    t = norm(team)
-    mk = _match_key(t, _TEAM_KEYS)
+    mk = _match_team_key(team)
     f = (fmt or "").upper()
     if mk and f and ("strength_fmt", f, mk) in _STATS_LOWER:
         return float(_STATS_LOWER[("strength_fmt", f, mk)])
@@ -159,8 +185,7 @@ def get_strength_ratio(team, fmt=None):
 
 
 def get_strength(team, fmt=None):
-    t = norm(team)
-    mk = _match_key(t, _TEAM_KEYS)
+    mk = _match_team_key(team)
     f = (fmt or "").upper()
     ratio = None
     if mk and f and ("strength_fmt", f, mk) in _STATS_LOWER:
@@ -173,15 +198,25 @@ def get_strength(team, fmt=None):
     return _fallback_strength(team)
 
 
+def get_team_venue_pct(team, venue):
+    t = _match_team_key(team)
+    v = _match_key(clean_venue_name(venue), _VENUE_KEYS) or clean_venue_name(venue)
+    key = f"{t}||{v}"
+    if ("team_venue", key) in _STATS_LOWER:
+        d = _STATS_LOWER[("team_venue", key)]
+        if d.get("total", 0) >= 2:
+            return float(d.get("win_pct", 0.5))
+    return 0.5
+
+
 def get_venue(venue, fmt=None):
     f = (fmt or "T20").upper()
-    v = norm(venue)
-    mk = _match_key(v, _VENUE_KEYS)
+    cv = clean_venue_name(venue)
+    mk = _match_key(cv, _VENUE_KEYS)
     if mk and ("venue", mk) in _STATS_LOWER:
         vs = _STATS_LOWER[("venue", mk)]
         avg_all = float(vs.get("avg_score", 165.0))
         chase_all = float(vs.get("chase_bias", 50.0))
-
         by_fmt = vs.get("by_format") or {}
         fobj = by_fmt.get(f)
         if fobj and fobj.get("total", 0) >= 10:
@@ -201,7 +236,7 @@ def get_venue(venue, fmt=None):
 
     keys = sorted(VENUES.keys(), key=len, reverse=True)
     for k in keys:
-        if k != "default" and (k in v or v in k):
+        if k != "default" and (k in cv or cv in k):
             return k, VENUES[k]
     return "default", VENUES["default"]
 
@@ -209,8 +244,9 @@ def get_venue(venue, fmt=None):
 def _venue_base_avg(venue, fmt):
     defaults = {"ODI": 280.0, "100BALL": 135.0, "T20": 165.0}
     default_avg = defaults.get(fmt, 165.0)
+    cv = clean_venue_name(venue)
+    mk = _match_key(cv, _VENUE_KEYS)
 
-    mk = _match_key(norm(venue), _VENUE_KEYS)
     if mk and ("venue", mk) in _STATS_LOWER:
         vs = _STATS_LOWER[("venue", mk)]
         by_fmt = vs.get("by_format") or {}
@@ -238,8 +274,8 @@ def _venue_base_avg(venue, fmt):
 
 
 def get_stats_venue_raw(venue, fmt=None):
-    v = norm(venue)
-    mk = _match_key(v, _VENUE_KEYS)
+    cv = clean_venue_name(venue)
+    mk = _match_key(cv, _VENUE_KEYS)
     if mk and ("venue", mk) in _STATS_LOWER:
         vs = _STATS_LOWER[("venue", mk)]
         if fmt:
@@ -273,8 +309,8 @@ def get_stats_h2h_pct(team1, team2):
         total = d.get("total", 0)
         return ((total - d.get("t1_wins", 0)) / total) if total > 0 else 0.5
 
-    m1 = _match_key(t1, _TEAM_KEYS) or t1
-    m2 = _match_key(t2, _TEAM_KEYS) or t2
+    m1 = _match_team_key(team1) or t1
+    m2 = _match_team_key(team2) or t2
     for key, d in (_STATS.get("h2h") or {}).items():
         parts = key.split("||")
         if len(parts) == 2:
@@ -291,8 +327,7 @@ def get_stats_h2h_pct(team1, team2):
 
 
 def get_stats_form(team):
-    t = norm(team)
-    mk = _match_key(t, _TEAM_KEYS)
+    mk = _match_team_key(team)
     if mk and ("form", mk) in _STATS_LOWER:
         arr = _STATS_LOWER[("form", mk)]
         if arr:
@@ -365,6 +400,8 @@ def _build_feature_row(team1, team2, fmt, venue, toss_winner, toss_decision):
     s1_ratio = get_strength_ratio(team1, fmt)
     s2_ratio = get_strength_ratio(team2, fmt)
     venue_avg_raw, venue_chase_raw = get_stats_venue_raw(venue, fmt)
+    tv1_pct = get_team_venue_pct(team1, venue)
+    tv2_pct = get_team_venue_pct(team2, venue)
     h2h_pct = get_stats_h2h_pct(team1, team2)
     form1_ratio = get_stats_form(team1)
     form2_ratio = get_stats_form(team2)
@@ -381,7 +418,7 @@ def _build_feature_row(team1, team2, fmt, venue, toss_winner, toss_decision):
     return {
         "team1": safe_encode("team1", team1),
         "team2": safe_encode("team2", team2),
-        "venue": safe_encode("venue", venue),
+        "venue": safe_encode("venue", clean_venue_name(venue)),
         "format": safe_encode("format", fmt),
         "toss_winner": safe_encode("toss_winner", toss_winner or team1),
         "toss_decision": safe_encode("toss_decision", td),
@@ -390,6 +427,8 @@ def _build_feature_row(team1, team2, fmt, venue, toss_winner, toss_decision):
         "strength_diff": s1_ratio - s2_ratio,
         "venue_avg_score": venue_avg_raw,
         "venue_chase_bias": venue_chase_raw,
+        "team1_venue_win_pct": tv1_pct,
+        "team2_venue_win_pct": tv2_pct,
         "h2h_team1_win_pct": h2h_pct,
         "form_team1": form1_ratio,
         "form_team2": form2_ratio,
@@ -405,7 +444,6 @@ def _get_lgbm_shap(team1, team2, fmt, venue, toss_winner, toss_decision):
         if toss_winner:
             scenarios = [(toss_winner, toss_decision or "bat")]
         else:
-            # Pre-toss: 4 outcomes ka average (toss unknown)
             scenarios = [(team1, "bat"), (team1, "bowl"), (team2, "bat"), (team2, "bowl")]
 
         contribs_list, base_logits = [], []
@@ -434,8 +472,8 @@ def _get_lgbm_shap(team1, team2, fmt, venue, toss_winner, toss_decision):
 
 
 FACTOR_GROUPS = [
-    ("Modern Team Strength & Identity (Trained Stats)", ["team1", "team2", "team1_strength", "team2_strength", "strength_diff"]),
-    ("Venue / Pitch Conditions (Trained Format-wise Ground Data)", ["venue", "venue_avg_score", "venue_chase_bias"]),
+    ("Modern Team Strength & Identity (2023-2026 Weighted)", ["team1", "team2", "team1_strength", "team2_strength", "strength_diff"]),
+    ("Venue / Pitch & Team-at-Venue Record", ["venue", "venue_avg_score", "venue_chase_bias", "team1_venue_win_pct", "team2_venue_win_pct"]),
     ("Toss Factor", ["toss_winner", "toss_decision", "toss_win_team1", "toss_bat_team1"]),
     ("Head-to-Head (Trained Last 10)", ["h2h_team1_win_pct"]),
     ("Recent Form (Trained Last 5)", ["form_team1", "form_team2"]),
@@ -496,7 +534,7 @@ def calculate_prediction(
         prob1 = round(prob1, 2)
         prob2 = round(100.0 - prob1, 2)
 
-    # Format-wise Score Projection
+    # Score Projection
     base_avg = _venue_base_avg(venue, fmt)
     avg_strength = (get_strength(team1, fmt) + get_strength(team2, fmt)) / 2.0
     projected_total = int(round(base_avg + (avg_strength - 78.0) * 0.75))
