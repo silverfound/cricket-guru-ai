@@ -3,7 +3,7 @@ import json
 import re
 import requests
 
-CACHE_TTL = 600  # 10 minutes safe cache
+CACHE_TTL = 600
 _cache = {"timestamp": 0, "matches": [], "debug": {}}
 
 MAJOR_LEAGUES = [
@@ -103,6 +103,78 @@ def extract_balanced_json(text, start_idx):
     return None
 
 
+def _pick_latest_inngs(team_score):
+    if not isinstance(team_score, dict):
+        return None
+    for key in ("inngs2", "inngs1"):
+        if key in team_score and isinstance(team_score[key], dict):
+            return team_score[key]
+    return None
+
+
+def extract_live_state(obj, team1, team2):
+    """
+    Cricbuzz matchInfo ke matchScore se live score state nikalta hai.
+    Agar matchScore na ho to status string se fallback parse karta hai.
+    """
+    ms = obj.get("matchScore")
+    if isinstance(ms, dict):
+        t1s = _pick_latest_inngs(ms.get("team1Score"))
+        t2s = _pick_latest_inngs(ms.get("team2Score"))
+
+        t1_runs = int(t1s.get("runs") or 0) if t1s else 0
+        t1_wkts = int(t1s.get("wickets") or 0) if t1s else 0
+        t1_ov = float(t1s.get("overs") or 0) if t1s else 0.0
+
+        t2_runs = int(t2s.get("runs") or 0) if t2s else 0
+        t2_wkts = int(t2s.get("wickets") or 0) if t2s else 0
+        t2_ov = float(t2s.get("overs") or 0) if t2s else 0.0
+
+        # Agar team2 ne batting shuru ki hai to chase ongoing hai
+        if t2s and (t2_runs > 0 or t2_ov > 0):
+            target = t1_runs + 1 if t1_runs > 0 else None
+            return {
+                "current_overs": t2_ov,
+                "current_runs": t2_runs,
+                "current_wickets": t2_wkts,
+                "target": target,
+                "batting_team": team2,
+                "bowling_team": team1,
+                "is_chase": True
+            }
+        elif t1s and (t1_runs > 0 or t1_ov > 0):
+            return {
+                "current_overs": t1_ov,
+                "current_runs": t1_runs,
+                "current_wickets": t1_wkts,
+                "target": None,
+                "batting_team": team1,
+                "bowling_team": team2,
+                "is_chase": False
+            }
+
+    # Fallback: status string parse karo
+    status = str(obj.get("status") or "")
+    m = re.search(r"(\d+)\s*/\s*(\d+)\s*\((\d+(?:\.\d+)?)\s*ov\)", status)
+    if m:
+        runs = int(m.group(1))
+        wkts = int(m.group(2))
+        ov = float(m.group(3))
+        # Check kaunsi team lead kar rahi hai status mein
+        st_low = norm(status)
+        if norm(team2) in st_low and norm(team2).split()[0] in st_low:
+            return {
+                "current_overs": ov, "current_runs": runs, "current_wickets": wkts,
+                "target": None, "batting_team": team2, "bowling_team": team1, "is_chase": True
+            }
+        return {
+            "current_overs": ov, "current_runs": runs, "current_wickets": wkts,
+            "target": None, "batting_team": team1, "bowling_team": team2, "is_chase": False
+        }
+
+    return None
+
+
 def parse_next_flight(html):
     chunks = re.findall(r'self\.__next_f\.push\(\[1,"(.*?)"\]\)', html, flags=re.S)
     combined = ""
@@ -143,6 +215,7 @@ def parse_next_flight(html):
 
         title = f"{team1} vs {team2} - {desc}".strip(" -")
         category = classify_status(state, status)
+        live_state = extract_live_state(obj, team1, team2) if category == "live" else None
 
         item = {
             "id": str(mid),
@@ -155,7 +228,8 @@ def parse_next_flight(html):
             "state": state,
             "status": status,
             "category": category,
-            "startDate": str(start_ts)
+            "startDate": str(start_ts),
+            "live_state": live_state
         }
         if is_valid_match(item):
             seen.add(mid)
@@ -165,12 +239,6 @@ def parse_next_flight(html):
 
 
 def apply_24h_filter(matches):
-    """
-    24-hour strict filter:
-    - Live: always keep
-    - Upcoming: only if start time is within next 24 hours
-    - Finished: only if started/finished within last 24 hours
-    """
     now_ms = time.time() * 1000.0
     window_ms = 24 * 3600 * 1000.0
     out = []
