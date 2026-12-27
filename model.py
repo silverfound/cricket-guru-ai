@@ -1,5 +1,5 @@
 # Unified Cricket AI Prediction Model (Trained LightGBM + Real TreeSHAP Explanations)
-# Fallback: Modern 2023-2026 Heuristic (agar model files load na hon)
+# Fixed: Team Strength normalization & realistic Venue/Format score projection
 
 import math
 import os
@@ -9,7 +9,6 @@ import pandas as pd
 
 MODEL_DIR = "models"
 
-# Fallback ratings (0-100) agar stats.json load na ho
 TEAM_STRENGTH = {
     "india": 92, "australia": 90, "south africa": 87, "england": 86,
     "new zealand": 85, "pakistan": 82, "sri lanka": 78, "afghanistan": 80,
@@ -51,7 +50,7 @@ VENUES = {
     "karachi": {"t20_avg": 168, "odi_avg": 275, "100_avg": 136, "chase_bias": 1.5, "pitch": "balanced"},
     "lahore": {"t20_avg": 170, "odi_avg": 278, "100_avg": 138, "chase_bias": 2.0, "pitch": "flat"},
     "colombo": {"t20_avg": 155, "odi_avg": 265, "100_avg": 128, "chase_bias": 1.0, "pitch": "spin/slow"},
-    "default": {"t20_avg": 165, "odi_avg": 280, "100_avg": 134, "chase_bias": 0.0, "pitch": "balanced"},
+    "default": {"t20_avg": 165, "odi_avg": 280, "100_avg": 135, "chase_bias": 0.0, "pitch": "balanced"},
 }
 
 _LGBM_MODEL = None
@@ -116,11 +115,9 @@ def _match_key(query, keys):
         return None
     if q in keys:
         return q
-    # Comma se pehle ground/title check karo
     q_first = norm(q.split(",")[0])
     if q_first in keys:
         return q_first
-    # Substring partial match (longest first)
     for k in keys:
         if k and (k in q or q in k or (len(q_first) > 3 and (k in q_first or q_first in k))):
             return k
@@ -128,12 +125,14 @@ def _match_key(query, keys):
 
 
 def get_strength(team):
+    """78 baseline rating scale (60..95) for score adjustment"""
     t = norm(team)
     if not t:
-        return 72.0
+        return 78.0
     mk = _match_key(t, _TEAM_KEYS)
     if mk and ("strength", mk) in _STATS_LOWER:
-        return float(_STATS_LOWER[("strength", mk)]) * 100.0
+        ratio = float(_STATS_LOWER[("strength", mk)])
+        return max(58.0, min(96.0, 78.0 + (ratio - 0.50) * 80.0))
     if t in TEAM_STRENGTH:
         return float(TEAM_STRENGTH[t])
     keys = sorted(TEAM_STRENGTH.keys(), key=len, reverse=True)
@@ -144,15 +143,16 @@ def get_strength(team):
     for k in keys:
         if "women" not in k and (k in t or t in k):
             return float(TEAM_STRENGTH[k])
-    return 72.0
+    return 78.0
 
 
 def get_strength_ratio(team):
+    """0..1 ratio for LightGBM features"""
     t = norm(team)
     mk = _match_key(t, _TEAM_KEYS)
     if mk and ("strength", mk) in _STATS_LOWER:
         return float(_STATS_LOWER[("strength", mk)])
-    return max(0.15, min(0.85, get_strength(team) / 160.0))
+    return max(0.15, min(0.85, 0.5 + (get_strength(team) - 78.0) / 100.0))
 
 
 def get_venue(venue):
@@ -173,6 +173,36 @@ def get_venue(venue):
         if k != "default" and (k in v or v in k):
             return k, VENUES[k]
     return "default", VENUES["default"]
+
+
+def _venue_base_avg(venue, fmt):
+    """Format-safe blended venue average score"""
+    if fmt == "ODI":
+        default_avg = 280.0
+    elif fmt == "100BALL":
+        default_avg = 135.0
+    else:
+        default_avg = 165.0
+
+    mk = _match_key(norm(venue), _VENUE_KEYS)
+    if mk and ("venue", mk) in _STATS_LOWER:
+        raw = float(_STATS_LOWER[("venue", mk)].get("avg_score", default_avg))
+        if fmt == "ODI":
+            return (0.45 * raw + 0.55 * default_avg) if 200 <= raw <= 360 else default_avg
+        elif fmt == "100BALL":
+            return (0.45 * raw + 0.55 * default_avg) if 95 <= raw <= 180 else default_avg
+        else:
+            return (0.45 * raw + 0.55 * default_avg) if 125 <= raw <= 205 else default_avg
+
+    v_key, v_data = get_venue(venue)
+    if v_key != "default":
+        if fmt == "ODI":
+            return float(v_data.get("odi_avg", default_avg))
+        elif fmt == "100BALL":
+            return float(v_data.get("100_avg", default_avg))
+        else:
+            return float(v_data.get("t20_avg", default_avg))
+    return default_avg
 
 
 def get_stats_venue_raw(venue):
@@ -198,7 +228,6 @@ def get_stats_h2h_pct(team1, team2):
         total = d.get("total", 0)
         return ((total - d.get("t1_wins", 0)) / total) if total > 0 else 0.5
 
-    # Partial match fallback
     m1 = _match_key(t1, _TEAM_KEYS) or t1
     m2 = _match_key(t2, _TEAM_KEYS) or t2
     for key, d in (_STATS.get("h2h") or {}).items():
@@ -287,11 +316,6 @@ def sigmoid(z):
     return 100.0 / (1.0 + math.exp(-z))
 
 
-def logit(p):
-    p = max(1e-4, min(1.0 - 1e-4, p))
-    return math.log(p / (1.0 - p))
-
-
 def _build_feature_row(team1, team2, fmt, venue, toss_winner, toss_decision):
     s1_ratio = get_strength_ratio(team1)
     s2_ratio = get_strength_ratio(team2)
@@ -309,7 +333,7 @@ def _build_feature_row(team1, team2, fmt, venue, toss_winner, toss_decision):
     toss_win_team1 = 1 if (tw and (norm(tw) in t1_n or t1_n in norm(tw))) else 0
     toss_bat_team1 = 1 if (toss_win_team1 == 1 and td == "bat") else 0
 
-    feat_map = {
+    return {
         "team1": safe_encode("team1", team1),
         "team2": safe_encode("team2", team2),
         "venue": safe_encode("venue", venue),
@@ -327,61 +351,38 @@ def _build_feature_row(team1, team2, fmt, venue, toss_winner, toss_decision):
         "toss_win_team1": toss_win_team1,
         "toss_bat_team1": toss_bat_team1
     }
-    return feat_map
 
 
 def _get_lgbm_shap(team1, team2, fmt, venue, toss_winner, toss_decision):
-    """
-    LightGBM TreeSHAP contributions in log-odds space.
-    Agar toss_winner None ho (pre-toss), dono toss scenarios ka average lete hain.
-    Returns: (contrib_dict, base_logit, final_prob_pct)
-    """
     if _LGBM_MODEL is None or _FEATURE_COLS is None:
         return None, None, None
-
     try:
-        scenarios = []
-        if toss_winner:
-            scenarios = [(toss_winner, toss_decision or "bat")]
-        else:
-            # Pre-toss: average over both teams winning toss (bat/bowl neutralized)
-            scenarios = [(team1, "bat"), (team2, "bowl")]
-
-        contribs_list = []
-        base_logits = []
-
+        scenarios = [(toss_winner, toss_decision or "bat")] if toss_winner else [(team1, "bat"), (team2, "bowl")]
+        contribs_list, base_logits = [], []
         for tw_s, td_s in scenarios:
             fm = _build_feature_row(team1, team2, fmt, venue, tw_s, td_s)
             row = [fm.get(c, 0) for c in _FEATURE_COLS]
             X_df = pd.DataFrame([row], columns=_FEATURE_COLS)
-
             c = _LGBM_MODEL.predict(X_df, pred_contrib=True)[0]
             contribs_list.append(c[:-1])
             base_logits.append(float(c[-1]))
 
         avg_contrib = sum(contribs_list) / len(contribs_list)
         base_logit = sum(base_logits) / len(base_logits)
+        feat_shap = {col: float(avg_contrib[idx]) for idx, col in enumerate(_FEATURE_COLS)}
 
-        # Map back to feature names
-        feat_shap = {}
-        for idx, col in enumerate(_FEATURE_COLS):
-            feat_shap[col] = float(avg_contrib[idx])
-
-        # Pre-toss: toss features ko neutral karo taake toss ho jaane se pehle bias na ho
         if not toss_winner:
             for tc in ["toss_winner", "toss_decision", "toss_win_team1", "toss_bat_team1"]:
                 if tc in feat_shap:
                     feat_shap[tc] = 0.0
 
         total_logit = base_logit + sum(feat_shap.values())
-        final_prob = sigmoid(total_logit)
-        return feat_shap, base_logit, final_prob
+        return feat_shap, base_logit, sigmoid(total_logit)
     except Exception as e:
         print("LightGBM SHAP error:", e)
         return None, None, None
 
 
-# Factor groups for UI step-by-step display
 FACTOR_GROUPS = [
     ("Modern Team Strength & Identity (Trained Stats)", ["team1", "team2", "team1_strength", "team2_strength", "strength_diff"]),
     ("Venue / Pitch Conditions (Trained Ground Data)", ["venue", "venue_avg_score", "venue_chase_bias"]),
@@ -393,24 +394,15 @@ FACTOR_GROUPS = [
 
 
 def calculate_prediction(
-    team1: str,
-    team2: str,
-    format_type: str = "T20",
-    venue: str = "default",
-    toss_winner: str = None,
-    toss_decision: str = None,
-    h2h_team1_wins: int = None,
-    h2h_total: int = None,
-    form_team1_wins: int = None,
-    form_team2_wins: int = None
+    team1: str, team2: str, format_type: str = "T20", venue: str = "default",
+    toss_winner: str = None, toss_decision: str = None,
+    h2h_team1_wins: int = None, h2h_total: int = None,
+    form_team1_wins: int = None, form_team2_wins: int = None
 ):
     fmt, max_overs, max_balls, bpo = format_info(format_type)
     v_key, v_data = get_venue(venue)
 
-    feat_shap, base_logit, final_prob = _get_lgbm_shap(
-        team1, team2, fmt, venue, toss_winner, toss_decision
-    )
-
+    feat_shap, base_logit, final_prob = _get_lgbm_shap(team1, team2, fmt, venue, toss_winner, toss_decision)
     used_lgbm = final_prob is not None
 
     if used_lgbm:
@@ -418,11 +410,9 @@ def calculate_prediction(
         prob1 = round(max(2.0, min(98.0, final_prob)), 2)
         prob2 = round(100.0 - prob1, 2)
 
-        # Build exact step-by-step cumulative probabilities from SHAP
         factors = []
         cur_logit = base_logit
         cur_prob = base_prob
-
         for group_name, cols in FACTOR_GROUPS:
             g_logit = sum(feat_shap.get(c, 0.0) for c in cols)
             before1 = round(cur_prob, 2)
@@ -431,31 +421,21 @@ def calculate_prediction(
             next_prob = sigmoid(cur_logit)
             after1 = round(next_prob, 2)
             after2 = round(100.0 - next_prob, 2)
-            eff1 = round(after1 - before1, 2)
-            eff2 = round(after2 - before2, 2)
-
             factors.append({
                 "factor": group_name,
-                "team1_before_pct": before1,
-                "team2_before_pct": before2,
-                "team1_effect_pct": eff1,
-                "team2_effect_pct": eff2,
-                "team1_after_pct": after1,
-                "team2_after_pct": after2
+                "team1_before_pct": before1, "team2_before_pct": before2,
+                "team1_effect_pct": round(after1 - before1, 2),
+                "team2_effect_pct": round(after2 - before2, 2),
+                "team1_after_pct": after1, "team2_after_pct": after2
             })
             cur_prob = next_prob
 
-        base_probability_pct = {
-            team1: round(base_prob, 2),
-            team2: round(100.0 - base_prob, 2)
-        }
+        base_probability_pct = {team1: round(base_prob, 2), team2: round(100.0 - base_prob, 2)}
     else:
-        # Fallback heuristic (agar model load na ho)
         base_probability_pct = {team1: 50.0, team2: 50.0}
         prob1 = 50.0
         factors = []
-        s1, s2 = get_strength(team1), get_strength(team2)
-        delta = (s1 - s2) * 0.85
+        delta = (get_strength(team1) - get_strength(team2)) * 0.85
         prob1 = max(2.0, min(98.0, prob1 + delta))
         factors.append({
             "factor": "Modern Team Strength (Fallback)",
@@ -466,19 +446,17 @@ def calculate_prediction(
         prob1 = round(prob1, 2)
         prob2 = round(100.0 - prob1, 2)
 
-    # Score projection
-    if fmt == "ODI":
-        base_avg = v_data["odi_avg"]
-    elif fmt == "100BALL":
-        base_avg = v_data["100_avg"]
-    else:
-        base_avg = v_data["t20_avg"]
-        venue_avg_raw, _ = get_stats_venue_raw(venue)
-        if v_key != "default":
-            base_avg = venue_avg_raw
-
+    # Score Projection (Fixed)
+    base_avg = _venue_base_avg(venue, fmt)
     avg_strength = (get_strength(team1) + get_strength(team2)) / 2.0
     projected_total = int(round(base_avg + (avg_strength - 78.0) * 0.75))
+
+    if fmt == "ODI":
+        projected_total = max(220, min(360, projected_total))
+    elif fmt == "100BALL":
+        projected_total = max(110, min(180, projected_total))
+    else:
+        projected_total = max(135, min(215, projected_total))
 
     fracs = curve_fractions(fmt)
     progression = {}
@@ -487,10 +465,7 @@ def calculate_prediction(
             progression[f"{cp} balls"] = int(round(projected_total * frac))
         else:
             progression[f"{cp} overs"] = int(round(projected_total * frac))
-    if fmt == "100BALL":
-        progression["100 balls"] = projected_total
-    else:
-        progression[f"{max_overs} overs"] = projected_total
+    progression["100 balls" if fmt == "100BALL" else f"{max_overs} overs"] = projected_total
 
     return {
         "match": f"{team1} vs {team2} ({fmt}) @ {venue}",
@@ -506,16 +481,10 @@ def calculate_prediction(
 
 
 def project_from_current_state(
-    format_type: str = "T20",
-    current_overs: float = 6.0,
-    current_runs: int = 50,
-    current_wickets: int = 2,
-    team_strength: float = None,
-    venue: str = "default",
-    target: int = None,
-    current_balls: int = None,
-    batting_team: str = "Batting Team",
-    bowling_team: str = "Bowling Team",
+    format_type: str = "T20", current_overs: float = 6.0, current_runs: int = 50,
+    current_wickets: int = 2, team_strength: float = None, venue: str = "default",
+    target: int = None, current_balls: int = None,
+    batting_team: str = "Batting Team", bowling_team: str = "Bowling Team",
     chasing_team_strength: float = None
 ):
     fmt, max_overs, max_balls, bpo = format_info(format_type)
@@ -524,23 +493,14 @@ def project_from_current_state(
     if current_balls is not None:
         balls_bowled = int(current_balls)
     else:
-        if fmt == "100BALL":
-            balls_bowled = int(round(current_overs * 5))
-        else:
-            balls_bowled = overs_to_balls(current_overs, bpo)
+        balls_bowled = int(round(current_overs * 5)) if fmt == "100BALL" else overs_to_balls(current_overs, bpo)
 
     balls_bowled = max(1, min(max_balls, balls_bowled))
     balls_left = max(0, max_balls - balls_bowled)
     wickets_left = max(1, 10 - current_wickets)
 
-    venue_avg_raw, venue_chase_raw = get_stats_venue_raw(venue)
-
-    if fmt == "ODI":
-        par_total = v_data["odi_avg"]
-    elif fmt == "100BALL":
-        par_total = v_data["100_avg"]
-    else:
-        par_total = venue_avg_raw if v_key != "default" else v_data["t20_avg"]
+    _, venue_chase_raw = get_stats_venue_raw(venue)
+    par_total = _venue_base_avg(venue, fmt)
 
     if chasing_team_strength is not None:
         str_val = chasing_team_strength
@@ -555,14 +515,15 @@ def project_from_current_state(
     chase_bias_centered = (venue_chase_raw - 50.0) * 0.12
 
     crr = (current_runs / balls_bowled) * bpo if balls_bowled > 0 else 0.0
-    base_rr = (par_total_adj / max_overs) * bpo if fmt != "100BALL" else (par_total_adj / max_balls)
+    base_rr_per_over = (par_total_adj / max_overs) if fmt != "100BALL" else (par_total_adj / max_balls * bpo)
     progress = balls_bowled / max_balls
     blend = 0.35 + 0.45 * progress
-    expected_rr_per_ball = ((crr * blend) + ((base_rr / bpo) * (1.0 - blend))) / bpo
+    expected_rr_per_over = (crr * blend) + (base_rr_per_over * (1.0 - blend))
 
     death_start = 0.75
     wicket_factor = 0.75 + (wickets_left / 10.0) * 0.35
-    remaining_runs_est = balls_left * expected_rr_per_ball * wicket_factor
+    remaining_overs_equiv = (balls_left / bpo) if fmt != "100BALL" else (balls_left / 5.0)
+    remaining_runs_est = remaining_overs_equiv * expected_rr_per_over * wicket_factor
 
     if progress > death_start and wickets_left >= 5:
         remaining_runs_est *= 1.10
@@ -572,16 +533,10 @@ def project_from_current_state(
     if target is not None:
         runs_needed = max(0, target - current_runs + 1)
         req_rate = ((runs_needed / balls_left) * bpo) if balls_left > 0 else (99.0 if runs_needed > 0 else 0.0)
-        par_rate = (par_total_adj / max_overs) if fmt != "100BALL" else (par_total_adj / max_balls * bpo)
+        par_rate = base_rr_per_over
         rate_diff = req_rate - par_rate
 
-        z = (
-            -0.42 * rate_diff
-            + 0.22 * (wickets_left - 5.0)
-            + chase_bias_centered
-            + ((str_val - 78.0) * 0.025)
-            + 0.10
-        )
+        z = (-0.42 * rate_diff + 0.22 * (wickets_left - 5.0) + chase_bias_centered + ((str_val - 78.0) * 0.025) + 0.10)
         if runs_needed <= 0:
             chase_pct = 99.5
         elif balls_left == 0:
@@ -591,29 +546,16 @@ def project_from_current_state(
         chase_pct = max(1.0, min(99.0, chase_pct))
 
         return {
-            "format": fmt,
-            "mode": "chase",
+            "format": fmt, "mode": "chase",
             "current_state": f"{current_runs}/{current_wickets} in {balls_to_overs_str(balls_bowled, bpo)} overs",
-            "venue": v_key,
-            "chase_target": target,
-            "runs_needed": runs_needed,
-            "balls_left": balls_left,
-            "required_run_rate": round(req_rate, 2),
+            "venue": v_key, "chase_target": target, "runs_needed": runs_needed,
+            "balls_left": balls_left, "required_run_rate": round(req_rate, 2),
             "par_run_rate": round(par_rate, 2),
-            "win_probability_pct": {
-                batting_team: round(chase_pct, 2),
-                bowling_team: round(100.0 - chase_pct, 2)
-            }
+            "win_probability_pct": {batting_team: round(chase_pct, 2), bowling_team: round(100.0 - chase_pct, 2)}
         }
 
     diff_vs_par = final_projected - par_total_adj
-    z_first = (
-        (diff_vs_par / 16.0)
-        + ((wickets_left - 5.0) * 0.15)
-        - chase_bias_centered
-        + ((str_val - 78.0) * 0.015)
-        + 0.10
-    )
+    z_first = ((diff_vs_par / 16.0) + ((wickets_left - 5.0) * 0.15) - chase_bias_centered + ((str_val - 78.0) * 0.015) + 0.10)
     bat_win_pct = sigmoid(z_first)
     if balls_left == 0:
         bat_win_pct = sigmoid((diff_vs_par / 10.0) + 0.25)
@@ -621,12 +563,10 @@ def project_from_current_state(
 
     forecasts = {}
     if fmt == "100BALL":
-        checkpoints = [(25, "25 balls"), (50, "50 balls"), (75, "75 balls"), (100, "100 balls")]
-        for cp_balls, label in checkpoints:
+        for cp_balls, label in [(25, "25 balls"), (50, "50 balls"), (75, "75 balls"), (100, "100 balls")]:
             if cp_balls > balls_bowled:
                 rem_frac = (cp_balls - balls_bowled) / max(1, balls_left)
-                est = int(round(current_runs + remaining_runs_est * rem_frac))
-                forecasts[label] = est
+                forecasts[label] = int(round(current_runs + remaining_runs_est * rem_frac))
         if balls_bowled < 100:
             forecasts["100 balls"] = final_projected
     else:
@@ -635,21 +575,15 @@ def project_from_current_state(
             cp_balls = ov * bpo
             if cp_balls > balls_bowled:
                 rem_frac = (cp_balls - balls_bowled) / max(1, balls_left)
-                est = int(round(current_runs + remaining_runs_est * rem_frac))
-                forecasts[f"{ov} overs"] = est
+                forecasts[f"{ov} overs"] = int(round(current_runs + remaining_runs_est * rem_frac))
         if balls_bowled < max_balls:
             forecasts[f"{max_overs} overs"] = final_projected
 
     return {
-        "format": fmt,
-        "mode": "first_innings",
+        "format": fmt, "mode": "first_innings",
         "current_state": f"{current_runs}/{current_wickets} in {balls_to_overs_str(balls_bowled, bpo)} overs",
-        "venue": v_key,
-        "par_score": int(round(par_total_adj)),
+        "venue": v_key, "par_score": int(round(par_total_adj)),
         "projected_final_score": final_projected,
         "updated_forecasts": forecasts,
-        "win_probability_pct": {
-            batting_team: round(bat_win_pct, 2),
-            bowling_team: round(100.0 - bat_win_pct, 2)
-        }
+        "win_probability_pct": {batting_team: round(bat_win_pct, 2), bowling_team: round(100.0 - bat_win_pct, 2)}
     }
