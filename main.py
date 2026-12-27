@@ -146,10 +146,15 @@ def enrich(matches):
         if m.get("category") == "live" and ls:
             try:
                 bat_team = ls.get("batting_team") or m["team1"]
-                bowl_team = ls.get("bowling_team") or m["team2"]
+                if norm(bat_team) == norm(m["team2"]):
+                    bowl_team = m["team1"]
+                else:
+                    bowl_team = m["team2"]
+                if ls.get("bowling_team"):
+                    bowl_team = ls["bowling_team"]
+
                 target = ls.get("target")
-                chasing = m["team2"] if ls.get("is_chase") else None
-                str_val = get_strength(chasing or bat_team, fmt)
+                str_val = get_strength(bat_team, fmt)
 
                 mc["live_forecast"] = project_from_current_state(
                     format_type=fmt,
@@ -160,8 +165,7 @@ def enrich(matches):
                     venue=venue,
                     target=target,
                     batting_team=bat_team,
-                    bowling_team=bowl_team,
-                    chasing_team_strength=str_val if chasing else None
+                    bowling_team=bowl_team
                 )
             except Exception as e:
                 print("live_forecast error:", e)
@@ -289,6 +293,7 @@ def predict(
     venue: str = "default",
     toss_winner: str = None,
     toss_decision: str = None,
+    first_innings_batting_team: str = None,
     h2h_team1_wins: int = 5,
     h2h_total: int = 10,
     form_team1_wins: int = 3,
@@ -297,6 +302,7 @@ def predict(
     return calculate_prediction(
         team1=team1, team2=team2, format_type=format_type, venue=venue,
         toss_winner=toss_winner, toss_decision=toss_decision,
+        first_innings_batting_team=first_innings_batting_team,
         h2h_team1_wins=h2h_team1_wins, h2h_total=h2h_total,
         form_team1_wins=form_team1_wins, form_team2_wins=form_team2_wins
     )
@@ -316,15 +322,23 @@ def project(
     bowling_team: str = "Bowling Team",
     chasing_team: str = None
 ):
+    if target is not None and chasing_team:
+        batting_team = chasing_team
+
     str_val = team_strength
-    if chasing_team:
-        str_val = get_strength(chasing_team, format_type)
+    if batting_team and batting_team != "Batting Team":
+        str_val = get_strength(batting_team, format_type)
 
     return project_from_current_state(
-        format_type=format_type, current_overs=current_overs,
-        current_runs=current_runs, current_wickets=current_wickets,
-        team_strength=str_val, venue=venue,
-        target=target, current_balls=current_balls,
-        batting_team=batting_team, bowling_team=bowling_team,
+        format_type=format_type,
+        current_overs=current_overs,
+        current_runs=current_runs,
+        current_wickets=current_wickets,
+        team_strength=str_val,
+        venue=venue,
+        target=target,
+        current_balls=current_balls,
+        batting_team=batting_team,
+        bowling_team=bowling_team,
         chasing_team_strength=str_val
     )
