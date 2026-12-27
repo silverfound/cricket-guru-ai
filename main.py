@@ -1,5 +1,6 @@
 import os
 import json
+import requests
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
@@ -20,28 +21,86 @@ app.add_middleware(
 LOG_DIR = "data"
 LOG_PATH = os.path.join(LOG_DIR, "predictions_log.json")
 
+GIST_ID = os.environ.get("GIST_ID", "").strip()
+GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
+GIST_FILE = os.environ.get("GIST_FILENAME", "predictions_log.json").strip()
+
+_gist_loaded = False
+
 
 def norm(s):
     return str(s or "").strip().lower()
 
 
+def _load_from_gist():
+    if not GIST_ID or not GITHUB_TOKEN:
+        return None
+    try:
+        headers = {
+            "Authorization": f"Bearer {GITHUB_TOKEN}",
+            "Accept": "application/vnd.github+json"
+        }
+        r = requests.get(f"https://api.github.com/gists/{GIST_ID}", headers=headers, timeout=15)
+        if r.status_code == 200:
+            files = r.json().get("files") or {}
+            fobj = files.get(GIST_FILE)
+            if fobj and fobj.get("content"):
+                return json.loads(fobj["content"])
+    except Exception as e:
+        print("Gist load warning:", e)
+    return None
+
+
+def _save_to_gist(log):
+    if not GIST_ID or not GITHUB_TOKEN:
+        return
+    try:
+        headers = {
+            "Authorization": f"Bearer {GITHUB_TOKEN}",
+            "Accept": "application/vnd.github+json"
+        }
+        payload = {
+            "files": {
+                GIST_FILE: {
+                    "content": json.dumps(log, indent=2)
+                }
+            }
+        }
+        requests.patch(f"https://api.github.com/gists/{GIST_ID}", headers=headers, json=payload, timeout=15)
+    except Exception as e:
+        print("Gist save warning:", e)
+
+
 def load_log():
+    global _gist_loaded
+    local_log = {}
     try:
         if os.path.exists(LOG_PATH):
             with open(LOG_PATH, "r", encoding="utf-8") as f:
-                return json.load(f)
+                local_log = json.load(f)
     except Exception:
-        pass
-    return {}
+        local_log = {}
+
+    if not _gist_loaded:
+        _gist_loaded = True
+        remote = _load_from_gist()
+        if remote and isinstance(remote, dict):
+            local_log.update(remote)
+            save_log(local_log, push_gist=False)
+
+    return local_log
 
 
-def save_log(log):
+def save_log(log, push_gist=True):
     try:
         os.makedirs(LOG_DIR, exist_ok=True)
         with open(LOG_PATH, "w", encoding="utf-8") as f:
             json.dump(log, f, indent=2)
-    except Exception:
-        pass
+    except Exception as e:
+        print("Local log save warning:", e)
+
+    if push_gist:
+        _save_to_gist(log)
 
 
 def detect_actual_winner(m):
@@ -83,7 +142,6 @@ def enrich(matches):
         mc = dict(m)
         mc["auto_prediction"] = pred
 
-        # Live match ke liye automatic live forecast
         ls = m.get("live_state")
         if m.get("category") == "live" and ls:
             try:
