@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Audit match-ready feature provenance signals and coverage; no model training."""
+"""Read-only exact match-data counters and conservative history cutoff audit."""
 from __future__ import annotations
-import json
+import json, re
 from pathlib import Path
 import pandas as pd
 
@@ -9,100 +9,135 @@ FILES = {
     "regular": Path("data/model_ready/regular/match_winner_model_ready_v4.csv"),
     "hundred": Path("data/model_ready/hundred/hundred_match_model_ready_v2.csv"),
 }
-HISTORY_MARKERS = ("_before", "prior_", "recent_form", "h2h_", "strength")
-LEGACY_UNVERIFIED = {
-    "team1_strength", "team2_strength", "form_team1", "form_team2",
-    "h2h_team1_win_pct", "team1_venue_win_pct", "team2_venue_win_pct",
-}
-TARGET_OR_OUTCOME = {
-    "winner", "batting_team", "bowling_team", "first_innings_runs",
-    "first_innings_wickets", "first_innings_balls", "second_innings_runs",
-    "second_innings_wickets", "second_innings_balls", "outcome_method",
-    "outcome_by_runs", "outcome_by_wickets", "player_of_match",
-}
+STATUS_CANDIDATES = ["status", "match_status", "completion_status", "is_complete", "completed"]
+METHOD_CANDIDATES = ["outcome_method", "result", "outcome", "match_result", "method"]
+INNINGS_FIELDS = ["first_innings_runs", "first_innings_wickets", "first_innings_balls",
+                  "second_innings_runs", "second_innings_wickets", "second_innings_balls"]
+TEAM_PAIRS = [
+    ("team1_strength_before", "team2_strength_before"),
+    ("team1_recent_form_5_before", "team2_recent_form_5_before"),
+    ("team1_prior_bowl_matches_before", "team2_prior_bowl_matches_before"),
+    ("team1_prior_bowl_wickets_before", "team2_prior_bowl_wickets_before"),
+    ("team1_prior_team_bowling_avg_before", "team2_prior_team_bowling_avg_before"),
+    ("team1_prior_team_bowling_economy_before", "team2_prior_team_bowling_economy_before"),
+    ("team1_prior_team_bowling_strike_rate_before", "team2_prior_team_bowling_strike_rate_before"),
+    ("team1_bat_first_avg_before", "team2_bat_first_avg_before"),
+    ("team1_bat_second_avg_before", "team2_bat_second_avg_before"),
+    ("team1_bat_first_win_pct_before", "team2_bat_first_win_pct_before"),
+    ("team1_bat_second_win_pct_before", "team2_bat_second_win_pct_before"),
+    ("team1_venue_win_pct_before", "team2_venue_win_pct_before"),
+]
 
-def summarize_frame(label: str, path: Path) -> dict:
+def norm(s):
+    return s.astype("string").fillna("").str.strip().str.lower()
+
+def flag_ids(df, mask):
+    return df.loc[mask.fillna(False), "match_id"].astype(str).tolist()
+
+def summarize(label, path):
     df = pd.read_csv(path)
     required = {"match_id", "date", "team1", "team2", "format", "gender", "venue", "winner"}
-    missing_required = sorted(required - set(df.columns))
-    if missing_required:
-        raise ValueError(f"{label}: missing required columns {missing_required}")
-    dates = pd.to_datetime(df["date"], errors="coerce")
-    if dates.isna().any():
-        raise ValueError(f"{label}: invalid match dates")
-    if df["match_id"].isna().any() or df["match_id"].duplicated().any():
-        raise ValueError(f"{label}: missing or duplicate match IDs")
-    valid_winner = df["winner"].eq(df["team1"]) | df["winner"].eq(df["team2"])
-    if not valid_winner.all():
-        raise ValueError(f"{label}: {int((~valid_winner).sum())} winner/team identity mismatches")
-    y = df["winner"].eq(df["team1"]).astype(int)
-    hist = [c for c in df.columns if any(m in c.lower() for m in HISTORY_MARKERS)]
-    numeric = [c for c in hist if pd.api.types.is_numeric_dtype(df[c])]
-    features = {}
-    for col in hist:
-        s = pd.to_numeric(df[col], errors="coerce") if col in numeric else df[col]
-        nonmissing = s.dropna()
-        item = {
-            "dtype": str(df[col].dtype),
-            "non_null": int(s.notna().sum()),
-            "coverage_pct": round(float(s.notna().mean() * 100), 2),
-            "unique_non_null": int(nonmissing.nunique()),
-        }
-        if col in numeric and len(nonmissing):
-            item.update({
-                "min": float(nonmissing.min()),
-                "median": float(nonmissing.median()),
-                "max": float(nonmissing.max()),
-                "zero_pct_of_non_null": round(float((nonmissing == 0).mean() * 100), 2),
-            })
-        features[col] = item
-    slices = {}
-    for keys in (["format"], ["gender"], ["competition"], ["format", "gender"]):
-        name = "+".join(keys)
-        rows = []
-        for key, part in df.groupby(keys, dropna=False):
-            if not isinstance(key, tuple):
-                key = (key,)
-            rows.append({
-                "group": " | ".join(str(x) for x in key),
-                "rows": int(len(part)),
-                "team1_win_rate": round(float(part["winner"].eq(part["team1"]).mean()), 4),
-                "first_date": str(pd.to_datetime(part["date"]).min().date()),
-                "last_date": str(pd.to_datetime(part["date"]).max().date()),
-            })
-        slices[name] = rows
-    legacy_present = sorted(LEGACY_UNVERIFIED & set(df.columns))
-    selected_candidates = sorted(
-        c for c in hist
-        if c.endswith("_before") or c.startswith("prior_")
-    )
+    missing = sorted(required - set(df.columns))
+    if missing:
+        raise ValueError(f"{label}: required columns missing: {missing}")
+    dates = pd.to_datetime(df.date, errors="coerce")
+    dup_mask = df.match_id.notna() & df.match_id.duplicated(keep=False)
+    mismatch = df.winner.isna() | ~(df.winner.eq(df.team1) | df.winner.eq(df.team2))
+    gender = norm(df.gender)
+    male = gender.isin(["male", "men", "m"])
+    female = gender.isin(["female", "women", "f"])
+    method_cols = [c for c in METHOD_CANDIDATES if c in df.columns]
+    method = (df[method_cols].astype("string").fillna("").agg(" ".join, axis=1)
+              if method_cols else pd.Series("", index=df.index))
+    method_n = norm(method)
+    dls = method_n.str.contains(r"\bdls\b|duckworth|lewis|stern", regex=True)
+    rain = method_n.str.contains(r"rain|weather|abandon|washed|no.?result", regex=True)
+    tie = method_n.str.contains(r"\btie\b|super.?over|bowl.?out", regex=True)
+    status_cols = [c for c in STATUS_CANDIDATES if c in df.columns]
+    if status_cols:
+        status_text = norm(df[status_cols[0]])
+        incomplete = status_text.str.contains(r"incomplete|abandon|no.?result|cancel|not.?complete", regex=True)
+        if df[status_cols[0]].dtype == bool:
+            incomplete = ~df[status_cols[0]].fillna(False)
+        incomplete_evidence = "explicit status field: " + status_cols[0]
+        incomplete_verified = True
+    elif all(c in df.columns for c in INNINGS_FIELDS):
+        incomplete = df[INNINGS_FIELDS].isna().any(axis=1)
+        incomplete_evidence = "missing first/second innings summary fields; does not detect every truncated innings"
+        incomplete_verified = False
+    else:
+        incomplete = pd.Series(False, index=df.index)
+        incomplete_evidence = "no explicit completion status or complete innings summary"
+        incomplete_verified = False
+
+    history_cols = [c for c in df.columns if c.endswith("_before")]
+    # Verify that same-day matches cannot disagree about the same team's side-specific
+    # pre-match history values. This is a diagnostic, not proof of source provenance.
+    consistency = {}
+    if "team1" in df and "team2" in df:
+        for left, right in TEAM_PAIRS:
+            if left not in df or right not in df:
+                continue
+            records = []
+            for idx, row in df.iterrows():
+                records.append((dates.iloc[idx].normalize() if pd.notna(dates.iloc[idx]) else pd.NaT,
+                                str(row.team1), row[left]))
+                records.append((dates.iloc[idx].normalize() if pd.notna(dates.iloc[idx]) else pd.NaT,
+                                str(row.team2), row[right]))
+            tmp = pd.DataFrame(records, columns=["date", "team", "value"]).dropna(subset=["date"])
+            counts = tmp.groupby(["date", "team"], dropna=False).value.nunique(dropna=False)
+            bad = int((counts > 1).sum())
+            consistency[f"{left}|{right}"] = {"same_day_team_value_conflict_groups": bad,
+                                               "status": "PASS" if bad == 0 else "FAIL"}
+    feature_generation_sources = [
+        p for p in [Path("scripts/build_match_features.py"), Path("scripts/prepare_match_features.py"),
+                    Path("scripts/generate_model_ready_data.py")]
+        if p.exists()
+    ]
+    cutoff_status = "PARTIAL" if consistency else "NOT VERIFIED"
+    if not feature_generation_sources:
+        cutoff_status = "NOT VERIFIED"
     return {
         "rows": int(len(df)),
-        "date_range": [str(dates.min().date()), str(dates.max().date())],
-        "identity": {
-            "unique_match_ids": int(df["match_id"].nunique()),
-            "winner_team_alignment_failures": 0,
-            "team1_team2_same_rows": int(df["team1"].eq(df["team2"]).sum()),
-            "blank_venue_rows": int(df["venue"].isna().sum() + df["venue"].astype("string").str.strip().eq("").sum()),
+        "gender_counts": {
+            "male": int(male.sum()), "female": int(female.sum()),
+            "other_or_unrecognized": int((~male & ~female).sum()),
+            "unrecognized_gender_match_ids": df.loc[~male & ~female, "match_id"].astype(str).tolist()
         },
-        "target_team1_win_rate": round(float(y.mean()), 4),
-        "history_feature_coverage": features,
-        "legacy_unverified_history_fields_not_safe_to_add": legacy_present,
-        "strict_prior_match_fields_available": selected_candidates,
-        "outcome_fields_present_but_must_not_be_features": sorted(TARGET_OR_OUTCOME & set(df.columns)),
-        "subgroups": slices,
+        "event_counts": {
+            "dls": {"count": int(dls.sum()), "match_ids": flag_ids(df, dls),
+                    "status": "VERIFIED" if method_cols else "NOT VERIFIED"},
+            "rain_affected": {"count": int(rain.sum()), "match_ids": flag_ids(df, rain),
+                              "status": "VERIFIED" if method_cols else "NOT VERIFIED"},
+            "tie_or_super_over": {"count": int(tie.sum()), "match_ids": flag_ids(df, tie),
+                                  "status": "VERIFIED" if method_cols else "NOT VERIFIED"},
+            "incomplete": {"count": int(incomplete.sum()), "match_ids": flag_ids(df, incomplete),
+                           "status": "VERIFIED" if incomplete_verified else "NOT VERIFIED",
+                           "evidence": incomplete_evidence}
+        },
+        "integrity": {
+            "duplicate_match_id_rows": int(dup_mask.sum()),
+            "duplicate_match_ids": sorted(df.loc[dup_mask, "match_id"].astype(str).unique().tolist()),
+            "winner_team_mismatch_count": int(mismatch.sum()),
+            "winner_team_mismatch_match_ids": flag_ids(df, mismatch),
+            "same_team_rows": int(df.team1.eq(df.team2).sum()),
+            "invalid_dates": int(dates.isna().sum())
+        },
+        "history_cutoff_audit": {
+            "history_before_columns": history_cols,
+            "history_before_column_count": len(history_cols),
+            "same_day_team_history_consistency": consistency,
+            "feature_generation_source_files_found": [str(p) for p in feature_generation_sources],
+            "same_day_and_future_source_provenance": cutoff_status,
+            "explanation": "Same-day consistency is a diagnostic only. The regular *_before columns are precomputed in CSV; their generator/source code was not found in the repository, so strict prior-date provenance and absence of future-match mixing cannot be certified."
+        },
+        "date_range": [str(dates.min().date()), str(dates.max().date())] if dates.notna().any() else None
     }
 
 def main():
     report = {
-        "purpose": "Read-only data and feature-coverage audit. No fitting, no artifact/model writes, no production changes.",
-        "datasets": {name: summarize_frame(name, path) for name, path in FILES.items()},
-        "interpretation_rules": [
-            "A field without explicit prior-match timing/provenance is not promoted into pre-match features.",
-            "Coverage and non-zero variation must be reviewed before adding a history feature.",
-            "Outcome/innings fields are audit-only and must never enter pre-match prediction inputs.",
-            "Aggregate metrics must be supplemented by format/gender/competition slices."
-        ],
+        "purpose": "Read-only audit. Counts are derived from available CSV columns; categories lacking source metadata are explicitly NOT VERIFIED.",
+        "datasets": {name: summarize(name, path) for name, path in FILES.items()}
     }
     out = Path("artifacts/candidates/data-feature-audit/feature_data_audit.json")
     out.parent.mkdir(parents=True, exist_ok=True)
