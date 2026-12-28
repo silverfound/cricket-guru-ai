@@ -70,23 +70,37 @@ def recency_weight(date_values: Iterable) -> np.ndarray:
     return np.select([years >= 2023, years >= 2020], [3.5, 2.0], default=1.0)
 
 
+def validate_match_identity(df: pd.DataFrame, label: str) -> None:
+    """Reject incomplete match identity; preserve explicit unknown-ground labels."""
+    required_identity = {"team1", "team2", "format", "gender", "venue"}
+    missing = sorted(required_identity - set(df.columns))
+    if missing:
+        raise ValueError(f"{label}: match identity columns missing: {missing}")
+    for column in sorted(required_identity):
+        values = df[column]
+        blank = values.isna() | values.astype("string").str.strip().eq("").fillna(True)
+        if blank.any():
+            raise ValueError(
+                f"{label}: {column} identity is missing/blank in {int(blank.sum())} rows."
+            )
+
+
 def load_and_validate(path: Path, label: str) -> pd.DataFrame:
     if not path.is_file():
         raise FileNotFoundError(f"{label} dataset missing: {path}")
     df = pd.read_csv(path)
-    required = {"match_id", "date", "team1", "team2", "winner"}
+    required = {"match_id", "date", "team1", "team2", "format", "gender", "venue", "winner"}
     missing = sorted(required - set(df.columns))
     if missing:
         raise ValueError(f"{label}: required columns missing: {missing}")
     if df.columns.duplicated().any():
         raise ValueError(f"{label}: duplicate column names.")
-    if df["match_id"].isna().any() or df["match_id"].duplicated().any():
-        raise ValueError(f"{label}: match_id is missing or duplicated.")
+    if df["match_id"].isna().any() or df["match_id"].astype("string").str.strip().eq("").any() or df["match_id"].duplicated().any():
+        raise ValueError(f"{label}: match_id is missing, blank, or duplicated.")
+    validate_match_identity(df, label)
     dates = pd.to_datetime(df["date"], errors="coerce")
     if dates.isna().any():
         raise ValueError(f"{label}: date contains invalid/missing values.")
-    if df["team1"].isna().any() or df["team2"].isna().any():
-        raise ValueError(f"{label}: team identity is missing.")
     if df["team1"].eq(df["team2"]).any():
         raise ValueError(f"{label}: team1 and team2 are identical in a row.")
     valid_winner = df["winner"].notna() & (
