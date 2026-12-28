@@ -1,0 +1,21 @@
+{
+  "version": "player_activity_v1",
+  "as_of_utc": "2026-12-28",
+  "cutoff_24_months": "2024-12-28",
+  "cutoff_36_months": "2023-12-28",
+  "identity_basis": "normalized player name + gender; provisional",
+  "source_rows": 230612,
+  "unique_player_keys": 4998,
+  "status_counts": {
+    "INACTIVE_OVER_36_MONTHS": 2329,
+    "ACTIVE_WITHIN_24_MONTHS": 2299,
+    "INACTIVE_24_TO_36_MONTHS": 370
+  },
+  "duplicate_player_keys": 0,
+  "missing_last_match_dates": 0,
+  "source_latest_dates": {
+    "Regular": "2026-12-21 00:00:00+00:00",
+    "The Hundred": "2026-08-16 00:00:00+00:00"
+  },
+  "validation": "PASS"
+}
