@@ -79,13 +79,18 @@ def summarize(label, path):
             if left not in df or right not in df:
                 continue
             records = []
+            scope_cols = [c for c in ["format", "gender", "history_scope_category"] if c in df.columns]
+            if "venue" in left:
+                scope_cols += [c for c in ["venue"] if c in df.columns]
+            columns = ["date", "team"] + scope_cols + ["value"]
             for idx, row in df.iterrows():
-                records.append((dates.iloc[idx].normalize() if pd.notna(dates.iloc[idx]) else pd.NaT,
-                                str(row.team1), row[left]))
-                records.append((dates.iloc[idx].normalize() if pd.notna(dates.iloc[idx]) else pd.NaT,
-                                str(row.team2), row[right]))
-            tmp = pd.DataFrame(records, columns=["date", "team", "value"]).dropna(subset=["date"])
-            counts = tmp.groupby(["date", "team"], dropna=False).value.nunique(dropna=False)
+                day = dates.iloc[idx].normalize() if pd.notna(dates.iloc[idx]) else pd.NaT
+                scope = [str(row[c]) for c in scope_cols]
+                records.append(tuple([day, str(row.team1)] + scope + [row[left]]))
+                records.append(tuple([day, str(row.team2)] + scope + [row[right]]))
+            tmp = pd.DataFrame(records, columns=columns).dropna(subset=["date"])
+            group_cols = ["date", "team"] + scope_cols
+            counts = tmp.groupby(group_cols, dropna=False).value.nunique(dropna=False)
             bad = int((counts > 1).sum())
             consistency[f"{left}|{right}"] = {"same_day_team_value_conflict_groups": bad,
                                                "status": "PASS" if bad == 0 else "FAIL"}
@@ -105,8 +110,10 @@ def summarize(label, path):
             "unrecognized_gender_match_ids": df.loc[~male & ~female, "match_id"].astype(str).tolist()
         },
         "event_counts": {
+            "method_metadata_nonblank_rows": method_coverage,
+            "method_metadata_coverage_pct": round(100 * method_coverage / len(df), 2) if len(df) else 0.0,
             "dls": {"count": int(dls.sum()), "match_ids": flag_ids(df, dls),
-                    "status": "VERIFIED" if method_cols else "NOT VERIFIED"},
+                    "status": "VERIFIED" if method_coverage else "NOT VERIFIED"},
             "rain_affected": {"count": int(rain.sum()), "match_ids": flag_ids(df, rain),
                               "status": "VERIFIED" if method_cols else "NOT VERIFIED"},
             "tie_or_super_over": {"count": int(tie.sum()), "match_ids": flag_ids(df, tie),
