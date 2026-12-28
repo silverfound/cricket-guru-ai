@@ -8,6 +8,7 @@ on:
       - "scripts/diagnose_feature_ablation.py"
       - "scripts/diagnose_training_fit.py"
       - "scripts/benchmark_model_families.py"
+      - "scripts/rolling_origin_validation.py"
       - ".github/workflows/diagnose-feature-ablation.yml"
 
 permissions:
@@ -41,6 +42,9 @@ jobs:
       - name: Benchmark LightGBM, CatBoost, XGBoost and ExtraTrees
         run: python scripts/benchmark_model_families.py
 
+      - name: Run three-fold rolling-origin validation
+        run: python scripts/rolling_origin_validation.py
+
       - name: Upload diagnostics and model benchmark
         uses: actions/upload-artifact@v4
         with:
@@ -49,5 +53,6 @@ jobs:
             artifacts/candidates/training-diagnosis/training_diagnosis.json
             artifacts/candidates/feature-ablation/diagnostics.json
             artifacts/candidates/model-benchmark/model_benchmark.json
+            artifacts/candidates/rolling-origin/rolling_origin.json
           if-no-files-found: error
           retention-days: 30
