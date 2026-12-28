@@ -22,6 +22,7 @@ def main():
     gender = collections.Counter()
     bad_examples = collections.defaultdict(list)
     seen_ids = set()
+    seen_fingerprints = set()
 
     for path in files:
         counts["files_seen"] += 1
@@ -49,12 +50,28 @@ def main():
 
         gender[gender_value] += 1
         formats[match_type or "MISSING"] += 1
-        if not isinstance(teams, list) or len(teams) != 2 or not all(isinstance(t, str) and t.strip() for t in teams) or teams[0] == teams[1]:
+        valid_teams = (
+            isinstance(teams, list) and len(teams) == 2
+            and all(isinstance(t, str) and t.strip() for t in teams)
+            and teams[0] != teams[1]
+        )
+        if not valid_teams:
             counts["invalid_team_identity"] += 1
-            if len(bad_examples["invalid_team_identity"]) < 5: bad_examples["invalid_team_identity"].append(mid)
-        elif winner and winner not in teams:
+            if len(bad_examples["invalid_team_identity"]) < 5:
+                bad_examples["invalid_team_identity"].append(mid)
+        if winner and (not valid_teams or winner not in teams):
             counts["winner_not_in_teams"] += 1
-            if len(bad_examples["winner_not_in_teams"]) < 5: bad_examples["winner_not_in_teams"].append(mid)
+            if len(bad_examples["winner_not_in_teams"]) < 5:
+                bad_examples["winner_not_in_teams"].append(mid)
+        if valid_teams and dates:
+            event = info.get("event") or {}
+            event_name = event.get("name", "") if isinstance(event, dict) else ""
+            fingerprint = (str(dates[0]), tuple(sorted(teams)), str(venue or "").strip().lower(), match_type, str(event_name))
+            if fingerprint in seen_fingerprints:
+                counts["duplicate_match_fingerprints"] += 1
+                if len(bad_examples["duplicate_match_fingerprints"]) < 5:
+                    bad_examples["duplicate_match_fingerprints"].append(mid)
+            seen_fingerprints.add(fingerprint)
         if not winner:
             counts["no_winner_or_no_result"] += 1
         if not dates:
@@ -72,8 +89,14 @@ def main():
             venues[str(venue).strip()] += 1
         if toss.get("winner") not in teams or toss.get("decision") not in ("bat", "bowl"):
             counts["missing_or_invalid_toss"] += 1
-        if len(innings) < 2:
+        if not isinstance(innings, list) or len(innings) < 2:
             counts["fewer_than_two_innings"] += 1
+        else:
+            innings_teams = [inn.get("team") for inn in innings if isinstance(inn, dict)]
+            if not valid_teams or any(team not in teams for team in innings_teams):
+                counts["innings_team_identity_errors"] += 1
+            if len(set(innings_teams)) < 2:
+                counts["innings_do_not_cover_both_teams"] += 1
         if winner and isinstance(teams, list) and len(teams) == 2 and winner in teams:
             counts["completed_winner_matches"] += 1
         counts["deliveries"] += sum(
@@ -83,7 +106,11 @@ def main():
         )
 
     total = counts["files_seen"]
-    critical = counts["invalid_json"] + counts["invalid_team_identity"] + counts["winner_not_in_teams"] + counts["invalid_date"]
+    critical = (
+        counts["invalid_json"] + counts["invalid_team_identity"]
+        + counts["winner_not_in_teams"] + counts["invalid_date"]
+        + counts["innings_team_identity_errors"] + counts["innings_do_not_cover_both_teams"]
+    )
     report = {
         "source": "Cricsheet JSON archives (ODI, T20, The Hundred)",
         "files_seen": total,
@@ -100,6 +127,8 @@ def main():
         "notes": [
             "Missing toss is measured separately; it must not be silently imputed for pre-toss predictions.",
             "Raw match_type counts are retained so T20I, T20 domestic and Hundred scope can be checked.",
+            "Training excludes records with missing/invalid dates, invalid toss, invalid winner/team identity, or unusable innings.",
+            "Duplicate fingerprints are flagged for review; venue/event names can legitimately repeat across separate matches.",
             "This audit validates source structure and identity, not whether Cricsheet covers every real-world match."
         ]
     }
