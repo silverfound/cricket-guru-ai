@@ -5,14 +5,12 @@ the production model; promotion is a separate, evidence-based step.
 """
 import json
 import os
-import pickle
 import time
 import warnings
 
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier, HistGradientBoostingClassifier
-from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, roc_auc_score, log_loss, brier_score_loss
 from sklearn.pipeline import make_pipeline
@@ -109,10 +107,13 @@ def main():
             continue
         started = time.perf_counter()
         try:
-            fit_args = {"sample_weight": weights}
-            if name == "CatBoost":
-                fit_args["verbose"] = False
-            model.fit(X_train, y_train, **fit_args)
+            if name == "LogisticRegression":
+                model.fit(X_train, y_train, logisticregression__sample_weight=weights)
+            else:
+                fit_args = {"sample_weight": weights}
+                if name == "CatBoost":
+                    fit_args["verbose"] = False
+                model.fit(X_train, y_train, **fit_args)
             probabilities = np.asarray(model.predict_proba(X_test)[:, 1], dtype=float)
             probabilities = np.clip(probabilities, 1e-6, 1 - 1e-6)
             predictions = (probabilities >= 0.5).astype(int)
