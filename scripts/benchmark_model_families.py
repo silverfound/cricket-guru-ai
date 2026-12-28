@@ -51,7 +51,7 @@ def run_one(label, path, stage, post):
     columns = feature_columns(df, post)
     cat_cols = [c for c in columns if c in CATEGORICAL_FEATURES]
     x_train, x_val, _ = prepare_matrix(train, val, columns)
-    x_test = prepare_holdout_matrix(pd.concat([train, val]), test, columns)
+    x_test = prepare_holdout_matrix(train, test, columns)
     y_train = train["target_team1_won"].to_numpy()
     y_val = val["target_team1_won"].to_numpy()
     y_test = test["target_team1_won"].to_numpy()
