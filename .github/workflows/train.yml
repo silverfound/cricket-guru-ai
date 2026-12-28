@@ -13,6 +13,10 @@ on:
       - 'requirements.txt'
       - '.github/workflows/train.yml'
 
+concurrency:
+  group: cricket-model-training-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
