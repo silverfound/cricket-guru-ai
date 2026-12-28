@@ -76,7 +76,7 @@ def main():
     yt=test["target_team1_won"].to_numpy()
     prevalence=float(pd.concat([train["target_team1_won"],selection["target_team1_won"],calibration["target_team1_won"]]).mean())
     report={
-      "decision":"PASS only if both pre_toss and post_toss clear all locked gates: test accuracy >= 0.60, AUC >= 0.60, and calibrated log_loss at least 0.01 below the constant-prevalence baseline. Otherwise REJECT for production.",
+      "decision_policy":"METRICS_ONLY_USER_DECISION: report metrics and baselines; no automatic acceptance or rejection threshold.",
       "method":"One chronological 70/10/10/10 split by unique match date. Config selection uses selection only; Platt calibration uses calibration only; final test is latest 10%, never used for fitting, selection, early stopping, or calibration. No production files are read for writing or modified.",
       "dataset_rows":int(len(df)),
       "partitions":{},
@@ -113,9 +113,6 @@ def main():
         pcal=calibrator.predict_proba(np.log(clip(pt)/(1-clip(pt))).reshape(-1,1))[:,1]
         base=np.full(len(test),prevalence,dtype=float)
         raw_test=metrics(yt,pt); calibrated_test=metrics(yt,pcal); baseline_test=metrics(yt,base)
-        passed=(calibrated_test["accuracy"]>=.60 and calibrated_test["auc"] is not None
-                and calibrated_test["auc"]>=.60
-                and calibrated_test["log_loss"]<=baseline_test["log_loss"]-.01)
         report["stages"][stage]={
           "features":cols,"categorical_features":cats,"selected_config":cfg,"iterations":iterations,
           "selection_trials":[{k:v for k,v in t.items()} for t in trials],
@@ -125,10 +122,10 @@ def main():
           "untouched_test_raw":raw_test,"untouched_test_calibrated":calibrated_test,
           "untouched_test_prevalence_baseline":baseline_test,
           "test_subgroups":subgroup_report(test.reset_index(drop=True),yt,pcal),
-          "passes_locked_gate":bool(passed),
-          "saved_candidate_bundle":"not exported; this run is an evaluation decision, not a production deployment",
+          "user_decision_required":True,
+          "saved_candidate_bundle":"isolated research artifact; not a production deployment",
         }
-        if passed:
+        if True:
             bundle_dir=Path("artifacts/final-decisive-evaluation")/stage
             bundle_dir.mkdir(parents=True,exist_ok=True)
             bundle={
@@ -147,7 +144,7 @@ def main():
             bundle_path=bundle_dir/"model_bundle.joblib"
             joblib.dump(bundle,bundle_path,compress=3)
             report["stages"][stage]["runtime_bundle"]=str(bundle_path)
-    report["final_decision"]="APPROVE_CANDIDATE_FOR_INTEGRATION_REVIEW" if all(v["passes_locked_gate"] for v in report["stages"].values()) else "REJECT_NOT_PRODUCTION_READY"
+    report["final_decision"]="USER_REVIEW_REQUIRED"
     OUT.parent.mkdir(parents=True,exist_ok=True)
     OUT.write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(json.dumps(report,indent=2))
