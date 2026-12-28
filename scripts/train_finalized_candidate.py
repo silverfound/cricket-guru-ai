@@ -19,6 +19,15 @@ REGULAR_PATH = Path("data/model_ready/regular/match_winner_model_ready_v4.csv")
 HUNDRED_PATH = Path("data/model_ready/hundred/hundred_match_model_ready_v2.csv")
 OUTPUT_ROOT = Path("artifacts/candidates/finalized-lightgbm")
 
+# Research quarantine: these six exported v4 history fields failed the strict
+# prior-date reconstruction audit. Keep their names tagged for audit/reporting.
+# toss_choice_win_pct_before is excluded from active model features immediately.
+QUARANTINED_V4_HISTORY_FEATURES = (
+    "h2h_team1_win_pct_before", "h2h_matches_before",
+    "venue_first_innings_avg_before", "venue_second_innings_avg_before",
+    "venue_matches_before", "toss_choice_win_pct_before",
+)
+
 PRE_TOSS_FEATURES = [
     "format", "gender", "competition", "event_name", "team1", "team2",
     "venue", "source_city", "team1_strength_before", "team2_strength_before",
@@ -38,7 +47,6 @@ PRE_TOSS_FEATURES = [
     "team2_prior_team_bowling_avg_before",
     "team2_prior_team_bowling_economy_before",
     "team2_prior_team_bowling_strike_rate_before",
-    "toss_choice_win_pct_before",
 ]
 # These are rebuilt from completed Hundred matches in strict prior-date order.
 # Existing unversioned Hundred columns are not trusted as leakage-safe history.
