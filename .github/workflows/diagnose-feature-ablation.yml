@@ -60,7 +60,7 @@ jobs:
         run: python scripts/verify_tuned_catboost.py
 
       - name: Build isolated calibrated CatBoost runtime bundles
-        run: python scripts/build_catboost_runtime_bundles.py
+        run: PYTHONPATH=. python scripts/build_catboost_runtime_bundles.py
 
       - name: Test bundle loading and inference compatibility
         run: python -m unittest tests/test_catboost_runtime_bundles.py -v
