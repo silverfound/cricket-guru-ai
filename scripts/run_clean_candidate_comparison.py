@@ -195,7 +195,7 @@ def main():
     df=pd.read_csv(DATA,low_memory=False)
     df["target_team1_won"]=(df["winner"].astype(str)==df["team1"].astype(str)).astype(int)
     df["_date"]=pd.to_datetime(df["date"],errors="coerce")
-    df=df[df["_date"].notna() & df["winner"].notna()].copy()
+    df=df[df["_date"].notna() & df["winner"].notna()].copy().reset_index(drop=True)
     if df["target_team1_won"].nunique()!=2: raise ValueError("Target must contain both classes")
     history=build_strict_history(df)
     # Historical baseline reproduces the current candidate's full v4 PRE_TOSS feature list.
