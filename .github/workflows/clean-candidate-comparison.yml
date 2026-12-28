@@ -9,6 +9,8 @@ on:
       - "data/model_ready/regular/match_winner_model_ready_v4.csv"
       - ".github/workflows/clean-candidate-comparison.yml"
 
+
+# Each push to this research-only branch evaluates the isolated comparison.
 permissions:
   contents: read
 
