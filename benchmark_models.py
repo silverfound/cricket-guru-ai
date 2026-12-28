@@ -136,10 +136,16 @@ def main():
 
     successful = [r for r in results if r["status"] == "ok"]
     successful.sort(key=lambda r: (r["log_loss"], r["brier"], -r["accuracy"]))
+    year_counts = matches["date"].astype(str).str[:4].value_counts().sort_index()
     report = {
         "dataset_matches": int(len(matches)),
+        "dataset_year_counts": {str(year): int(count) for year, count in year_counts.items()},
+        "modern_priority_years": ["2024", "2025", "2026"],
+        "recency_weight_policy": {"2024-2026": 5.0, "2022-2023": 2.0, "2020-2021": 1.25, "before_2020": 1.0},
         "train_matches": int(len(train)),
+        "train_year_counts": {str(year): int(count) for year, count in train["date"].astype(str).str[:4].value_counts().sort_index().items()},
         "test_matches": int(len(test)),
+        "test_year_counts": {str(year): int(count) for year, count in test["date"].astype(str).str[:4].value_counts().sort_index().items()},
         "test_period_start": str(test["date"].iloc[0]),
         "test_period_end": str(test["date"].iloc[-1]),
         "feature_count": len(feature_cols),
