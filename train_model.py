@@ -9,7 +9,7 @@ from sklearn.metrics import accuracy_score, roc_auc_score, log_loss, brier_score
 from sklearn.preprocessing import LabelEncoder
 
 DATA_DIR = "data/cricsheet"
-MODEL_DIR = "models"
+MODEL_DIR = "research_candidate"
 os.makedirs(MODEL_DIR, exist_ok=True)
 
 CAT_FEATURES = ["team1", "team2", "venue", "format", "toss_winner", "toss_decision"]
