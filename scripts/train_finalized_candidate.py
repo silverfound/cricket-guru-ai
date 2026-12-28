@@ -1,7 +1,8 @@
 """Train isolated LightGBM candidates from finalized match-ready datasets.
 
-This module never writes to models/ and never downloads/rebuilds Cricsheet data.
-Training is opt-in: run with --train. Without it, only input/readiness checks run.
+The existing LightGBM engine and hyperparameters are preserved. The data split
+uses chronological train/validation/test partitions so the holdout test set is
+never used for early stopping. All outputs stay under artifacts/candidates/.
 """
 from __future__ import annotations
 
@@ -39,18 +40,23 @@ PRE_TOSS_FEATURES = [
     "team2_prior_team_bowling_strike_rate_before",
     "toss_choice_win_pct_before",
 ]
+HUNDRED_REGULAR_ONLY_FIELDS = {
+    "team1_strength_before", "team2_strength_before",
+    "team1_recent_form_5_before", "team2_recent_form_5_before",
+    "h2h_team1_win_pct_before", "h2h_matches_before", "venue_matches_before",
+}
 POST_TOSS_FEATURES = [
     "toss_win_team1", "toss_decision", "team1_batted_first",
     "toss_winner_batted_first", "toss_bat_team1",
 ]
 FORBIDDEN_FEATURES = {
-    "winner", "batting_team", "bowling_team", "first_innings_runs",
-    "first_innings_wickets", "first_innings_balls", "first_innings_run_rate",
-    "second_innings_runs", "second_innings_wickets", "second_innings_balls",
-    "second_innings_run_rate", "first_innings_powerplay_runs",
-    "first_innings_powerplay_wickets", "second_innings_powerplay_runs",
-    "second_innings_powerplay_wickets", "outcome_by_runs",
-    "outcome_by_wickets", "outcome_method", "player_of_match",
+    "winner", "target_team1_won", "batting_team", "bowling_team",
+    "first_innings_runs", "first_innings_wickets", "first_innings_balls",
+    "first_innings_run_rate", "second_innings_runs", "second_innings_wickets",
+    "second_innings_balls", "second_innings_run_rate",
+    "first_innings_powerplay_runs", "first_innings_powerplay_wickets",
+    "second_innings_powerplay_runs", "second_innings_powerplay_wickets",
+    "outcome_by_runs", "outcome_by_wickets", "outcome_method", "player_of_match",
 }
 CATEGORICAL_FEATURES = {
     "format", "gender", "competition", "event_name", "team1", "team2",
@@ -59,38 +65,56 @@ CATEGORICAL_FEATURES = {
 
 
 def recency_weight(date_values: Iterable) -> np.ndarray:
-    """Preserve the existing engine's 2023+ / 2020+ recency weights."""
+    """Preserve existing weights: 3.5 for 2023+, 2.0 for 2020-2022, else 1."""
     years = pd.to_datetime(pd.Series(date_values), errors="coerce").dt.year
     return np.select([years >= 2023, years >= 2020], [3.5, 2.0], default=1.0)
 
 
 def load_and_validate(path: Path, label: str) -> pd.DataFrame:
     if not path.is_file():
-        raise FileNotFoundError(
-            f"{label} dataset missing: {path}. Stage the audited model-ready CSV first."
-        )
+        raise FileNotFoundError(f"{label} dataset missing: {path}")
     df = pd.read_csv(path)
     required = {"match_id", "date", "team1", "team2", "winner"}
     missing = sorted(required - set(df.columns))
     if missing:
         raise ValueError(f"{label}: required columns missing: {missing}")
+    if df.columns.duplicated().any():
+        raise ValueError(f"{label}: duplicate column names.")
     if df["match_id"].isna().any() or df["match_id"].duplicated().any():
         raise ValueError(f"{label}: match_id is missing or duplicated.")
     dates = pd.to_datetime(df["date"], errors="coerce")
     if dates.isna().any():
         raise ValueError(f"{label}: date contains invalid/missing values.")
+    if df["team1"].isna().any() or df["team2"].isna().any():
+        raise ValueError(f"{label}: team identity is missing.")
+    if df["team1"].eq(df["team2"]).any():
+        raise ValueError(f"{label}: team1 and team2 are identical in a row.")
     valid_winner = df["winner"].notna() & (
         df["winner"].eq(df["team1"]) | df["winner"].eq(df["team2"])
     )
     if not valid_winner.all():
         raise ValueError(f"{label}: winner is missing or outside team1/team2.")
-    if df.columns.duplicated().any():
-        raise ValueError(f"{label}: duplicate column names.")
     df = df.copy()
     df["_parsed_date"] = dates
     df["target_team1_won"] = df["winner"].eq(df["team1"]).astype("int8")
-    df = df.sort_values(["_parsed_date", "match_id"], kind="mergesort").reset_index(drop=True)
-    return df
+    return df.sort_values(
+        ["_parsed_date", "match_id"], kind="mergesort"
+    ).reset_index(drop=True)
+
+
+def validate_feature_schema(df: pd.DataFrame, dataset: str) -> None:
+    expected_pre = list(PRE_TOSS_FEATURES)
+    if dataset == "hundred":
+        expected_pre = [
+            c for c in PRE_TOSS_FEATURES if c not in HUNDRED_REGULAR_ONLY_FIELDS
+        ]
+    missing_pre = sorted(set(expected_pre) - set(df.columns))
+    missing_post = sorted(set(POST_TOSS_FEATURES) - set(df.columns))
+    if missing_pre or missing_post:
+        raise ValueError(
+            f"{dataset}: audited feature schema incomplete; "
+            f"missing pre-toss={missing_pre}; missing post-toss={missing_post}"
+        )
 
 
 def feature_columns(df: pd.DataFrame, post_toss: bool) -> list[str]:
@@ -105,7 +129,7 @@ def feature_columns(df: pd.DataFrame, post_toss: bool) -> list[str]:
 
 
 def chronological_split(df: pd.DataFrame, train_fraction: float = 0.80):
-    """80/20 chronological row boundary; keep every date wholly on one side."""
+    """Split chronologically and keep every match on a date in one partition."""
     if not 0.5 <= train_fraction < 1.0:
         raise ValueError("train_fraction must be between 0.5 and 1.0.")
     boundary_index = min(max(1, int(len(df) * train_fraction)), len(df) - 1)
@@ -119,8 +143,29 @@ def chronological_split(df: pd.DataFrame, train_fraction: float = 0.80):
     return train, test, cutoff_date
 
 
+def chronological_train_validation_test_split(df: pd.DataFrame):
+    """Keep the latest 20% as final test; use the prior 80% for train/validation."""
+    train_validation, test, test_cutoff = chronological_split(df, 0.80)
+    train, validation, validation_cutoff = chronological_split(
+        train_validation, 0.85
+    )
+    if train["_parsed_date"].max() >= validation["_parsed_date"].min():
+        raise AssertionError("Train/validation dates overlap.")
+    if validation["_parsed_date"].max() >= test["_parsed_date"].min():
+        raise AssertionError("Validation/test dates overlap.")
+    for name, part in (
+        ("train", train), ("validation", validation), ("test", test)
+    ):
+        if part["target_team1_won"].nunique() < 2:
+            raise ValueError(
+                f"{name} partition contains only one target class; "
+                "chronological evaluation is not statistically usable."
+            )
+    return train, validation, test, validation_cutoff, test_cutoff
+
+
 def prepare_matrix(train: pd.DataFrame, other: pd.DataFrame, columns: list[str]):
-    """Fit category vocabulary on train only; unseen test categories become missing."""
+    """Fit category vocabulary on train only; unseen categories become missing."""
     x_train = train[columns].copy()
     x_other = other[columns].copy()
     cat_cols = [c for c in columns if c in CATEGORICAL_FEATURES]
@@ -137,14 +182,18 @@ def prepare_matrix(train: pd.DataFrame, other: pd.DataFrame, columns: list[str])
 
 def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[str]):
     import lightgbm as lgb
-    from sklearn.metrics import accuracy_score, roc_auc_score, log_loss, brier_score_loss
+    from sklearn.metrics import (
+        accuracy_score, roc_auc_score, log_loss, brier_score_loss,
+    )
 
-    train, test, cutoff = chronological_split(df)
-    x_train, x_test, cat_cols = prepare_matrix(train, test, columns)
+    train, validation, test, validation_cutoff, test_cutoff = (
+        chronological_train_validation_test_split(df)
+    )
+    x_train, x_validation, cat_cols = prepare_matrix(train, validation, columns)
     y_train = train["target_team1_won"]
-    y_test = test["target_team1_won"]
+    y_validation = validation["target_team1_won"]
 
-    # Preserve the existing LightGBM engine's speed/settings.
+    # Preserve the existing LightGBM algorithm and all model hyperparameters.
     model = lgb.LGBMClassifier(
         n_estimators=350, learning_rate=0.04, max_depth=6, num_leaves=31,
         subsample=0.8, colsample_bytree=0.8, random_state=42, n_jobs=1,
@@ -153,43 +202,84 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
     model.fit(
         x_train, y_train,
         sample_weight=recency_weight(train["_parsed_date"]),
-        eval_set=[(x_test, y_test)],
+        eval_set=[(x_validation, y_validation)],
         callbacks=[lgb.early_stopping(30), lgb.log_evaluation(0)],
         categorical_feature=cat_cols,
     )
 
+    # Final holdout is scored once and was never supplied to fit/early stopping.
+    x_test, _, _ = prepare_matrix(train, test, columns)
     probabilities = model.predict_proba(x_test)[:, 1]
     predictions = (probabilities >= 0.5).astype("int8")
+    baseline_probability = float(
+        pd.concat([train["target_team1_won"], validation["target_team1_won"]]).mean()
+    )
+    baseline_probabilities = np.full(len(test), baseline_probability, dtype=float)
+    best_iteration = int(model.best_iteration_ or 350)
+
     metrics = {
+        "dataset": dataset,
+        "stage": stage,
+        "rows_total": int(len(df)),
         "train_rows": int(len(train)),
+        "validation_rows": int(len(validation)),
         "test_rows": int(len(test)),
         "train_last_date": str(train["_parsed_date"].max().date()),
+        "validation_first_date": str(validation["_parsed_date"].min().date()),
+        "validation_last_date": str(validation["_parsed_date"].max().date()),
         "test_first_date": str(test["_parsed_date"].min().date()),
-        "cutoff_date": str(pd.Timestamp(cutoff).date()),
-        "accuracy": float(accuracy_score(y_test, predictions)),
-        "log_loss": float(log_loss(y_test, probabilities, labels=[0, 1])),
-        "brier": float(brier_score_loss(y_test, probabilities)),
+        "validation_cutoff_date": str(pd.Timestamp(validation_cutoff).date()),
+        "test_cutoff_date": str(pd.Timestamp(test_cutoff).date()),
+        "accuracy": float(accuracy_score(test["target_team1_won"], predictions)),
+        "log_loss": float(log_loss(
+            test["target_team1_won"], probabilities, labels=[0, 1]
+        )),
+        "brier": float(brier_score_loss(test["target_team1_won"], probabilities)),
         "auc": (
-            float(roc_auc_score(y_test, probabilities))
-            if y_test.nunique() == 2 else None
+            float(roc_auc_score(test["target_team1_won"], probabilities))
+            if test["target_team1_won"].nunique() == 2 else None
         ),
-        "best_iteration": int(model.best_iteration_ or 350),
+        "baseline_probability_team1_wins": baseline_probability,
+        "baseline_accuracy": float(accuracy_score(
+            test["target_team1_won"],
+            np.full(len(test), int(baseline_probability >= 0.5)),
+        )),
+        "baseline_log_loss": float(log_loss(
+            test["target_team1_won"], baseline_probabilities, labels=[0, 1]
+        )),
+        "baseline_brier": float(brier_score_loss(
+            test["target_team1_won"], baseline_probabilities
+        )),
+        "best_iteration": best_iteration,
         "features": columns,
         "categorical_features": cat_cols,
+        "top_feature_importance": sorted(
+            [
+                {"feature": name, "importance": int(value)}
+                for name, value in zip(columns, model.feature_importances_)
+            ],
+            key=lambda item: item["importance"],
+            reverse=True,
+        )[:15],
     }
 
-    # Refit on all rows using the selected iteration, but save only under candidate/.
-    x_all, _, all_cat_cols = prepare_matrix(df, df, columns)
+    # Refit on train+validation using the chosen iteration; final test remains untouched.
+    development = pd.concat([train, validation]).sort_values(
+        ["_parsed_date", "match_id"], kind="mergesort"
+    )
+    x_development, _, development_cat_cols = prepare_matrix(
+        development, development, columns
+    )
     final_model = lgb.LGBMClassifier(
-        n_estimators=max(50, model.best_iteration_ or 200),
+        n_estimators=max(50, best_iteration),
         learning_rate=0.04, max_depth=6, num_leaves=31,
         subsample=0.8, colsample_bytree=0.8, random_state=42,
         n_jobs=1, verbose=-1,
     )
     final_model.fit(
-        x_all, df["target_team1_won"],
-        sample_weight=recency_weight(df["_parsed_date"]),
-        categorical_feature=all_cat_cols,
+        x_development, development["target_team1_won"],
+        sample_weight=recency_weight(development["_parsed_date"]),
+        categorical_feature=development_cat_cols,
     )
 
     out_dir = OUTPUT_ROOT / dataset / stage
@@ -198,7 +288,13 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
         pickle.dump(final_model, handle)
     with (out_dir / "metadata.json").open("w", encoding="utf-8") as handle:
         json.dump(metrics, handle, indent=2)
-    print(f"{dataset}/{stage}: saved isolated candidate to {out_dir}")
+    print(
+        f"\n{dataset}/{stage}: candidate saved to {out_dir}; "
+        f"test accuracy={metrics['accuracy']:.4f}; "
+        f"test log_loss={metrics['log_loss']:.4f}; "
+        f"baseline log_loss={metrics['baseline_log_loss']:.4f}; "
+        f"best_iteration={best_iteration}"
+    )
     print(json.dumps(metrics, indent=2))
 
 
@@ -208,7 +304,7 @@ def main():
     parser.add_argument("--hundred-csv", type=Path, default=HUNDRED_PATH)
     parser.add_argument(
         "--train", action="store_true",
-        help="Explicitly run candidate training; without this flag, audit only.",
+        help="Explicitly train isolated candidates; without this flag, audit only.",
     )
     args = parser.parse_args()
 
@@ -219,23 +315,27 @@ def main():
     loaded = {}
     for label, path in datasets.items():
         df = load_and_validate(path, label)
+        validate_feature_schema(df, label)
         loaded[label] = df
+        pre = feature_columns(df, False)
+        post = feature_columns(df, True)
+        train, validation, test, _, _ = chronological_train_validation_test_split(df)
         print(
-            f"{label}: rows={len(df)}; pre-toss={len(feature_columns(df, False))}; "
-            f"post-toss={len(feature_columns(df, True))}; "
-            f"date_range={df['_parsed_date'].min().date()}..{df['_parsed_date'].max().date()}"
+            f"{label}: rows={len(df)}; pre-toss={len(pre)}; post-toss={len(post)}; "
+            f"train/validation/test={len(train)}/{len(validation)}/{len(test)}; "
+            f"date_range={df['_parsed_date'].min().date()}.."
+            f"{df['_parsed_date'].max().date()}; "
+            f"missing_pre_toss_cells={int(df[pre].isna().sum().sum())}"
         )
-        if label == "hundred":
-            missing = [c for c in PRE_TOSS_FEATURES if c not in df.columns]
-            print(f"hundred: unavailable regular pre-toss fields={missing}")
 
     if not args.train:
-        print("READINESS ONLY: no model fit, no artifact written. Pass --train to train candidates.")
+        print("READINESS ONLY: no model fit and no candidate artifacts written.")
         return
 
     for label, df in loaded.items():
         evaluate_and_save(df, label, "pre_toss", feature_columns(df, False))
         evaluate_and_save(df, label, "post_toss", feature_columns(df, True))
+    print("\nALL FOUR ISOLATED CANDIDATES TRAINED. PRODUCTION FILES WERE NOT TOUCHED.")
 
 
 if __name__ == "__main__":
