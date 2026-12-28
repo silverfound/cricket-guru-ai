@@ -11,7 +11,9 @@ on:
       - "scripts/rolling_origin_validation.py"
       - "scripts/calibrate_and_ensemble.py"
       - "scripts/tune_catboost_validation.py"
-      - "scripts/verify_tuned_catboost.py"\n      - "scripts/build_catboost_runtime_bundles.py"\n      - "tests/test_catboost_runtime_bundles.py"
+      - "scripts/verify_tuned_catboost.py"
+      - "scripts/build_catboost_runtime_bundles.py"
+      - "tests/test_catboost_runtime_bundles.py"
       - ".github/workflows/diagnose-feature-ablation.yml"
 
 permissions:
@@ -57,7 +59,13 @@ jobs:
       - name: Verify tuned CatBoost reproducibility and probability calibration
         run: python scripts/verify_tuned_catboost.py
 
-      - name: Build isolated calibrated CatBoost runtime bundles\n        run: python scripts/build_catboost_runtime_bundles.py\n\n      - name: Test bundle loading and inference compatibility\n        run: python -m unittest tests/test_catboost_runtime_bundles.py -v\n\n      - name: Upload diagnostics and model benchmark
+      - name: Build isolated calibrated CatBoost runtime bundles
+        run: python scripts/build_catboost_runtime_bundles.py
+
+      - name: Test bundle loading and inference compatibility
+        run: python -m unittest tests/test_catboost_runtime_bundles.py -v
+
+      - name: Upload diagnostics and model benchmark
         uses: actions/upload-artifact@v4
         with:
           name: candidate-model-family-benchmark
@@ -68,6 +76,7 @@ jobs:
             artifacts/candidates/rolling-origin/rolling_origin.json
             artifacts/candidates/calibration-ensemble/calibration_ensemble.json
             artifacts/candidates/catboost-tuning/catboost_tuning.json
-            artifacts/candidates/tuned-catboost-verification/verification.json\n            artifacts/candidates/production-style-catboost/
+            artifacts/candidates/tuned-catboost-verification/verification.json
+            artifacts/candidates/production-style-catboost/
           if-no-files-found: error
           retention-days: 30
