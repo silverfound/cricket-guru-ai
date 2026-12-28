@@ -1,4 +1,4 @@
-name: Diagnose Candidate Feature Ablations
+name: Benchmark Candidate Model Families and Feature Ablations
 
 on:
   push:
@@ -6,15 +6,16 @@ on:
       - research/finalized-lightgbm-candidate-2026-12-28
     paths:
       - "scripts/diagnose_feature_ablation.py"
+      - "scripts/benchmark_model_families.py"
       - ".github/workflows/diagnose-feature-ablation.yml"
 
 permissions:
   contents: read
 
 jobs:
-  feature-ablation:
+  isolated-model-benchmark:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,19 +25,24 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install evaluation dependencies
-        run: python -m pip install --upgrade pip pandas numpy scikit-learn lightgbm
+      - name: Install model benchmark dependencies
+        run: python -m pip install --upgrade pip pandas numpy scikit-learn lightgbm catboost xgboost
 
       - name: Run existing candidate pipeline tests
         run: python -m unittest tests/test_finalized_candidate_pipeline.py -v
 
-      - name: Run chronological feature-ablation diagnostics
+      - name: Run chronological feature ablations
         run: python scripts/diagnose_feature_ablation.py
 
-      - name: Upload diagnostics
+      - name: Benchmark LightGBM, CatBoost, XGBoost and ExtraTrees
+        run: python scripts/benchmark_model_families.py
+
+      - name: Upload diagnostics and model benchmark
         uses: actions/upload-artifact@v4
         with:
-          name: candidate-feature-ablation-diagnostics
-          path: artifacts/candidates/feature-ablation/diagnostics.json
+          name: candidate-model-family-benchmark
+          path: |
+            artifacts/candidates/feature-ablation/diagnostics.json
+            artifacts/candidates/model-benchmark/model_benchmark.json
           if-no-files-found: error
           retention-days: 30
