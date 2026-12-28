@@ -29,7 +29,6 @@ def variants(cols):
         "full_audited": list(cols),
         "remove_event_and_city": [c for c in cols if c not in {"event_name", "source_city"}],
         "remove_event_city_competition": [c for c in cols if c not in {"event_name", "source_city", "competition"}],
-        "identity_and_history": [c for c in cols if c not in {"event_name", "source_city", "competition"}],
         "history_without_team_venue_labels": [c for c in cols if c not in {"event_name", "source_city", "competition", "team1", "team2", "venue"}],
     }
     # Keep only meaningful, unique feature lists.
