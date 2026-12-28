@@ -200,7 +200,7 @@ def prepare_holdout_matrix(train: pd.DataFrame, holdout: pd.DataFrame, columns: 
     return x_holdout
 
 
-def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[str], refit_exact_best_iteration: bool = False):
+def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[str]):
     import lightgbm as lgb
     from sklearn.metrics import (
         accuracy_score, roc_auc_score, log_loss, brier_score_loss,
@@ -293,7 +293,7 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
         development, development, columns
     )
     final_model = lgb.LGBMClassifier(
-        n_estimators=(max(1, best_iteration) if refit_exact_best_iteration else max(50, best_iteration)),
+        n_estimators=max(1, best_iteration),
         learning_rate=0.04, max_depth=6, num_leaves=31,
         subsample=0.8, colsample_bytree=0.8, random_state=42,
         n_jobs=1, verbose=-1,
@@ -308,6 +308,12 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
     x_final_test = prepare_holdout_matrix(development, test, columns)
     final_probabilities = final_model.predict_proba(x_final_test)[:, 1]
     final_predictions = (final_probabilities >= 0.5).astype("int8")
+    metrics["early_stopping_holdout"] = {
+        "accuracy": metrics["accuracy"],
+        "log_loss": metrics["log_loss"],
+        "brier": metrics["brier"],
+        "auc": metrics["auc"],
+    }
     metrics["final_refit_n_estimators"] = int(final_model.n_estimators)
     metrics["final_refit_holdout"] = {
         "accuracy": float(accuracy_score(test["target_team1_won"], final_predictions)),
@@ -317,7 +323,10 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
                 if test["target_team1_won"].nunique() == 2 else None),
     }
 
-    out_dir = OUTPUT_ROOT / ("exact-best-iteration" if refit_exact_best_iteration else "min-50") / dataset / stage
+    # The saved model is the exact best iteration selected on validation; never impose a 50-tree floor.
+    for metric_name, metric_value in metrics["final_refit_holdout"].items():
+        metrics[metric_name] = metric_value
+    out_dir = OUTPUT_ROOT / "exact-best-iteration" / dataset / stage
     out_dir.mkdir(parents=True, exist_ok=True)
     with (out_dir / "candidate_model.pkl").open("wb") as handle:
         pickle.dump(final_model, handle)
@@ -328,7 +337,7 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
         f"test accuracy={metrics['accuracy']:.4f}; "
         f"test log_loss={metrics['log_loss']:.4f}; "
         f"baseline log_loss={metrics['baseline_log_loss']:.4f}; "
-        f"best_iteration={best_iteration}"
+        f"best_iteration={best_iteration}; saved_trees={final_model.n_estimators}"
     )
     print(json.dumps(metrics, indent=2))
 
@@ -341,8 +350,6 @@ def main():
         "--train", action="store_true",
         help="Explicitly train isolated candidates; without this flag, audit only.",
     )
-    parser.add_argument("--refit-exact-best-iteration", action="store_true",
-        help="Isolated experiment: final refit uses validation best_iteration without the min-50 floor.")
     args = parser.parse_args()
 
     datasets = {
@@ -370,8 +377,8 @@ def main():
         return
 
     for label, df in loaded.items():
-        evaluate_and_save(df, label, "pre_toss", feature_columns(df, False), args.refit_exact_best_iteration)
-        evaluate_and_save(df, label, "post_toss", feature_columns(df, True), args.refit_exact_best_iteration)
+        evaluate_and_save(df, label, "pre_toss", feature_columns(df, False))
+        evaluate_and_save(df, label, "post_toss", feature_columns(df, True))
     print("\nALL FOUR ISOLATED CANDIDATES TRAINED. PRODUCTION FILES WERE NOT TOUCHED.")
 
 
