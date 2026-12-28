@@ -19,7 +19,7 @@
     },
     {
       "model": "CatBoost",
-      "train_seconds": 0.314,
+      "train_seconds": 0.249,
       "accuracy": 0.67976,
       "log_loss": 0.59567,
       "brier": 0.20433,
@@ -28,7 +28,7 @@
     },
     {
       "model": "XGBoost",
-      "train_seconds": 0.153,
+      "train_seconds": 0.187,
       "accuracy": 0.67869,
       "log_loss": 0.59756,
       "brier": 0.20519,
@@ -37,7 +37,7 @@
     },
     {
       "model": "ExtraTrees",
-      "train_seconds": 1.463,
+      "train_seconds": 1.279,
       "accuracy": 0.6733,
       "log_loss": 0.6061,
       "brier": 0.20944,
@@ -46,7 +46,7 @@
     },
     {
       "model": "RandomForest",
-      "train_seconds": 2.793,
+      "train_seconds": 2.386,
       "accuracy": 0.66954,
       "log_loss": 0.60773,
       "brier": 0.21012,
@@ -55,7 +55,7 @@
     },
     {
       "model": "HistGradientBoosting",
-      "train_seconds": 0.537,
+      "train_seconds": 0.402,
       "accuracy": 0.67061,
       "log_loss": 0.60948,
       "brier": 0.21038,
@@ -64,7 +64,7 @@
     },
     {
       "model": "LightGBM",
-      "train_seconds": 0.296,
+      "train_seconds": 0.22,
       "accuracy": 0.66362,
       "log_loss": 0.62176,
       "brier": 0.21422,
@@ -75,7 +75,7 @@
   "all_results": [
     {
       "model": "LightGBM",
-      "train_seconds": 0.296,
+      "train_seconds": 0.22,
       "accuracy": 0.66362,
       "log_loss": 0.62176,
       "brier": 0.21422,
@@ -84,7 +84,7 @@
     },
     {
       "model": "ExtraTrees",
-      "train_seconds": 1.463,
+      "train_seconds": 1.279,
       "accuracy": 0.6733,
       "log_loss": 0.6061,
       "brier": 0.20944,
@@ -93,7 +93,7 @@
     },
     {
       "model": "RandomForest",
-      "train_seconds": 2.793,
+      "train_seconds": 2.386,
       "accuracy": 0.66954,
       "log_loss": 0.60773,
       "brier": 0.21012,
@@ -102,7 +102,7 @@
     },
     {
       "model": "HistGradientBoosting",
-      "train_seconds": 0.537,
+      "train_seconds": 0.402,
       "accuracy": 0.67061,
       "log_loss": 0.60948,
       "brier": 0.21038,
@@ -120,7 +120,7 @@
     },
     {
       "model": "XGBoost",
-      "train_seconds": 0.153,
+      "train_seconds": 0.187,
       "accuracy": 0.67869,
       "log_loss": 0.59756,
       "brier": 0.20519,
@@ -129,7 +129,7 @@
     },
     {
       "model": "CatBoost",
-      "train_seconds": 0.314,
+      "train_seconds": 0.249,
       "accuracy": 0.67976,
       "log_loss": 0.59567,
       "brier": 0.20433,
