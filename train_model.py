@@ -34,15 +34,17 @@ def clean_venue(v):
 
 
 def recency_weight(date_str):
-    """2023-2026 modern cricket ko zyada weight"""
+    """Modern-era priority: 2024-2026 strongest, older matches retained as context."""
     try:
         y = int(str(date_str)[:4])
     except Exception:
         return 1.0
-    if y >= 2023:
-        return 3.5
-    if y >= 2020:
+    if 2024 <= y <= 2026:
+        return 5.0
+    if 2022 <= y <= 2023:
         return 2.0
+    if 2020 <= y <= 2021:
+        return 1.25
     return 1.0
 
 
