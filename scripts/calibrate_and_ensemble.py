@@ -7,10 +7,14 @@ scores the later disjoint test window exactly once.
 """
 from __future__ import annotations
 import json
+import sys
 from pathlib import Path
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, log_loss, brier_score_loss, roc_auc_score
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 from scripts.rolling_origin_validation import date_windows, cat_frames
 from scripts.train_finalized_candidate import (
