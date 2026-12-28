@@ -60,48 +60,66 @@ def load_cricsheet_matches(data_dir):
         except Exception:
             continue
 
-        info = data.get("info", {})
-        outcome = info.get("outcome", {})
+        info = data.get("info") or {}
+        outcome = info.get("outcome") or {}
         winner = outcome.get("winner")
-        if not winner:
+        teams = info.get("teams") or []
+        # Never fabricate identity, dates, or toss values: those create label/feature noise.
+        if (not isinstance(teams, list) or len(teams) != 2
+                or not all(isinstance(t, str) and t.strip() for t in teams)
+                or teams[0] == teams[1] or winner not in teams):
             continue
 
-        teams = info.get("teams", [])
-        if len(teams) < 2:
+        dates = info.get("dates") or []
+        if not dates:
             continue
-        team1, team2 = teams[0], teams[1]
+        try:
+            parsed_date = pd.to_datetime(str(dates[0]), errors="raise")
+            if pd.isna(parsed_date):
+                continue
+            match_date = parsed_date.date().isoformat()
+        except (TypeError, ValueError, OverflowError):
+            continue
 
-        venue_raw = info.get("venue", "unknown")
+        toss = info.get("toss") or {}
+        toss_winner = toss.get("winner")
+        toss_decision = norm(toss.get("decision"))
+        if toss_winner not in teams or toss_decision not in ("bat", "bowl"):
+            continue
+
+        team1, team2 = teams
+        venue_raw = info.get("venue") or "unknown"
         venue = clean_venue(venue_raw)
-        dates = info.get("dates", [])
-        match_date = dates[0] if dates else "2020-01-01"
 
-        toss = info.get("toss", {})
-        toss_winner = toss.get("winner", team1)
-        toss_decision = norm(toss.get("decision", "bat"))
-        if toss_decision not in ["bat", "bowl"]:
-            toss_decision = "bat"
-
-        match_type = str(info.get("match_type", "T20")).upper()
+        match_type = str(info.get("match_type") or "").upper()
         if "ODI" in match_type:
             fmt = "ODI"
         elif "100" in match_type:
             fmt = "100BALL"
-        else:
+        elif match_type == "T20":
             fmt = "T20"
+        else:
+            continue
 
-        innings = data.get("innings", [])
+        innings = data.get("innings") or []
+        if not isinstance(innings, list) or len(innings) < 2:
+            continue
+        innings_teams = [inn.get("team") for inn in innings if isinstance(inn, dict)]
+        if any(team not in teams for team in innings_teams) or len(set(innings_teams)) < 2:
+            continue
         team1_runs, team2_runs = 0, 0
         for inn in innings:
-            team = inn.get("team", "")
-            runs = 0
-            for over in inn.get("overs", []):
-                for delivery in over.get("deliveries", []):
-                    runs += delivery.get("runs", {}).get("total", 0)
-            if team == team1:
-                team1_runs += runs
-            elif team == team2:
-                team2_runs += runs
+            for over in inn.get("overs") or []:
+                for delivery in over.get("deliveries") or []:
+                    if not isinstance(delivery, dict):
+                        continue
+                    total = (delivery.get("runs") or {}).get("total")
+                    if not isinstance(total, (int, float)) or total < 0:
+                        continue
+                    if inn.get("team") == team1:
+                        team1_runs += total
+                    elif inn.get("team") == team2:
+                        team2_runs += total
 
         if team1_runs == 0 and team2_runs == 0:
             continue
