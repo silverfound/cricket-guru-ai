@@ -50,6 +50,7 @@ def summarize(label, path):
     method = (df[method_cols].astype("string").fillna("").agg(" ".join, axis=1)
               if method_cols else pd.Series("", index=df.index))
     method_n = norm(method)
+    method_coverage = int(method_n.ne("").sum())
     dls = method_n.str.contains(r"\bdls\b|duckworth|lewis|stern", regex=True)
     rain = method_n.str.contains(r"rain|weather|abandon|washed|no.?result", regex=True)
     tie = method_n.str.contains(r"\btie\b|super.?over|bowl.?out", regex=True)
@@ -115,7 +116,7 @@ def summarize(label, path):
             "dls": {"count": int(dls.sum()), "match_ids": flag_ids(df, dls),
                     "status": "VERIFIED" if method_coverage else "NOT VERIFIED"},
             "rain_affected": {"count": int(rain.sum()), "match_ids": flag_ids(df, rain),
-                              "status": "VERIFIED" if method_cols else "NOT VERIFIED"},
+                              "status": "VERIFIED" if method_coverage else "NOT VERIFIED"},
             "tie_or_super_over": {"count": int(tie.sum()), "match_ids": flag_ids(df, tie),
                                   "status": "VERIFIED" if method_cols else "NOT VERIFIED"},
             "incomplete": {"count": int(incomplete.sum()), "match_ids": flag_ids(df, incomplete),
