@@ -1,4 +1,4 @@
-name: Compare Production and Candidate on Same Holdout
+name: Compare Exact-Best-Iteration Candidate with Production on Same Holdout
 
 on:
   push:
@@ -38,10 +38,10 @@ jobs:
       - name: Download previously trained candidate artifacts
         uses: actions/download-artifact@v4
         with:
-          name: finalized-lightgbm-candidates
+          name: finalized-lightgbm-exact-best-iteration
           path: candidate_artifacts
           repository: silverfound/cricket-guru-ai
-          run-id: 52277385634
+          run-id: 52282565779
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Evaluate both systems on identical chronological holdouts
