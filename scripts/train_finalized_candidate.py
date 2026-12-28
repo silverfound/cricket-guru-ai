@@ -43,11 +43,7 @@ PRE_TOSS_FEATURES = [
 # These are rebuilt from completed Hundred matches in strict prior-date order.
 # Existing unversioned Hundred columns are not trusted as leakage-safe history.
 HUNDRED_HISTORY_FEATURES = [
-    "team1_strength_before", "team2_strength_before",
-    "team1_recent_form_5_before", "team2_recent_form_5_before",
-    "h2h_team1_win_pct_before", "h2h_matches_before",
-    "venue_matches_before", "team1_prior_matches_before",
-    "team2_prior_matches_before",
+    "team1_prior_matches_before", "team2_prior_matches_before",
 ]
 HUNDRED_REGULAR_ONLY_FIELDS: set[str] = set()
 POST_TOSS_FEATURES = [
