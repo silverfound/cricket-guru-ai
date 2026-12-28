@@ -10,7 +10,7 @@ import os
 from datetime import date
 
 DATA_DIR = "data/cricsheet"
-REPORT = "models/data_quality_report.json"
+REPORT = "research_candidate/data_quality_report.json"
 
 
 def main():
@@ -132,7 +132,7 @@ def main():
             "This audit validates source structure and identity, not whether Cricsheet covers every real-world match."
         ]
     }
-    os.makedirs("models", exist_ok=True)
+    os.makedirs("research_candidate", exist_ok=True)
     with open(REPORT, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
     print("DATA QUALITY AUDIT")
