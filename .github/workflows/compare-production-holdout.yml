@@ -1,0 +1,60 @@
+name: Compare Production and Candidate on Same Holdout
+
+on:
+  push:
+    branches:
+      - research/finalized-lightgbm-candidate-2026-12-28
+    paths:
+      - "scripts/compare_production_holdout.py"
+      - ".github/workflows/compare-production-holdout.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout candidate branch and finalized datasets
+        uses: actions/checkout@v4
+        with:
+          ref: research/finalized-lightgbm-candidate-2026-12-28
+
+      - name: Checkout read-only production artifacts from main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: production
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install evaluation dependencies
+        run: python -m pip install --upgrade pip pandas numpy scikit-learn lightgbm
+
+      - name: Download previously trained candidate artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: finalized-lightgbm-candidates
+          path: candidate_artifacts
+          repository: silverfound/cricket-guru-ai
+          run-id: 52277385634
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Evaluate both systems on identical chronological holdouts
+        run: |
+          python scripts/compare_production_holdout.py \
+            --production-dir production \
+            --candidate-dir candidate_artifacts \
+            --output artifacts/comparison/production_vs_candidate.json
+
+      - name: Upload comparison report
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-vs-candidate-holdout-comparison
+          path: artifacts/comparison/production_vs_candidate.json
+          if-no-files-found: error
+          retention-days: 30
