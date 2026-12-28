@@ -48,14 +48,15 @@ def strict_prior_date_rebuild(df):
     for day, rows in x.groupby("_day", sort=True):
         for idx, r in rows.iterrows():
             fmt, gender = norm(r["format"]), norm(r["gender"])
+            scope_category = norm(r.get("history_scope_category", fmt)) or fmt
             t1, t2, venue = norm(r["team1"]), norm(r["team2"]), norm(r["venue"])
-            hkey = (fmt, gender, *sorted((t1,t2)))
+            hkey = (fmt, gender, scope_category, *sorted((t1,t2)))
             meetings = h2h[hkey]
             values["h2h_matches_before"][idx] = len(meetings)
             values["h2h_team1_win_pct_before"][idx] = (
                 sum(w == t1 for w in meetings) / len(meetings) if meetings else math.nan
             )
-            vkey = (fmt, gender, venue)
+            vkey = (fmt, gender, scope_category, venue)
             values["venue_matches_before"][idx] = venue_count[vkey]
             values["venue_first_innings_avg_before"][idx] = (
                 sum(venue_first[vkey])/len(venue_first[vkey]) if venue_first[vkey] else math.nan
@@ -64,18 +65,19 @@ def strict_prior_date_rebuild(df):
                 sum(venue_second[vkey])/len(venue_second[vkey]) if venue_second[vkey] else math.nan
             )
             decision = norm(r["toss_decision"])
-            dkey = (fmt, gender, decision)
+            dkey = (fmt, gender, scope_category, decision)
             outcomes = toss_decisions[dkey]
             values["toss_choice_win_pct_before"][idx] = (
                 sum(outcomes)/len(outcomes) if outcomes else math.nan
             ) if decision else math.nan
         for _, r in rows.iterrows():
             fmt, gender = norm(r["format"]), norm(r["gender"])
+            scope_category = norm(r.get("history_scope_category", fmt)) or fmt
             t1, t2, winner, venue = norm(r["team1"]), norm(r["team2"]), norm(r["winner"]), norm(r["venue"])
             if winner not in (t1,t2):
                 continue
-            h2h[(fmt,gender,*sorted((t1,t2)))].append(winner)
-            vkey=(fmt,gender,venue)
+            h2h[(fmt,gender,scope_category,*sorted((t1,t2)))].append(winner)
+            vkey=(fmt,gender,scope_category,venue)
             a=pd.to_numeric(pd.Series([r["first_innings_runs"]]),errors="coerce").iloc[0]
             b=pd.to_numeric(pd.Series([r["second_innings_runs"]]),errors="coerce").iloc[0]
             if pd.notna(a): venue_first[vkey].append(float(a))
@@ -83,7 +85,7 @@ def strict_prior_date_rebuild(df):
             venue_count[vkey] += 1
             decision=norm(r["toss_decision"]); toss_winner=norm(r["toss_winner"])
             if decision and toss_winner in (t1,t2):
-                toss_decisions[(fmt,gender,decision)].append(int(toss_winner==winner))
+                toss_decisions[(fmt,gender,scope_category,decision)].append(int(toss_winner==winner))
     return x, values
 
 def compare_rebuilt(df, rebuilt):
@@ -259,7 +261,7 @@ def main():
         "dataset":{"path":str(args.csv),"rows":len(source),"date_min":str(pd.to_datetime(source.date).min().date()),"date_max":str(pd.to_datetime(source.date).max().date())},
         "history_rebuild":{
             "method":"Recomputed from match-ready match outcomes with strict previous-calendar-date cutoff; all matches on the same date are evaluated before any same-day result enters history.",
-            "scope":"format + gender + H2H pair / venue / toss-decision group",
+            "scope":"format + gender + history_scope_category + H2H pair / venue / toss-decision group",
             "fields":history,
             "six_field_rebuild_status":"VERIFIED" if history_clean else "NOT_VERIFIED",
             "status_interpretation":"NOT_VERIFIED means the reconstruction could not be matched; do not label this as confirmed leakage without source-generator evidence.",
