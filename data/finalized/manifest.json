@@ -1,0 +1,67 @@
+{
+  "project": "Cricket Guru",
+  "purpose": "Verified finalized training datasets; data-only staging",
+  "source_branch": "main",
+  "source_commit": "b2e17c326a933303cabe0829cac1496ab460f481",
+  "audit": "8/8 PASS in Colab; SHA256 and row counts matched",
+  "training_started": false,
+  "existing_models_modified": false,
+  "datasets": [
+    {
+      "category": "ODI international",
+      "file": "odi_international_final.csv",
+      "rows": 2946,
+      "size_kb": 353.91,
+      "sha256": "12eff294f68726cfcbd14f24977109d00940cc99a65c91cd579db3a3cde9a206"
+    },
+    {
+      "category": "ODI international",
+      "file": "odi_international_final.pkl",
+      "rows": 2946,
+      "size_kb": 412.86,
+      "sha256": "09e2f50ecffe302702a8fe32f139d9b27258d840cb46b996b4a99e3b12524756"
+    },
+    {
+      "category": "T20I",
+      "file": "t20i_international_final.csv",
+      "rows": 979,
+      "size_kb": 136.93,
+      "sha256": "2ab92629bca01b36a5f5af31063d7a8151a11c88fad98fecd0791c074d1611b7"
+    },
+    {
+      "category": "T20I",
+      "file": "t20i_international_final.pkl",
+      "rows": 979,
+      "size_kb": 143.22,
+      "sha256": "df275982f293a6bd7acc88a973e404ab5fcbb6536a8fa235dd653d55ec2e0d71"
+    },
+    {
+      "category": "T20 leagues",
+      "file": "t20_leagues_final.csv",
+      "rows": 6549,
+      "size_kb": 692.79,
+      "sha256": "e156b4344ec52afee03307149ab9261e02444784f37d89e7604595525ddac9b3"
+    },
+    {
+      "category": "T20 leagues",
+      "file": "t20_leagues_final.pkl",
+      "rows": 6549,
+      "size_kb": 747.67,
+      "sha256": "3b63890746ffefc7fbde81fd404273359b1bdf1e020b210b93197f538bc3cd92"
+    },
+    {
+      "category": "The Hundred checkpoint states",
+      "file": "hundred_checkpoint_states_final.csv",
+      "rows": 2609,
+      "size_kb": 520.61,
+      "sha256": "a36320d78bcd92c3a7f357f7f286b369223b655cf5a68f903cc328d71aca56a0"
+    },
+    {
+      "category": "The Hundred checkpoint states",
+      "file": "hundred_checkpoint_states_final.pkl",
+      "rows": 2609,
+      "size_kb": 429.03,
+      "sha256": "e95802463302fbaab08acc47722500d2790f3c74ce40747d63fa981cffb00c43"
+    }
+  ]
+}
