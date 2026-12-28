@@ -1,4 +1,5 @@
 name: Source Cutoff Audit and Gated CatBoost Ablation
+# Re-run on the history_scope_category-aware rebuild implementation.
 
 on:
   push:
