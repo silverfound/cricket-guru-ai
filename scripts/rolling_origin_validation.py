@@ -41,7 +41,7 @@ def date_windows(df):
     # Expanding training windows, 15% validation windows, and disjoint 10% test windows.
     specs = [(0.55, 0.70, 0.80), (0.65, 0.80, 0.90), (0.75, 0.90, 1.00)]
     for i, (tr, va, te) in enumerate(specs, 1):
-        a, b, c = [min(len(dates)-1, int(np.floor(len(dates)*x))) for x in (tr, va, te)]
+        a, b, c = [min(len(dates), int(np.floor(len(dates)*x))) for x in (tr, va, te)]
         train_dates, val_dates, test_dates = dates[:a], dates[a:b], dates[b:c]
         if min(len(train_dates), len(val_dates), len(test_dates)) == 0:
             raise ValueError(f"Fold {i} has an empty chronological partition")
