@@ -2,6 +2,14 @@ name: Train Cricket Model
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - research/model-benchmark-fast-training
+    paths:
+      - 'benchmark_models.py'
+      - 'train_model.py'
+      - 'requirements.txt'
+      - '.github/workflows/train.yml'
 
 permissions:
   contents: write
