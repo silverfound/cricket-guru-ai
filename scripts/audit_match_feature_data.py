@@ -118,7 +118,7 @@ def summarize(label, path):
             "dls": {"count": int(dls.sum()), "match_ids": flag_ids(df, dls),
                     "status": method_status},
             "rain_affected": {"count": int(rain.sum()), "match_ids": flag_ids(df, rain),
-                              "status": "VERIFIED" if method_coverage else "NOT VERIFIED"},
+                              "status": method_status},
             "tie_or_super_over": {"count": int(tie.sum()), "match_ids": flag_ids(df, tie),
                                   "status": method_status},
             "incomplete": {"count": int(incomplete.sum()), "match_ids": flag_ids(df, incomplete),
