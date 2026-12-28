@@ -2,6 +2,7 @@
 """One decisive, untouched chronological holdout evaluation for CatBoost candidates."""
 from __future__ import annotations
 import json, sys
+import joblib
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -127,6 +128,25 @@ def main():
           "passes_locked_gate":bool(passed),
           "saved_candidate_bundle":"not exported; this run is an evaluation decision, not a production deployment",
         }
+        if passed:
+            bundle_dir=Path("artifacts/final-decisive-evaluation")/stage
+            bundle_dir.mkdir(parents=True,exist_ok=True)
+            bundle={
+                "artifact_type":"cricket_guru_final_holdout_catboost_bundle",
+                "artifact_version":1,"stage":stage,"model":final,"calibrator":calibrator,
+                "feature_columns":cols,"categorical_features":cats,
+                "categorical_missing_token":"__MISSING__","target":"target_team1_won",
+                "positive_class":"team1_wins","selected_config":cfg,"iterations":iterations,
+                "train_window":report["partitions"]["train"],
+                "selection_window":report["partitions"]["selection"],
+                "calibration_window":report["partitions"]["calibration"],
+                "final_test_window":report["partitions"]["final_test"],
+                "test_metrics":calibrated_test,
+                "production_status":"candidate_only; integration review required",
+            }
+            bundle_path=bundle_dir/"model_bundle.joblib"
+            joblib.dump(bundle,bundle_path,compress=3)
+            report["stages"][stage]["runtime_bundle"]=str(bundle_path)
     report["final_decision"]="APPROVE_CANDIDATE_FOR_INTEGRATION_REVIEW" if all(v["passes_locked_gate"] for v in report["stages"].values()) else "REJECT_NOT_PRODUCTION_READY"
     OUT.parent.mkdir(parents=True,exist_ok=True)
     OUT.write_text(json.dumps(report,indent=2),encoding="utf-8")
