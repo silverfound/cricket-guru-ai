@@ -87,6 +87,13 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         self.assertLess(train["_parsed_date"].max(), validation["_parsed_date"].min())
         self.assertLess(validation["_parsed_date"].max(), test["_parsed_date"].min())
 
+    def test_final_refit_uses_exact_validation_best_iteration_not_minimum_50(self):
+        from scripts.train_finalized_candidate import evaluate_and_save
+        import inspect
+        source = inspect.getsource(evaluate_and_save)
+        self.assertIn("n_estimators=max(1, best_iteration)", source)
+        self.assertNotIn("max(50, best_iteration)", source)
+
     def test_holdout_matrix_returns_holdout_rows_not_training_rows(self):
         train = pd.DataFrame({"team1": ["India", "Australia"], "score": [1, 2]})
         holdout = pd.DataFrame({"team1": ["New Team", "Pakistan", "England"], "score": [3, 4, 5]})
