@@ -13,7 +13,7 @@ from sklearn.metrics import accuracy_score, log_loss, brier_score_loss, roc_auc_
 from scripts.train_finalized_candidate import (
     REGULAR_PATH, HUNDRED_PATH, PRE_TOSS_FEATURES, POST_TOSS_FEATURES,
     CATEGORICAL_FEATURES, load_and_validate, chronological_train_validation_test_split,
-    prepare_matrix, recency_weight, feature_columns,
+    prepare_matrix, prepare_holdout_matrix, recency_weight, feature_columns,
 )
 
 OUT = Path("artifacts/candidates/feature-ablation/diagnostics.json")
