@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare saved candidate models with the current production inference on identical chronological holdouts.
+"""Compare exact-best-iteration saved candidates with production on identical chronological holdouts.
 
 The production model is loaded read-only from the main-branch checkout. Candidate artifacts
 are read from a previously completed Actions artifact; this script does not train or modify models.
