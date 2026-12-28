@@ -5,7 +5,9 @@ import pandas as pd
 from scripts.train_finalized_candidate import (
     PRE_TOSS_FEATURES,
     POST_TOSS_FEATURES,
+    HUNDRED_HISTORY_FEATURES,
     HUNDRED_REGULAR_ONLY_FIELDS,
+    add_hundred_prior_history_features,
     chronological_split,
     chronological_train_validation_test_split,
     feature_columns,
@@ -48,11 +50,39 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         self.assertNotIn("winner", pre)
         self.assertNotIn("winner", post)
 
-    def test_hundred_schema_excludes_only_seven_regular_history_fields(self):
-        expected = [c for c in PRE_TOSS_FEATURES if c not in HUNDRED_REGULAR_ONLY_FIELDS]
+    def test_hundred_schema_requires_rebuilt_prior_history_fields(self):
+        expected = PRE_TOSS_FEATURES + HUNDRED_HISTORY_FEATURES
         frame = pd.DataFrame(columns=expected + POST_TOSS_FEATURES)
         validate_feature_schema(frame, "hundred")
         self.assertEqual(feature_columns(frame, False), expected)
+        incomplete = frame.drop(columns=["h2h_matches_before"])
+        with self.assertRaisesRegex(ValueError, "schema incomplete"):
+            validate_feature_schema(incomplete, "hundred")
+
+    def test_hundred_history_is_strictly_prior_date_and_gender_scoped(self):
+        raw = pd.DataFrame({
+            "_parsed_date": pd.to_datetime([
+                "2024-07-01", "2024-07-01", "2024-07-02", "2024-07-02"
+            ]),
+            "format": ["100BALL"] * 4,
+            "gender": ["male", "female", "male", "female"],
+            "team1": ["A", "A", "A", "A"],
+            "team2": ["B", "B", "B", "B"],
+            "venue": ["Ground X"] * 4,
+            "winner": ["A", "B", "A", "B"],
+        })
+        result = add_hundred_prior_history_features(raw)
+        # Same-day matches cannot use each other's results.
+        self.assertEqual(result.loc[0, "team1_strength_before"], 0.5)
+        self.assertEqual(result.loc[1, "team1_strength_before"], 0.5)
+        # Next-day history is isolated by gender and correctly oriented to team1.
+        self.assertEqual(result.loc[2, "team1_strength_before"], 1.0)
+        self.assertEqual(result.loc[2, "h2h_team1_win_pct_before"], 1.0)
+        self.assertEqual(result.loc[2, "h2h_matches_before"], 1)
+        self.assertEqual(result.loc[2, "venue_matches_before"], 1)
+        self.assertEqual(result.loc[3, "team1_strength_before"], 0.0)
+        self.assertEqual(result.loc[3, "h2h_team1_win_pct_before"], 0.0)
+        self.assertEqual(result.loc[3, "venue_matches_before"], 1)
 
     def test_regular_schema_requires_all_audited_features(self):
         frame = pd.DataFrame(columns=PRE_TOSS_FEATURES + POST_TOSS_FEATURES)
