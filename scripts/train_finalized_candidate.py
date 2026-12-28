@@ -180,6 +180,12 @@ def prepare_matrix(train: pd.DataFrame, other: pd.DataFrame, columns: list[str])
     return x_train, x_other, cat_cols
 
 
+def prepare_holdout_matrix(train: pd.DataFrame, holdout: pd.DataFrame, columns: list[str]):
+    """Prepare holdout features using training-only category vocabulary."""
+    _, x_holdout, _ = prepare_matrix(train, holdout, columns)
+    return x_holdout
+
+
 def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[str]):
     import lightgbm as lgb
     from sklearn.metrics import (
@@ -208,7 +214,9 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
     )
 
     # Final holdout is scored once and was never supplied to fit/early stopping.
-    x_test, _, _ = prepare_matrix(train, test, columns)
+    x_test = prepare_holdout_matrix(train, test, columns)
+    if len(x_test) != len(test):
+        raise AssertionError("Holdout feature rows do not match holdout labels.")
     probabilities = model.predict_proba(x_test)[:, 1]
     predictions = (probabilities >= 0.5).astype("int8")
     baseline_probability = float(
