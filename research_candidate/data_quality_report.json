@@ -1,0 +1,130 @@
+{
+  "source": "Cricsheet JSON archives (ODI, T20, The Hundred)",
+  "files_seen": 9632,
+  "completed_winner_matches": 9290,
+  "counts": {
+    "files_seen": 9632,
+    "completed_winner_matches": 9290,
+    "deliveries": 3160689,
+    "missing_or_invalid_toss": 5136,
+    "no_winner_or_no_result": 342,
+    "fewer_than_two_innings": 179,
+    "duplicate_match_fingerprints": 139
+  },
+  "format_raw_counts": {
+    "ODI": 3289,
+    "T20": 6343
+  },
+  "gender_counts": {
+    "male": 6558,
+    "female": 3074
+  },
+  "year_counts": {
+    "2002": 3,
+    "2003": 119,
+    "2004": 79,
+    "2005": 70,
+    "2006": 127,
+    "2007": 190,
+    "2008": 119,
+    "2009": 171,
+    "2010": 165,
+    "2011": 163,
+    "2012": 195,
+    "2013": 208,
+    "2014": 217,
+    "2015": 201,
+    "2016": 230,
+    "2017": 232,
+    "2018": 323,
+    "2019": 514,
+    "2020": 171,
+    "2021": 564,
+    "2022": 940,
+    "2023": 911,
+    "2024": 1185,
+    "2025": 1216,
+    "2026": 1319
+  },
+  "distinct_venues": 385,
+  "top_venues": [
+    [
+      "Harare Sports Club",
+      211
+    ],
+    [
+      "Shere Bangla National Stadium, Mirpur",
+      198
+    ],
+    [
+      "Gahanga International Cricket Stadium",
+      190
+    ],
+    [
+      "Dubai International Cricket Stadium",
+      188
+    ],
+    [
+      "R Premadasa Stadium, Colombo",
+      170
+    ],
+    [
+      "Al Amerat Cricket Ground Oman Cricket (Ministry Turf 1)",
+      168
+    ],
+    [
+      "Bayuemas Oval, Kuala Lumpur",
+      157
+    ],
+    [
+      "The Oval",
+      129
+    ],
+    [
+      "Tribhuvan University International Cricket Ground, Kirtipur",
+      125
+    ],
+    [
+      "Terdthai Cricket Ground, Bangkok",
+      124
+    ],
+    [
+      "Sheikh Zayed Stadium, Abu Dhabi",
+      119
+    ],
+    [
+      "Lord's",
+      118
+    ],
+    [
+      "Edgbaston",
+      111
+    ],
+    [
+      "The Rose Bowl, Southampton",
+      105
+    ],
+    [
+      "Udayana Cricket Ground, Bali",
+      103
+    ]
+  ],
+  "critical_record_errors": 0,
+  "examples": {
+    "duplicate_match_fingerprints": [
+      "1089243",
+      "1179018",
+      "1179611",
+      "1207082",
+      "1229206"
+    ]
+  },
+  "training_gate": "pass",
+  "notes": [
+    "Missing toss is measured separately; it must not be silently imputed for pre-toss predictions.",
+    "Raw match_type counts are retained so T20I, T20 domestic and Hundred scope can be checked.",
+    "Training excludes records with missing/invalid dates, invalid toss, invalid winner/team identity, or unusable innings.",
+    "Duplicate fingerprints are flagged for review; venue/event names can legitimately repeat across separate matches.",
+    "This audit validates source structure and identity, not whether Cricsheet covers every real-world match."
+  ]
+}
