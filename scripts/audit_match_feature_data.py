@@ -51,6 +51,8 @@ def summarize(label, path):
               if method_cols else pd.Series("", index=df.index))
     method_n = norm(method)
     method_coverage = int(method_n.ne("").sum())
+    method_status = ("VERIFIED" if method_coverage == len(df) else
+                     ("PARTIAL" if method_coverage else "NOT VERIFIED"))
     dls = method_n.str.contains(r"\bdls\b|duckworth|lewis|stern", regex=True)
     rain = method_n.str.contains(r"rain|weather|abandon|washed|no.?result", regex=True)
     tie = method_n.str.contains(r"\btie\b|super.?over|bowl.?out", regex=True)
@@ -114,11 +116,11 @@ def summarize(label, path):
             "method_metadata_nonblank_rows": method_coverage,
             "method_metadata_coverage_pct": round(100 * method_coverage / len(df), 2) if len(df) else 0.0,
             "dls": {"count": int(dls.sum()), "match_ids": flag_ids(df, dls),
-                    "status": "VERIFIED" if method_coverage else "NOT VERIFIED"},
+                    "status": method_status},
             "rain_affected": {"count": int(rain.sum()), "match_ids": flag_ids(df, rain),
                               "status": "VERIFIED" if method_coverage else "NOT VERIFIED"},
             "tie_or_super_over": {"count": int(tie.sum()), "match_ids": flag_ids(df, tie),
-                                  "status": "VERIFIED" if method_cols else "NOT VERIFIED"},
+                                  "status": method_status},
             "incomplete": {"count": int(incomplete.sum()), "match_ids": flag_ids(df, incomplete),
                            "status": "VERIFIED" if incomplete_verified else "NOT VERIFIED",
                            "evidence": incomplete_evidence}
