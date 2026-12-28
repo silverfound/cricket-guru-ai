@@ -9,6 +9,7 @@ on:
       - 'benchmark_models.py'
       - 'audit_cricsheet_data.py'
       - 'train_model.py'
+      - 'tests/**'
       - 'requirements.txt'
       - '.github/workflows/train.yml'
 
@@ -45,6 +46,9 @@ jobs:
           unzip -oq data/cricsheet/t20s.zip -d data/cricsheet/
           unzip -oq data/cricsheet/hnd.zip -d data/cricsheet/
           rm data/cricsheet/*.zip
+
+      - name: Run training data regression tests
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: Audit Cricsheet data quality
         run: python audit_cricsheet_data.py
