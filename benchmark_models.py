@@ -1,5 +1,7 @@
 """Fast, leakage-aware model bake-off for pre-match cricket winner prediction.
 
+Research outputs are isolated under research_candidate/; production model files stay untouched.
+
 This script benchmarks candidates on one chronological holdout. It never replaces
 the production model; promotion is a separate, evidence-based step.
 """
