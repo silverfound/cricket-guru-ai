@@ -49,7 +49,8 @@ def build_strict_history(df):
     elo, ground_elo = defaultdict(lambda:1500.0), defaultdict(lambda:1500.0)
     form, ground_form, h2h = defaultdict(list), defaultdict(list), defaultdict(list)
     seen, ground_seen = defaultdict(int), defaultdict(int)
-    batting, bowling = defaultdict(list), defaultdict(list)
+    batting_rate, batting_wickets = defaultdict(list), defaultdict(list)
+    bowling_economy, bowling_wickets = defaultdict(list), defaultdict(list)
     venue_first, venue_second, venue_count = defaultdict(list), defaultdict(list), defaultdict(int)
     records = []
     for day, group in d.groupby("_day", sort=True):
@@ -69,8 +70,8 @@ def build_strict_history(df):
             if t1 != first: h2h_rate = 1.0-h2h_rate
             f1, f2 = form[a][-5:], form[b][-5:]
             gf1, gf2 = ground_form[ga][-5:], ground_form[gb][-5:]
-            perf1_bat, perf2_bat = batting[a][-5:], batting[b][-5:]
-            perf1_bowl, perf2_bowl = bowling[a][-5:], bowling[b][-5:]
+            perf1_bat, perf2_bat = batting_rate[a][-5:], batting_rate[b][-5:]
+            perf1_bowl, perf2_bowl = bowling_economy[a][-5:], bowling_economy[b][-5:]
             first_runs = _num(r.get("first_innings_runs"), np.nan)
             second_runs = _num(r.get("second_innings_runs"), np.nan)
             first_balls = _num(r.get("first_innings_balls"), np.nan)
@@ -112,8 +113,8 @@ def build_strict_history(df):
                 "team2_bat_wickets100_5":float(np.nanmean([x for x in batting[b][-5:]])) if batting[b] else np.nan,
                 "team1_bowl_economy5":float(np.nanmean(perf1_bowl)) if perf1_bowl else np.nan,
                 "team2_bowl_economy5":float(np.nanmean(perf2_bowl)) if perf2_bowl else np.nan,
-                "team1_bowl_wickets100_5":float(np.nanmean(bowling[a][-5:])) if bowling[a] else np.nan,
-                "team2_bowl_wickets100_5":float(np.nanmean(bowling[b][-5:])) if bowling[b] else np.nan,
+                "team1_bowl_wickets100_5":float(np.nanmean(bowling_wickets[a][-5:])) if bowling_wickets[a] else np.nan,
+                "team2_bowl_wickets100_5":float(np.nanmean(bowling_wickets[b][-5:])) if bowling_wickets[b] else np.nan,
             }
             records.append(row)
             winner = str(r.winner)
@@ -127,9 +128,9 @@ def build_strict_history(df):
                 pending.append((a,b,ga,gb,pair,actual,t1, t2, winner,
                                 bat1_rate,bat2_rate,bat1_w,bat2_w,
                                 bowl1_e,bowl2_e,bowl1_w,bowl2_w,
-                                first_runs,second_runs))
+                                first_runs,second_runs,venue))
         for item in pending:
-            (a,b,ga,gb,pair,actual,t1,t2,winner,br1,br2,bw1,bw2,be1,be2,bo1,bo2,fr,sr)=item
+            (a,b,ga,gb,pair,actual,t1,t2,winner,br1,br2,bw1,bw2,be1,be2,bo1,bo2,fr,sr,venue)=item
             expected=1/(1+10**((elo[b]-elo[a])/400)); delta=24*(actual-expected)
             elo[a]+=delta; elo[b]-=delta
             expected_g=1/(1+10**((ground_elo[gb]-ground_elo[ga])/400)); dg=20*(actual-expected_g)
@@ -138,11 +139,13 @@ def build_strict_history(df):
             ground_form[ga].append(actual); ground_form[gb].append(1-actual)
             seen[a]+=1; seen[b]+=1; ground_seen[ga]+=1; ground_seen[gb]+=1
             h2h[pair].append((t1, actual if t1==pair[1][0] else 1-actual))
-            batting[a].append(bw1); batting[b].append(bw2)
-            bowling[a].append(bo1); bowling[b].append(bo2)
-            if np.isfinite(fr): venue_first[a[0],str(group.iloc[0].venue)].append(fr)
-            if np.isfinite(sr): venue_second[a[0],str(group.iloc[0].venue)].append(sr)
-            venue_count[a[0],str(group.iloc[0].venue)]+=1
+            batting_rate[a].append(br1); batting_rate[b].append(br2)
+            batting_wickets[a].append(bw1); batting_wickets[b].append(bw2)
+            bowling_economy[a].append(be1); bowling_economy[b].append(be2)
+            bowling_wickets[a].append(bo1); bowling_wickets[b].append(bo2)
+            if np.isfinite(fr): venue_first[a[0],venue].append(fr)
+            if np.isfinite(sr): venue_second[a[0],venue].append(sr)
+            venue_count[a[0],venue]+=1
     hist = pd.DataFrame(records, index=d.index)
     hist = hist.reindex(df.index)
     hist.index = df.index
