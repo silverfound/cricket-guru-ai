@@ -10,6 +10,7 @@ from scripts.train_finalized_candidate import (
     chronological_train_validation_test_split,
     feature_columns,
     prepare_matrix,
+    prepare_holdout_matrix,
     validate_feature_schema,
 )
 
@@ -64,6 +65,13 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         self.assertEqual(len(train) + len(validation) + len(test), 100)
         self.assertLess(train["_parsed_date"].max(), validation["_parsed_date"].min())
         self.assertLess(validation["_parsed_date"].max(), test["_parsed_date"].min())
+
+    def test_holdout_matrix_returns_holdout_rows_not_training_rows(self):
+        train = pd.DataFrame({"team1": ["India", "Australia"], "score": [1, 2]})
+        holdout = pd.DataFrame({"team1": ["New Team", "Pakistan", "England"], "score": [3, 4, 5]})
+        x_holdout = prepare_holdout_matrix(train, holdout, ["team1", "score"])
+        self.assertEqual(len(x_holdout), len(holdout))
+        self.assertEqual(x_holdout["score"].tolist(), [3, 4, 5])
 
     def test_unseen_test_categories_become_missing(self):
         train = pd.DataFrame({
