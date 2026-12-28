@@ -100,7 +100,9 @@ def compare_rebuilt(df, rebuilt):
         bad=~equal
         ids=df.loc[bad,"match_id"].astype(str).head(30).tolist()
         results[field]={
-            "status":"PASS" if not bad.any() else "FAIL",
+            "status":"PASS" if not bad.any() else "NOT_VERIFIED",
+            "comparison_result":"EXACT_MATCH" if not bad.any() else "MISMATCH_UNEXPLAINED",
+            "reason":None if not bad.any() else "The provisional reconstruction did not reproduce the exported values. The original feature-generation formula/scope and raw Cricsheet source are unavailable; this mismatch is not proof of future leakage.",
             "rows_compared":int(len(df)),
             "actual_non_null":int(actual.notna().sum()),
             "rebuilt_non_null":int(expected.notna().sum()),
@@ -260,6 +262,7 @@ def main():
             "scope":"format + gender + H2H pair / venue / toss-decision group",
             "fields":history,
             "six_field_rebuild_status":"VERIFIED" if history_clean else "NOT_VERIFIED",
+            "status_interpretation":"NOT_VERIFIED means the reconstruction could not be matched; do not label this as confirmed leakage without source-generator evidence.",
             "caveat":"A PASS verifies these exact feature values against the documented reconstruction formula. It does not prove upstream source authenticity; raw Cricsheet JSON/manifest provenance is reported separately."
         },
         "cricsheet_raw_source":raw,
