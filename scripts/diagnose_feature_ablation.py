@@ -68,15 +68,35 @@ def run_dataset(label, path):
                 callbacks=[lgb.early_stopping(30, verbose=False), lgb.log_evaluation(0)],
                 categorical_feature=cat_cols,
             )
-            _, x_test, _ = prepare_matrix(train, test, selected)
-            p = model.predict_proba(x_test)[:, 1]
+            best_iteration = int(model.best_iteration_ or 350)
+            # Match production-candidate evaluation: refit on train+validation
+            # using only the iteration selected on validation, then score holdout.
+            development = pd.concat([train, val]).sort_values(
+                ["_parsed_date", "match_id"], kind="mergesort"
+            )
+            x_development, _, development_cat_cols = prepare_matrix(
+                development, development, selected
+            )
+            final_model = lgb.LGBMClassifier(
+                n_estimators=max(1, best_iteration), learning_rate=0.04,
+                max_depth=6, num_leaves=31, subsample=0.8,
+                colsample_bytree=0.8, random_state=42, n_jobs=1, verbose=-1,
+            )
+            final_model.fit(
+                x_development, development["target_team1_won"],
+                sample_weight=recency_weight(development["_parsed_date"]),
+                categorical_feature=development_cat_cols,
+            )
+            x_test = prepare_holdout_matrix(development, test, selected)
+            p = final_model.predict_proba(x_test)[:, 1]
             output["variants"].append({
                 "stage": stage, "variant": variant_name, "feature_count": len(selected),
-                "best_iteration": int(model.best_iteration_ or 350),
+                "best_iteration": best_iteration,
+                "evaluation_protocol": "validation-selected iteration; final refit on train+validation; untouched chronological test",
                 "metrics": score(test["target_team1_won"], p),
                 "top_features": sorted(
                     [{"feature": n, "importance": int(v)}
-                     for n, v in zip(selected, model.feature_importances_)],
+                     for n, v in zip(selected, final_model.feature_importances_)],
                     key=lambda x: x["importance"], reverse=True
                 )[:10],
             })
