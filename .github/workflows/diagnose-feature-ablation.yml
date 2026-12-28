@@ -1,82 +1,43 @@
-name: Benchmark Candidate Model Families and Feature Ablations
-
+name: Final Decisive Cricket Model Evaluation
 on:
   push:
     branches:
       - research/finalized-lightgbm-candidate-2026-12-28
     paths:
-      - "scripts/diagnose_feature_ablation.py"
-      - "scripts/diagnose_training_fit.py"
-      - "scripts/benchmark_model_families.py"
-      - "scripts/rolling_origin_validation.py"
-      - "scripts/calibrate_and_ensemble.py"
-      - "scripts/tune_catboost_validation.py"
-      - "scripts/verify_tuned_catboost.py"
-      - "scripts/build_catboost_runtime_bundles.py"
-      - "tests/test_catboost_runtime_bundles.py"
+      - "scripts/final_decisive_evaluation.py"
       - ".github/workflows/diagnose-feature-ablation.yml"
-
 permissions:
   contents: read
-
 jobs:
-  isolated-model-benchmark:
+  final-evaluation:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
           ref: research/finalized-lightgbm-candidate-2026-12-28
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
-      - name: Install model benchmark dependencies
-        run: python -m pip install --upgrade pip pandas numpy scikit-learn lightgbm catboost xgboost
-
-      - name: Run existing candidate pipeline tests
-        run: python -m unittest tests/test_finalized_candidate_pipeline.py -v
-
-      - name: Diagnose training fit versus validation and holdout
-        run: python scripts/diagnose_training_fit.py
-
-      - name: Run chronological feature ablations
-        run: python scripts/diagnose_feature_ablation.py
-
-      - name: Benchmark LightGBM, CatBoost, XGBoost and ExtraTrees
-        run: python scripts/benchmark_model_families.py
-
-      - name: Run three-fold rolling-origin validation
-        run: python scripts/rolling_origin_validation.py
-
-      - name: Run validation-only probability calibration and ensemble experiment
-        run: python scripts/calibrate_and_ensemble.py
-
-      - name: Tune CatBoost using validation folds only
-        run: python scripts/tune_catboost_validation.py
-
-      - name: Verify tuned CatBoost reproducibility and probability calibration
-        run: python scripts/verify_tuned_catboost.py
-
-      - name: Build isolated calibrated CatBoost runtime bundles
-        run: PYTHONPATH=. python scripts/build_catboost_runtime_bundles.py
-
-      - name: Test bundle loading and inference compatibility
-        run: python -m unittest tests/test_catboost_runtime_bundles.py -v
-
-      - name: Upload diagnostics and model benchmark
+      - name: Install evaluation dependencies
+        run: python -m pip install --upgrade pip pandas numpy scikit-learn catboost joblib
+      - name: Run the one final untouched chronological evaluation
+        run: PYTHONPATH=. python scripts/final_decisive_evaluation.py
+      - name: Verify passing runtime bundles load and predict
+        run: |
+          python - <<'PY'
+          import glob, joblib
+          paths=glob.glob("artifacts/final-decisive-evaluation/*/model_bundle.joblib")
+          for path in paths:
+              b=joblib.load(path)
+              assert b["model"] is not None and b["calibrator"] is not None
+              assert b["feature_columns"] and b["stage"] in ("pre_toss","post_toss")
+          print({"verified_runtime_bundles":len(paths),"paths":paths})
+          PY
+      - name: Upload final decision and any passing candidate bundles
         uses: actions/upload-artifact@v4
         with:
-          name: candidate-model-family-benchmark
-          path: |
-            artifacts/candidates/training-diagnosis/training_diagnosis.json
-            artifacts/candidates/feature-ablation/diagnostics.json
-            artifacts/candidates/model-benchmark/model_benchmark.json
-            artifacts/candidates/rolling-origin/rolling_origin.json
-            artifacts/candidates/calibration-ensemble/calibration_ensemble.json
-            artifacts/candidates/catboost-tuning/catboost_tuning.json
-            artifacts/candidates/tuned-catboost-verification/verification.json
-            artifacts/candidates/production-style-catboost/
+          name: final-decisive-cricket-model-evaluation
+          path: artifacts/final-decisive-evaluation/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
