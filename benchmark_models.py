@@ -7,6 +7,7 @@ the production model; promotion is a separate, evidence-based step.
 """
 import json
 import os
+import pickle
 import time
 import warnings
 
@@ -78,10 +79,12 @@ def main():
     train, test = features.iloc[:split].copy(), features.iloc[split:].copy()
     feature_cols = CAT_FEATURES + NUM_FEATURES
 
-    # Encode categories consistently; unknown test categories map to -1.
+    # Encode categories consistently; persist encoders with the winning candidate.
+    category_encoders = {}
     for col in CAT_FEATURES:
         encoder = LabelEncoder()
         encoder.fit(train[col].astype(str))
+        category_encoders[col] = encoder
         train[col] = train[col].astype(str).map(lambda x: int(encoder.transform([x])[0]) if x in encoder.classes_ else -1)
         test[col] = test[col].astype(str).map(lambda x: int(encoder.transform([x])[0]) if x in encoder.classes_ else -1)
 
@@ -160,6 +163,17 @@ def main():
         json.dump(report, handle, indent=2)
     if not successful:
         raise RuntimeError("All candidate models failed; see benchmark output.")
+    best_name = successful[0]["model"]
+    with open(os.path.join(MODEL_DIR, "benchmark_winner.pkl"), "wb") as handle:
+        pickle.dump(models[best_name], handle)
+    with open(os.path.join(MODEL_DIR, "benchmark_encoders.pkl"), "wb") as handle:
+        pickle.dump(category_encoders, handle)
+    with open(os.path.join(MODEL_DIR, "benchmark_feature_cols.pkl"), "wb") as handle:
+        pickle.dump(feature_cols, handle)
+    report["selected_candidate_artifact"] = "research_candidate/benchmark_winner.pkl"
+    report["selected_candidate_name"] = best_name
+    with open(REPORT_PATH, "w", encoding="utf-8") as handle:
+        json.dump(report, handle, indent=2)
     print(f'BEST CANDIDATE: {successful[0]["model"]} '
           f'(logloss={successful[0]["log_loss"]}, train={successful[0]["train_seconds"]}s)')
     print(f"Report saved: {REPORT_PATH}")
