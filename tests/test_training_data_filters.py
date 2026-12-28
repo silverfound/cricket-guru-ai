@@ -28,6 +28,17 @@ def match_record(**overrides):
 
 
 class TrainingDataFilterTests(unittest.TestCase):
+    def test_2024_to_2026_have_highest_recency_weight(self):
+        from train_model import recency_weight
+        self.assertEqual(recency_weight("2024-01-01"), 5.0)
+        self.assertEqual(recency_weight("2025-06-01"), 5.0)
+        self.assertEqual(recency_weight("2026-12-20"), 5.0)
+
+    def test_older_data_has_lower_recency_weight(self):
+        from train_model import recency_weight
+        self.assertEqual(recency_weight("2023-12-31"), 2.0)
+        self.assertEqual(recency_weight("2021-01-01"), 1.25)
+        self.assertEqual(recency_weight("2019-01-01"), 1.0)
     def test_accepts_valid_completed_match(self):
         with tempfile.TemporaryDirectory() as directory:
             with open(os.path.join(directory, "valid.json"), "w", encoding="utf-8") as f:
