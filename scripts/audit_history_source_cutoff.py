@@ -130,30 +130,38 @@ def scan_raw_source(root, zip_path, csv_df):
             "reason":"No raw Cricsheet JSON directory/archive was present. The tracked data/finalized/manifest.json lists processed CSV/PKL outputs only; it does not identify or contain raw JSON files.",
             "raw_fields":{},
             "export_fields":{c: (int(csv_df[c].notna().sum()) if c in csv_df else None)
-                             for c in ["outcome_method","toss_decision","toss_winner","outcome_by_runs","outcome_by_wickets"]},
+                             for c in ["outcome_method","toss_decision","toss_winner","outcome_by_runs","outcome_by_wickets"]}
         }
+    raw_by_id={}
     counts=defaultdict(int); values=defaultdict(set); ids_by_flag=defaultdict(list)
-    csv_ids=set(csv_df["match_id"].astype(str))
-    raw_ids=set()
     rain_keys=set()
     for mid,obj in records:
-        raw_ids.add(str(mid))
         info=obj.get("info") or {}
         outcome=info.get("outcome") or {}
         toss=info.get("toss") or {}
         innings=obj.get("innings") or []
         method=outcome.get("method")
         result=outcome.get("result")
+        by=outcome.get("by") or {}
+        row={
+            "outcome_method":method,
+            "outcome_result":result,
+            "outcome_by_runs":by.get("runs") if isinstance(by,dict) else None,
+            "outcome_by_wickets":by.get("wickets") if isinstance(by,dict) else None,
+            "toss_decision":toss.get("decision"),
+            "toss_winner":toss.get("winner"),
+            "super_over":any(isinstance(i,dict) and i.get("super_over") is True for i in innings),
+        }
+        raw_by_id[str(mid)]=row
         if method is not None: counts["outcome.method_present"]+=1; values["outcome.method"].add(str(method))
         if result is not None: counts["outcome.result_present"]+=1; values["outcome.result"].add(str(result))
-        if outcome.get("by") is not None: counts["outcome.by_present"]+=1
+        if by: counts["outcome.by_present"]+=1
         if toss.get("decision") is not None: counts["toss.decision_present"]+=1; values["toss.decision"].add(str(toss["decision"]))
         if toss.get("winner") is not None: counts["toss.winner_present"]+=1
-        if any(isinstance(i,dict) and i.get("super_over") is True for i in innings):
+        if row["super_over"]:
             counts["innings.super_over_true"]+=1; ids_by_flag["super_over"].append(str(mid))
         if str(result).lower() in ("tie","no result","no_result"):
             counts["outcome.result_tie_or_no_result"]+=1; ids_by_flag["tie_or_no_result"].append(str(mid))
-        # Preserve all raw key names containing rain/weather/abandon, wherever nested.
         def walk(v):
             if isinstance(v,dict):
                 for k,val in v.items():
@@ -162,12 +170,51 @@ def scan_raw_source(root, zip_path, csv_df):
             elif isinstance(v,list):
                 for val in v: walk(val)
         walk(obj)
+
+    csv_ids=csv_df["match_id"].astype(str)
+    raw_ids=set(raw_by_id)
+    matched=0
+    comparisons={}
+    mappings={
+        "outcome_method":"outcome_method",
+        "toss_decision":"toss_decision",
+        "toss_winner":"toss_winner",
+        "outcome_by_runs":"outcome_by_runs",
+        "outcome_by_wickets":"outcome_by_wickets",
+    }
+    indexed=csv_df.copy()
+    indexed["_audit_match_id"]=csv_ids
+    for raw_field,csv_field in mappings.items():
+        raw_present=export_present=equal=0
+        mismatches=[]
+        for _,r in indexed.iterrows():
+            rid=r["_audit_match_id"]
+            if rid not in raw_by_id: continue
+            raw_value=raw_by_id[rid].get(raw_field)
+            csv_value=r.get(csv_field) if csv_field in indexed.columns else None
+            if raw_value is not None and str(raw_value).strip()!="":
+                raw_present+=1
+                if csv_value is not None and pd.notna(csv_value) and str(csv_value).strip()!="":
+                    export_present+=1
+                    if norm(raw_value)==norm(csv_value): equal+=1
+                    else:
+                        if len(mismatches)<20: mismatches.append(rid)
+        comparisons[raw_field]={
+            "raw_nonblank_on_matched_ids":raw_present,
+            "export_nonblank_on_same_ids":export_present,
+            "value_equal_count":equal,
+            "raw_present_export_missing_count":raw_present-export_present,
+            "value_mismatch_count":export_present-equal,
+            "mismatch_match_ids_sample":mismatches,
+            "export_column_exists":csv_field in indexed.columns,
+        }
+    matched=len(raw_ids & set(csv_ids))
     return {
         "status":"AVAILABLE",
         "raw_json_files_found":len(records),
-        "raw_ids_matching_csv":len(raw_ids & csv_ids),
-        "raw_ids_not_in_csv":len(raw_ids-csv_ids),
-        "csv_ids_without_raw_json":len(csv_ids-raw_ids),
+        "raw_ids_matching_csv":matched,
+        "raw_ids_not_in_csv":len(raw_ids-set(csv_ids)),
+        "csv_ids_without_raw_json":len(set(csv_ids)-raw_ids),
         "raw_fields":{
             "counts":dict(counts),
             "distinct_outcome_method_values":sorted(values["outcome.method"]),
@@ -176,9 +223,13 @@ def scan_raw_source(root, zip_path, csv_df):
             "rain_weather_abandon_key_names":sorted(rain_keys),
             "flagged_match_ids":dict(ids_by_flag),
         },
-        "export_fields":{c: (int(csv_df[c].notna().sum()) if c in csv_df else None)
-                         for c in ["outcome_method","toss_decision","toss_winner","outcome_by_runs","outcome_by_wickets"]},
-        "interpretation":"Raw JSON key presence and values are measured separately from model-ready CSV export coverage. Missing export columns/values are evidence of export loss only when the matching raw records and match IDs are available."
+        "raw_to_export_comparison":comparisons,
+        "unrepresented_export_fields":{
+            "outcome_result":"outcome_result" not in indexed.columns,
+            "super_over":"super_over" not in indexed.columns,
+            "rain_or_weather_flag":not any(c in indexed.columns for c in ("rain_affected","rain_flag","weather_affected")),
+        },
+        "interpretation":"Per-match raw JSON and exported values are compared for matching IDs. A raw-present/export-missing count is direct evidence of export loss for that field. Cricsheet rain impact may be represented indirectly through outcome/result metadata rather than a dedicated rain key; absence of a rain key is not proof that no match was rain-affected."
     }
 
 def main():
