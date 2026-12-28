@@ -6,6 +6,7 @@ on:
       - research/finalized-lightgbm-candidate-2026-12-28
     paths:
       - "scripts/diagnose_feature_ablation.py"
+      - "scripts/diagnose_training_fit.py"
       - "scripts/benchmark_model_families.py"
       - ".github/workflows/diagnose-feature-ablation.yml"
 
@@ -31,6 +32,9 @@ jobs:
       - name: Run existing candidate pipeline tests
         run: python -m unittest tests/test_finalized_candidate_pipeline.py -v
 
+      - name: Diagnose training fit versus validation and holdout
+        run: python scripts/diagnose_training_fit.py
+
       - name: Run chronological feature ablations
         run: python scripts/diagnose_feature_ablation.py
 
@@ -42,6 +46,7 @@ jobs:
         with:
           name: candidate-model-family-benchmark
           path: |
+            artifacts/candidates/training-diagnosis/training_diagnosis.json
             artifacts/candidates/feature-ablation/diagnostics.json
             artifacts/candidates/model-benchmark/model_benchmark.json
           if-no-files-found: error
