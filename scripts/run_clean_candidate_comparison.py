@@ -93,7 +93,6 @@ def build_strict_history(df):
             vfirst = venue_first[scope,venue]
             vsecond = venue_second[scope,venue]
             row = {
-                "format":fmt, "gender":gender,
                 "team1_elo":elo[a], "team2_elo":elo[b], "elo_diff":elo[a]-elo[b],
                 "team1_form5":float(np.mean(f1)) if f1 else .5,
                 "team2_form5":float(np.mean(f2)) if f2 else .5,
