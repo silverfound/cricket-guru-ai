@@ -53,7 +53,7 @@ def summarize(label, path):
     method_coverage = int(method_n.ne("").sum())
     method_status = ("VERIFIED" if method_coverage == len(df) else
                      ("PARTIAL" if method_coverage else "NOT VERIFIED"))
-    dls = method_n.str.contains(r"\bdls\b|duckworth|lewis|stern", regex=True)
+    dls = method_n.str.contains(r"\bdls\b|\bd\s*/\s*l\b|duckworth|lewis|stern", regex=True)
     rain = method_n.str.contains(r"rain|weather|abandon|washed|no.?result", regex=True)
     tie = method_n.str.contains(r"\btie\b|super.?over|bowl.?out", regex=True)
     status_cols = [c for c in STATUS_CANDIDATES if c in df.columns]
