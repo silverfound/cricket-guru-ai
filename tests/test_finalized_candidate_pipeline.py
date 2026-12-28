@@ -5,9 +5,12 @@ import pandas as pd
 from scripts.train_finalized_candidate import (
     PRE_TOSS_FEATURES,
     POST_TOSS_FEATURES,
+    HUNDRED_REGULAR_ONLY_FIELDS,
     chronological_split,
+    chronological_train_validation_test_split,
     feature_columns,
     prepare_matrix,
+    validate_feature_schema,
 )
 
 
@@ -23,10 +26,18 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         self.assertNotIn("winner", pre)
         self.assertNotIn("winner", post)
 
-    def test_hundred_uses_available_pre_toss_features_only(self):
-        frame = pd.DataFrame(columns=PRE_TOSS_FEATURES[0:8] + POST_TOSS_FEATURES)
-        selected = feature_columns(frame, post_toss=False)
-        self.assertEqual(selected, PRE_TOSS_FEATURES[0:8])
+    def test_hundred_schema_excludes_only_seven_regular_history_fields(self):
+        expected = [c for c in PRE_TOSS_FEATURES if c not in HUNDRED_REGULAR_ONLY_FIELDS]
+        frame = pd.DataFrame(columns=expected + POST_TOSS_FEATURES)
+        validate_feature_schema(frame, "hundred")
+        self.assertEqual(feature_columns(frame, False), expected)
+
+    def test_regular_schema_requires_all_audited_features(self):
+        frame = pd.DataFrame(columns=PRE_TOSS_FEATURES + POST_TOSS_FEATURES)
+        validate_feature_schema(frame, "regular")
+        incomplete = frame.drop(columns=[PRE_TOSS_FEATURES[-1]])
+        with self.assertRaisesRegex(ValueError, "schema incomplete"):
+            validate_feature_schema(incomplete, "regular")
 
     def test_chronological_split_keeps_same_date_together(self):
         frame = pd.DataFrame({
@@ -41,6 +52,18 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         self.assertEqual(len(train), 3)
         self.assertEqual(len(test), 2)
         self.assertLess(train["_parsed_date"].max(), test["_parsed_date"].min())
+
+    def test_train_validation_test_are_chronological_and_disjoint(self):
+        dates = pd.date_range("2020-01-01", periods=100, freq="D")
+        frame = pd.DataFrame({
+            "_parsed_date": dates,
+            "match_id": [str(i) for i in range(100)],
+            "target_team1_won": [i % 2 for i in range(100)],
+        })
+        train, validation, test, _, _ = chronological_train_validation_test_split(frame)
+        self.assertEqual(len(train) + len(validation) + len(test), 100)
+        self.assertLess(train["_parsed_date"].max(), validation["_parsed_date"].min())
+        self.assertLess(validation["_parsed_date"].max(), test["_parsed_date"].min())
 
     def test_unseen_test_categories_become_missing(self):
         train = pd.DataFrame({
