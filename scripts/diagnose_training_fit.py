@@ -58,10 +58,12 @@ def evaluate(label, path, stage, post):
     xhold = prepare_holdout_matrix(train, test, columns)
     output = {
         "dataset": label, "stage": stage, "features": len(columns),
-        "rows": {"train":len(train),"validation":len(val),"holdout":len(test)},
+        "rows": {"train":len(train),"validation":len(val),"test":len(test), "holdout":len(test)},
         "dates": {"train_end":str(train["_parsed_date"].max().date()),
                   "validation_start":str(val["_parsed_date"].min().date()),
                   "validation_end":str(val["_parsed_date"].max().date()),
+                  "test_start":str(test["_parsed_date"].min().date()),
+                  "test_end":str(test["_parsed_date"].max().date()),
                   "holdout_start":str(test["_parsed_date"].min().date()),
                   "holdout_end":str(test["_parsed_date"].max().date())},
         "models": []
@@ -72,10 +74,12 @@ def evaluate(label, path, stage, post):
             "model":name, "best_iteration":best_iteration,
             "train":score(y["train"],predict_train),
             "validation":score(y["validation"],predict_val),
+            "test":score(y["holdout"],predict_test),
             "holdout":score(y["holdout"],predict_test),
-            "train_to_holdout_accuracy_gap_pp":round(
-                (score(y["train"],predict_train)["accuracy"] -
-                 score(y["holdout"],predict_test)["accuracy"])*100, 3),
+            "train_to_test_gap": {
+                metric: round(score(y["train"], predict_train)[metric] - score(y["holdout"], predict_test)[metric], 6)
+                for metric in ("accuracy", "log_loss", "brier", "auc")
+            },
         })
 
     lgbm = lgb.LGBMClassifier(n_estimators=350,learning_rate=.04,max_depth=6,
