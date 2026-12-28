@@ -12,10 +12,31 @@ from scripts.train_finalized_candidate import (
     prepare_matrix,
     prepare_holdout_matrix,
     validate_feature_schema,
+    validate_match_identity,
 )
 
 
 class FinalizedCandidatePipelineTests(unittest.TestCase):
+    def test_match_identity_rejects_missing_format_gender_or_ground(self):
+        valid = pd.DataFrame({
+            "team1": ["India"], "team2": ["Australia"],
+            "format": ["ODI"], "gender": ["male"], "venue": ["Ground X"],
+        })
+        validate_match_identity(valid, "regular")
+        for field in ("format", "gender", "venue"):
+            invalid = valid.copy()
+            invalid.loc[0, field] = None
+            with self.subTest(field=field):
+                with self.assertRaisesRegex(ValueError, f"{field} identity"):
+                    validate_match_identity(invalid, "regular")
+
+    def test_explicit_unknown_ground_label_is_preserved(self):
+        frame = pd.DataFrame({
+            "team1": ["India"], "team2": ["Australia"],
+            "format": ["T20I"], "gender": ["male"], "venue": ["Unknown"],
+        })
+        validate_match_identity(frame, "regular")
+
     def test_feature_groups_are_separate_and_safe(self):
         columns = PRE_TOSS_FEATURES + POST_TOSS_FEATURES + ["winner"]
         frame = pd.DataFrame(columns=columns)
