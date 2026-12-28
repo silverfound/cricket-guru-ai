@@ -8,7 +8,8 @@
     "deliveries": 3160689,
     "missing_or_invalid_toss": 5136,
     "no_winner_or_no_result": 342,
-    "fewer_than_two_innings": 179
+    "fewer_than_two_innings": 179,
+    "duplicate_match_fingerprints": 139
   },
   "format_raw_counts": {
     "ODI": 3289,
@@ -109,11 +110,21 @@
     ]
   ],
   "critical_record_errors": 0,
-  "examples": {},
+  "examples": {
+    "duplicate_match_fingerprints": [
+      "1089243",
+      "1179018",
+      "1179611",
+      "1207082",
+      "1229206"
+    ]
+  },
   "training_gate": "pass",
   "notes": [
     "Missing toss is measured separately; it must not be silently imputed for pre-toss predictions.",
     "Raw match_type counts are retained so T20I, T20 domestic and Hundred scope can be checked.",
+    "Training excludes records with missing/invalid dates, invalid toss, invalid winner/team identity, or unusable innings.",
+    "Duplicate fingerprints are flagged for review; venue/event names can legitimately repeat across separate matches.",
     "This audit validates source structure and identity, not whether Cricsheet covers every real-world match."
   ]
 }
