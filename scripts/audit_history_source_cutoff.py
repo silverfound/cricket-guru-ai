@@ -22,6 +22,12 @@ TOL = 1e-8
 def norm(v):
     return str(v).strip().lower() if pd.notna(v) else ""
 
+def values_equal(a,b):
+    try:
+        return math.isclose(float(a),float(b),rel_tol=0.0,abs_tol=TOL)
+    except (TypeError,ValueError):
+        return norm(a)==norm(b)
+
 def strict_prior_date_rebuild(df):
     required = {"match_id","date","format","gender","team1","team2","winner","venue",
                 "first_innings_runs","second_innings_runs","toss_winner","toss_decision"}
@@ -196,7 +202,7 @@ def scan_raw_source(root, zip_path, csv_df):
                 raw_present+=1
                 if csv_value is not None and pd.notna(csv_value) and str(csv_value).strip()!="":
                     export_present+=1
-                    if norm(raw_value)==norm(csv_value): equal+=1
+                    if values_equal(raw_value,csv_value): equal+=1
                     else:
                         if len(mismatches)<20: mismatches.append(rid)
         comparisons[raw_field]={
