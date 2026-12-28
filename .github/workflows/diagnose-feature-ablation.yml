@@ -10,6 +10,7 @@ on:
       - "scripts/benchmark_model_families.py"
       - "scripts/rolling_origin_validation.py"
       - "scripts/calibrate_and_ensemble.py"
+      - "scripts/tune_catboost_validation.py"
       - ".github/workflows/diagnose-feature-ablation.yml"
 
 permissions:
@@ -49,6 +50,9 @@ jobs:
       - name: Run validation-only probability calibration and ensemble experiment
         run: python scripts/calibrate_and_ensemble.py
 
+      - name: Tune CatBoost using validation folds only
+        run: python scripts/tune_catboost_validation.py
+
       - name: Upload diagnostics and model benchmark
         uses: actions/upload-artifact@v4
         with:
@@ -59,5 +63,6 @@ jobs:
             artifacts/candidates/model-benchmark/model_benchmark.json
             artifacts/candidates/rolling-origin/rolling_origin.json
             artifacts/candidates/calibration-ensemble/calibration_ensemble.json
+            artifacts/candidates/catboost-tuning/catboost_tuning.json
           if-no-files-found: error
           retention-days: 30
