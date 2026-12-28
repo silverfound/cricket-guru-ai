@@ -40,11 +40,16 @@ PRE_TOSS_FEATURES = [
     "team2_prior_team_bowling_strike_rate_before",
     "toss_choice_win_pct_before",
 ]
-HUNDRED_REGULAR_ONLY_FIELDS = {
+# These are rebuilt from completed Hundred matches in strict prior-date order.
+# Existing unversioned Hundred columns are not trusted as leakage-safe history.
+HUNDRED_HISTORY_FEATURES = [
     "team1_strength_before", "team2_strength_before",
     "team1_recent_form_5_before", "team2_recent_form_5_before",
-    "h2h_team1_win_pct_before", "h2h_matches_before", "venue_matches_before",
-}
+    "h2h_team1_win_pct_before", "h2h_matches_before",
+    "venue_matches_before", "team1_prior_matches_before",
+    "team2_prior_matches_before",
+]
+HUNDRED_REGULAR_ONLY_FIELDS: set[str] = set()
 POST_TOSS_FEATURES = [
     "toss_win_team1", "toss_decision", "team1_batted_first",
     "toss_winner_batted_first", "toss_bat_team1",
@@ -85,6 +90,67 @@ def validate_match_identity(df: pd.DataFrame, label: str) -> None:
             )
 
 
+def add_hundred_prior_history_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Build Hundred-only history using completed matches on strictly earlier dates.
+
+    All matches on the same calendar date receive the same pre-day history, so
+    one result from a match day can never leak into another match on that day.
+    Team/H2H/venue histories are isolated by format and gender.
+    """
+    required = {"_parsed_date", "format", "gender", "team1", "team2", "venue", "winner"}
+    missing = sorted(required - set(df.columns))
+    if missing:
+        raise ValueError(f"Hundred history source columns missing: {missing}")
+
+    out = df.copy()
+    for column in HUNDRED_HISTORY_FEATURES:
+        out[column] = 0
+    team_history: dict[tuple[str, str, str], list[int]] = {}
+    h2h_history: dict[tuple[str, str, str, str], list[str]] = {}
+    venue_history: dict[tuple[str, str, str], int] = {}
+
+    for match_date, day in out.groupby("_parsed_date", sort=True):
+        # First calculate every feature for the entire day from prior dates only.
+        for idx, row in day.iterrows():
+            fmt = str(row["format"])
+            gender = str(row["gender"]).strip().lower()
+            t1, t2 = str(row["team1"]), str(row["team2"])
+            venue = str(row["venue"])
+            h1 = team_history.get((fmt, gender, t1), [])
+            h2 = team_history.get((fmt, gender, t2), [])
+            h2h_key = (fmt, gender, *sorted((t1, t2)))
+            meetings = h2h_history.get(h2h_key, [])[-10:]
+            out.at[idx, "team1_strength_before"] = float(np.mean(h1)) if h1 else 0.5
+            out.at[idx, "team2_strength_before"] = float(np.mean(h2)) if h2 else 0.5
+            out.at[idx, "team1_recent_form_5_before"] = float(np.mean(h1[-5:])) if h1 else 0.5
+            out.at[idx, "team2_recent_form_5_before"] = float(np.mean(h2[-5:])) if h2 else 0.5
+            out.at[idx, "h2h_team1_win_pct_before"] = (
+                sum(winner == t1 for winner in meetings) / len(meetings)
+                if meetings else 0.5
+            )
+            out.at[idx, "h2h_matches_before"] = len(meetings)
+            out.at[idx, "venue_matches_before"] = venue_history.get((fmt, gender, venue), 0)
+            out.at[idx, "team1_prior_matches_before"] = len(h1)
+            out.at[idx, "team2_prior_matches_before"] = len(h2)
+
+        # Only after all same-day features are frozen do those results enter history.
+        for _, row in day.iterrows():
+            fmt = str(row["format"])
+            gender = str(row["gender"]).strip().lower()
+            t1, t2, winner = str(row["team1"]), str(row["team2"]), str(row["winner"])
+            venue = str(row["venue"])
+            if winner not in (t1, t2):
+                raise ValueError(f"Invalid Hundred winner/team pair on {match_date}: {winner}")
+            team_history.setdefault((fmt, gender, t1), []).append(int(winner == t1))
+            team_history.setdefault((fmt, gender, t2), []).append(int(winner == t2))
+            h2h_key = (fmt, gender, *sorted((t1, t2)))
+            h2h_history.setdefault(h2h_key, []).append(winner)
+            venue_key = (fmt, gender, venue)
+            venue_history[venue_key] = venue_history.get(venue_key, 0) + 1
+
+    return out
+
+
 def load_and_validate(path: Path, label: str) -> pd.DataFrame:
     if not path.is_file():
         raise FileNotFoundError(f"{label} dataset missing: {path}")
@@ -111,17 +177,16 @@ def load_and_validate(path: Path, label: str) -> pd.DataFrame:
     df = df.copy()
     df["_parsed_date"] = dates
     df["target_team1_won"] = df["winner"].eq(df["team1"]).astype("int8")
-    return df.sort_values(
-        ["_parsed_date", "match_id"], kind="mergesort"
-    ).reset_index(drop=True)
+    df = df.sort_values(["_parsed_date", "match_id"], kind="mergesort").reset_index(drop=True)
+    if label == "hundred":
+        df = add_hundred_prior_history_features(df)
+    return df
 
 
 def validate_feature_schema(df: pd.DataFrame, dataset: str) -> None:
     expected_pre = list(PRE_TOSS_FEATURES)
     if dataset == "hundred":
-        expected_pre = [
-            c for c in PRE_TOSS_FEATURES if c not in HUNDRED_REGULAR_ONLY_FIELDS
-        ]
+        expected_pre += HUNDRED_HISTORY_FEATURES
     missing_pre = sorted(set(expected_pre) - set(df.columns))
     missing_post = sorted(set(POST_TOSS_FEATURES) - set(df.columns))
     if missing_pre or missing_post:
@@ -132,7 +197,9 @@ def validate_feature_schema(df: pd.DataFrame, dataset: str) -> None:
 
 
 def feature_columns(df: pd.DataFrame, post_toss: bool) -> list[str]:
-    selected = PRE_TOSS_FEATURES + (POST_TOSS_FEATURES if post_toss else [])
+    selected = PRE_TOSS_FEATURES + [
+        c for c in HUNDRED_HISTORY_FEATURES if c in df.columns
+    ] + (POST_TOSS_FEATURES if post_toss else [])
     cols = [c for c in selected if c in df.columns]
     forbidden = sorted(set(cols) & FORBIDDEN_FEATURES)
     if forbidden:
