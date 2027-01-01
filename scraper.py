@@ -39,6 +39,52 @@ def is_intl_team(name):
     return False
 
 
+
+def candidate_model_identity(team1, team2, fmt, league, title, start_date, city=""):
+    """Return strict model identity without changing the match lifecycle category."""
+    combined = " ".join(str(x or "") for x in (league, title, team1, team2)).casefold()
+    raw_fmt = str(fmt or "").upper().replace(" ", "")
+    women_markers = ("women", "woman", "female", "wpl", "wbbl", "wbb", "women's")
+    gender = "female" if any(marker in combined for marker in women_markers) else "male"
+    international = is_intl_team(team1) and is_intl_team(team2)
+    league_match = any(marker in combined for marker in MAJOR_LEAGUES)
+    if "100" in raw_fmt or "HUNDRED" in raw_fmt or "the hundred" in combined:
+        model_category, model_format = "THE_HUNDRED", "100BALL"
+    elif "ODI" in raw_fmt and international:
+        model_category, model_format = "ODI", "ODI"
+    elif "T20" in raw_fmt or "IT20" in raw_fmt:
+        if league_match:
+            model_category, model_format = "T20_LEAGUE", "T20"
+        elif international:
+            model_category, model_format = "T20I", "T20I"
+        else:
+            model_category, model_format = None, None
+    else:
+        model_category, model_format = None, None
+    match_date = ""
+    try:
+        raw_date = str(start_date or "").strip()
+        if raw_date.isdigit():
+            stamp = int(raw_date)
+            if stamp > 10**11:
+                match_date = time.strftime("%Y-%m-%d", time.gmtime(stamp / 1000))
+            elif stamp > 10**9:
+                match_date = time.strftime("%Y-%m-%d", time.gmtime(stamp))
+        elif raw_date:
+            from datetime import datetime
+            match_date = datetime.fromisoformat(raw_date.replace("Z", "+00:00")).date().isoformat()
+    except Exception:
+        match_date = ""
+    return {
+        "model_category": model_category,
+        "model_gender": gender,
+        "model_format": model_format,
+        "model_match_date": match_date,
+        "competition": str(league or "").strip() or "UNMAPPED",
+        "event_name": str(title or "").strip() or "UNMAPPED",
+        "source_city": str(city or "").strip(),
+    }
+
 def is_valid_match(match):
     title = norm(match.get("title"))
     fmt = (match.get("format") or "").upper()
@@ -212,7 +258,8 @@ def parse_next_flight(html):
             "status": status,
             "category": category,
             "startDate": str(start_ts),
-            "live_state": live_state
+            "live_state": live_state,
+            **candidate_model_identity(team1, team2, fmt, series, title, start_ts, city)
         }
         if is_valid_match(item):
             seen.add(mid)
@@ -353,7 +400,8 @@ def fetch_espn_matches():
                     "status": summary or status_code,
                     "category": category,
                     "startDate": str(ts_ms) if ts_ms else "",
-                    "live_state": live_state
+                    "live_state": live_state,
+                    **candidate_model_identity(team1, team2, fmt, league_name, name, date_iso, location)
                 }
                 if is_valid_match(item):
                     out.append(item)
