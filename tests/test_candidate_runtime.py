@@ -2,7 +2,7 @@ import unittest
 
 import pandas as pd
 
-from candidate_runtime import _raw_history, predict_checkpoint, predict_match
+from candidate_runtime import _raw_history, _resolve_historical_venue, predict_checkpoint, predict_match
 
 
 class CandidateRuntimeTests(unittest.TestCase):
@@ -34,6 +34,28 @@ class CandidateRuntimeTests(unittest.TestCase):
             "match_date": match_date,
             "first_innings_batting_team": str(sample["team1"]),
         }
+
+    def test_ground_city_suffix_resolves_only_to_a_known_historical_ground(self):
+        history = pd.DataFrame({
+            "venue": ["Trent Bridge", "Lord's", "Lord's"],
+            "source_city": ["Nottingham", "London", "St John's"],
+        })
+        self.assertEqual(
+            _resolve_historical_venue(history, "Trent Bridge, Nottingham", "Nottingham"),
+            "Trent Bridge",
+        )
+        self.assertEqual(
+            _resolve_historical_venue(history, "Lord's, London", "London"),
+            "Lord's",
+        )
+        self.assertEqual(
+            _resolve_historical_venue(history, "Unknown Ground, City", "City"),
+            "Unknown Ground, City",
+        )
+        self.assertEqual(
+            _resolve_historical_venue(history, "Lord's, Unknown City", "Unknown City"),
+            "Lord's, Unknown City",
+        )
 
     def test_candidate_winner_and_first_innings_score_inference(self):
         payload = self._sample_payload("ODI", "male")

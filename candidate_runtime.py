@@ -138,6 +138,37 @@ def _set_if_present(row: pd.Series, key: str, value: Any) -> None:
         row[key] = value
 
 
+def _resolve_historical_venue(raw: pd.DataFrame, requested: str, source_city: str = "") -> str:
+    """Resolve only unambiguous ground aliases already present in training history."""
+    requested = str(requested or "").strip()
+    if not requested or "venue" not in raw.columns:
+        return requested
+    venues = raw["venue"].fillna("").astype(str).str.strip()
+    normalized = venues.str.casefold()
+    exact = normalized.eq(requested.casefold())
+    if exact.any():
+        return venues.loc[exact].iloc[-1]
+
+    base = requested.split(",", 1)[0].strip()
+    if not base:
+        return requested
+    base_mask = venues.map(lambda value: value.split(",", 1)[0].strip().casefold() == base.casefold())
+    matches = raw.loc[base_mask].copy()
+    if matches.empty:
+        return requested
+
+    city = str(source_city or "").strip().casefold()
+    if city and "source_city" in matches.columns:
+        city_mask = matches["source_city"].fillna("").astype(str).str.strip().str.casefold().eq(city)
+        city_matches = matches.loc[city_mask]
+        unique_city_venues = city_matches["venue"].dropna().astype(str).str.strip().unique()
+        if len(unique_city_venues) == 1:
+            return unique_city_venues[0]
+
+    unique_venues = matches["venue"].dropna().astype(str).str.strip().unique()
+    return unique_venues[0] if len(unique_venues) == 1 else requested
+
+
 def _make_synthetic_row(payload: dict[str, Any], raw: pd.DataFrame) -> pd.Series:
     row = raw.iloc[-1].copy()
     # Do not carry a previous match's form, toss, venue, or player features into
@@ -186,8 +217,8 @@ def _make_synthetic_row(payload: dict[str, Any], raw: pd.DataFrame) -> pd.Series
         team2 if _norm(first_batting) == _norm(team1) else team1
     ) if first_batting else team2
     source_match_type = "T20" if category in {"T20_LEAGUE", "THE_HUNDRED"} else fmt
-    venue = payload["venue"]
     city = str(payload.get("source_city") or "").strip()
+    venue = _resolve_historical_venue(raw, payload["venue"], city)
     if not city and "," in venue:
         city = venue.rsplit(",", 1)[-1].strip()
 

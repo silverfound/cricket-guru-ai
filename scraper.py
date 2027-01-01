@@ -81,7 +81,7 @@ def candidate_model_identity(team1, team2, fmt, league, title, start_date, city=
         "model_format": model_format,
         "model_match_date": match_date,
         "competition": str(league or "").strip() or "UNMAPPED",
-        "event_name": str(title or "").strip() or "UNMAPPED",
+        "event_name": str(league or title or "").strip() or "UNMAPPED",
         "source_city": str(city or "").strip(),
     }
 
