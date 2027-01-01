@@ -683,11 +683,11 @@ def _extract_labeled_timeline_report(entries, label):
         explicit_label = str(item.get("label") or item.get("event") or "").strip()
         heading = re.sub(r"[^a-z]", "", explicit_label.casefold())
         clean_text = re.sub(r"<[^>]+>", " ", text)
-        clean_text = re.sub(r"\\s+", " ", clean_text).strip()
+        clean_text = re.sub(r"\s+", " ", clean_text).strip()
         # Cricbuzz can publish the heading as a separate event/label or prefix it
         # to the commentary text (including numbered multi-part reports).
         match = re.match(
-            r"^" + re.escape(str(label)) + r"(?:\\s*\\(\\s*\\d+\\s*/\\s*\\d+\\s*\\))?\\s*(?:[:|–—-]\\s*)?(.*)$",
+            r"^" + re.escape(str(label)) + r"(?:\s*\(\s*\d+\s*/\s*\d+\s*\))?\s*(?:[:|–—-]\s*)?(.*)$",
             clean_text, flags=re.IGNORECASE
         )
         body = ""
@@ -698,7 +698,7 @@ def _extract_labeled_timeline_report(entries, label):
         if body and body.casefold() not in seen:
             seen.add(body.casefold())
             parts.append(body)
-    return "\\n".join(parts).strip()
+    return "\n".join(parts).strip()
 
 
 def _extract_pitch_report(payload):
@@ -850,7 +850,7 @@ def enrich_cricbuzz_match(match):
     match["pitch_report"] = pitch_report
     match["pitch_report_available"] = bool(pitch_report)
     match["pitch_report_source"] = (
-        f"{CRICBUZZ_API_BASE}/{match_id}/full-commentary" if pitch_report else ""
+        "Cricbuzz live commentary timeline" if pitch_report else ""
     )
     match["pitch_report_http_status"] = 200 if pitch_report else None
     return match
