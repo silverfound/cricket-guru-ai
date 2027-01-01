@@ -12,10 +12,29 @@ class DataServiceIntegrationTests(unittest.TestCase):
         self.assertIn("/live", paths)
         self.assertNotIn("/candidate/predict", paths)
         self.assertNotIn("/candidate/checkpoint", paths)
-        self.assertNotIn("/predict", paths)
+        self.assertIn("/predict", paths)
+        self.assertIn("/checkpoint", paths)
 
     def test_health_endpoint_is_healthy(self):
         self.assertEqual(main.health(), {"status": "healthy"})
+
+
+    @patch("candidate_runtime.predict_match", return_value={"status": "ok"})
+    def test_prediction_endpoint_uses_existing_candidate_runtime(self, predict):
+        payload = {
+            "team1": "India", "team2": "Australia", "category": "ODI",
+            "gender": "male", "format_type": "ODI",
+            "venue": "Melbourne Cricket Ground, Melbourne",
+            "match_date": "2027-01-02", "competition": "International",
+        }
+        self.assertEqual(main.predict(payload)["status"], "ok")
+        predict.assert_called_once_with(payload)
+
+    @patch("candidate_runtime.predict_checkpoint", return_value={"available": True, "innings": 1})
+    def test_checkpoint_endpoint_uses_existing_checkpoint_runtime(self, predict):
+        payload = {"innings": 1, "score": 50, "wickets": 2}
+        self.assertTrue(main.checkpoint(payload)["available"])
+        predict.assert_called_once_with(payload)
 
     @patch("main.get_debug", return_value={"cricbuzz": 200})
     @patch("main.fetch_all_matches")
