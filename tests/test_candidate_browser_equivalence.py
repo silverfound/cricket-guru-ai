@@ -33,21 +33,20 @@ def main() -> None:
         "checkpoint_balls": 36, "score": 52, "wickets": 2,
     }
     py_checkpoint = predict_checkpoint(cp_payload)
-    bundle_path = ROOT / "data" / "candidate_browser_models.json.gz"
-    with gzip.open(bundle_path, "rt", encoding="utf-8") as handle:
-        bundle = json.load(handle)
     node_script = r"""
 const fs = require('fs');
+const zlib = require('zlib');
 require('./scripts/candidate_browser_runtime.js');
+const bundle = JSON.parse(zlib.gunzipSync(fs.readFileSync('data/candidate_browser_models.json.gz'), 'utf8'));
 const input = JSON.parse(fs.readFileSync(0, 'utf8'));
 const model = globalThis.CricketGuruBrowserModel;
-const match = model.inferMatch(input.bundle, input.context, 'Australia', 'bowl');
-const checkpoint = model.inferCheckpoint(input.bundle, input.context, match, 1, 36, 52, 2, null);
+const match = model.inferMatch(bundle, input.context, 'Australia', 'bowl');
+const checkpoint = model.inferCheckpoint(bundle, input.context, match, 1, 36, 52, 2, null);
 process.stdout.write(JSON.stringify({match, checkpoint}));
 """
     completed = subprocess.run(
         ["node", "-e", node_script],
-        input=json.dumps({"bundle": bundle, "context": context}, allow_nan=False),
+        input=json.dumps({"context": context}, allow_nan=False),
         text=True, capture_output=True, check=True,
     )
     browser = json.loads(completed.stdout)
