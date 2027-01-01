@@ -82,4 +82,9 @@ jobs:
             exit 0
           fi
           git commit -m "Refresh production match predictions"
+          # Other main-branch jobs (for example APK publishing) may commit
+          # while this snapshot is being built. Rebase our data-only commit
+          # onto the latest main before pushing to avoid a non-fast-forward loss.
+          git fetch origin main
+          git rebase origin/main
           git push origin HEAD:main
