@@ -25,7 +25,7 @@ jobs:
           python - <<'PY'
           import json
           import sys
-          from scraper import enrich_cricbuzz_match, _cricbuzz_json, fetch_all_matches
+          from scraper import enrich_cricbuzz_match, _cricbuzz_json, _extract_full_commentary, fetch_all_matches
 
           score_payload = _cricbuzz_json("scorecard/148382") or {}
           innings_ids = [
@@ -46,7 +46,11 @@ jobs:
           print("FULL_COMMENTARY_ENDPOINTS", json.dumps(commentary_checks))
           if innings_ids:
               sample = _cricbuzz_json(f"148382/full-commentary/{innings_ids[0]}")
-              print("COMMENTARY_SAMPLE", json.dumps(sample, default=str)[:2500])
+              parsed_commentary = _extract_full_commentary(sample)
+              print("PARSED_FULL_COMMENTARY_ITEMS", len(parsed_commentary))
+              if not parsed_commentary:
+                  sys.exit("Full commentary endpoint did not parse any ball-by-ball items")
+          print("COMMENTARY_SAMPLE", json.dumps(sample, default=str)[:2500])
 
           current_matches = fetch_all_matches(force=True)
           print("CURRENT_FEED", json.dumps({
