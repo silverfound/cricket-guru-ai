@@ -590,7 +590,7 @@ def _walk_dicts(value):
 
 
 def _extract_playing_xi(payload):
-    """Extract confirmed playing XI only; never promote the full squad/bench to XI."""
+    """Extract explicit Playing XI categories only; never promote a full squad/bench."""
     if not isinstance(payload, (dict, list)):
         return []
     found = []
@@ -598,7 +598,8 @@ def _extract_playing_xi(payload):
     xi_keys = {"playingxi", "playing11", "playingeleven", "playing_xi", "playing_11"}
     for obj in _walk_dicts(payload):
         for key, value in obj.items():
-            if re.sub(r"[^a-z]", "", str(key).lower()) not in xi_keys:
+            normal_key = re.sub(r"[^a-z]", "", str(key).lower())
+            if normal_key not in xi_keys:
                 continue
             candidates = value if isinstance(value, list) else _dict_values(value)
             for player in candidates:
@@ -606,10 +607,13 @@ def _extract_playing_xi(payload):
                     name = player.strip()
                     item = {"name": name} if name else None
                 elif isinstance(player, dict):
+                    if player.get("substitute") is True:
+                        continue
                     name = (player.get("name") or player.get("fullName") or
                             player.get("playerName") or player.get("longName") or "").strip()
                     item = {
                         "name": name,
+                        "player_id": player.get("id"),
                         "role": player.get("role") or player.get("specialist") or "",
                         "captain": bool(player.get("captain") or player.get("isCaptain")),
                         "keeper": bool(player.get("keeper") or player.get("isKeeper")),
@@ -620,6 +624,47 @@ def _extract_playing_xi(payload):
                     seen.add(item["name"].casefold())
                     found.append(item)
     return found
+
+
+def _extract_playing_xi_from_squad_html(html):
+    """Decode Cricbuzz's Next.js squad page and return XI only when both teams have 11."""
+    chunks = re.findall(r'self\.__next_f\.push\(\[1,"(.*?)"\]\)', html or "", flags=re.S)
+    combined = ""
+    for chunk in chunks:
+        try:
+            combined += json.loads(f'"{chunk}"')
+        except (TypeError, ValueError):
+            continue
+
+    teams = []
+    for team_key in ("team1", "team2"):
+        match = re.search(r'"' + team_key + r'"\s*:\s*\{', combined)
+        if not match:
+            return []
+        start = combined.find("{", match.start())
+        raw = extract_balanced_json(combined, start)
+        if not raw:
+            return []
+        try:
+            team = json.loads(raw)
+        except ValueError:
+            return []
+        team_info = team.get("team") or {}
+        players = team.get("players") or {}
+        xi_category = next(
+            (value for key, value in players.items()
+             if re.sub(r"[^a-z]", "", str(key).lower()) == "playingxi"),
+            None
+        )
+        xi = _extract_playing_xi({"playing XI": xi_category}) if xi_category is not None else []
+        if len(xi) != 11:
+            return []
+        for player in xi:
+            player["team_id"] = team_info.get("teamId")
+            player["team_name"] = team_info.get("teamName") or ""
+        teams.extend(xi)
+
+    return teams if len(teams) == 22 else []
 
 
 def _extract_pitch_report(payload):
@@ -641,18 +686,22 @@ def _extract_pitch_report(payload):
 
 
 def _cricbuzz_extra_match_data(match_id):
-    """Probe Cricbuzz's match squads and pitch/venue forecast resources."""
+    """Fetch confirmed XI from Cricbuzz's public squads page and optional pitch report."""
     base = "https://www.cricbuzz.com"
-    squad_payload, squad_url, squad_status = _first_json_url([
-        f"{CRICBUZZ_API_BASE}/teams/{match_id}",
-        f"{CRICBUZZ_API_BASE}/team/{match_id}",
-        f"{base}/api/mcenter/v1/{match_id}/teams",
-    ])
-    pitch_payload, pitch_url, pitch_status = _first_json_url([
-        f"{base}/api/forecast/v1/venueInfo/{match_id}",
-        f"{base}/api/mcenter/forecast/{match_id}",
-    ])
-    xi = _extract_playing_xi(squad_payload)
+    squad_url = f"{base}/cricket-match-squads/{match_id}/x"
+    squad_status = None
+    xi = []
+    try:
+        response = requests.get(squad_url, headers=CRICBUZZ_HEADERS, timeout=8)
+        squad_status = response.status_code
+        if response.status_code == 200:
+            xi = _extract_playing_xi_from_squad_html(response.text)
+    except requests.RequestException:
+        pass
+
+    # Venue-info is retained as an optional source; absence is not inferred or fabricated.
+    pitch_url = f"{base}/api/forecast/v1/venueInfo/{match_id}"
+    pitch_payload, resolved_pitch_url, pitch_status = _first_json_url([pitch_url])
     pitch = _extract_pitch_report(pitch_payload)
     return {
         "playing_xi": xi,
@@ -661,7 +710,7 @@ def _cricbuzz_extra_match_data(match_id):
         "playing_xi_http_status": squad_status,
         "pitch_report": pitch,
         "pitch_report_available": bool(pitch),
-        "pitch_report_source": pitch_url,
+        "pitch_report_source": resolved_pitch_url or pitch_url,
         "pitch_report_http_status": pitch_status,
     }
 
