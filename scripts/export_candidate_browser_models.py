@@ -37,7 +37,8 @@ def _export_model(path: Path) -> dict:
     booster = getattr(model, "booster_", None)
     if booster is None:
         raise TypeError(f"{path}: expected a fitted LightGBM sklearn estimator")
-    dump = booster.dump_model()
+    best_iteration = int(getattr(model, "best_iteration_", 0) or 0)
+    dump = booster.dump_model(num_iteration=best_iteration if best_iteration > 0 else None)
     features = list(booster.feature_name())
     categories = getattr(booster, "pandas_categorical", None) or []
     metadata_path = path.parent / "metadata.json"
@@ -57,6 +58,7 @@ def _export_model(path: Path) -> dict:
         "num_tree_per_iteration": int(dump.get("num_tree_per_iteration", 1)),
         "num_class": int(dump.get("num_class", 1)),
         "sigmoid": 1.0,
+        "best_iteration": best_iteration if best_iteration > 0 else None,
         "tree_info": _json_safe(dump.get("tree_info", [])),
         "metadata": _json_safe(metadata),
         "source_artifact": str(path.relative_to(ROOT)),
