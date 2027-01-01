@@ -47,11 +47,11 @@ app.add_middleware(
 )
 
 LOG_DIR = "data"
-LOG_PATH = os.path.join(LOG_DIR, "predictions_log.json")
+LOG_PATH = os.path.join(LOG_DIR, "candidate_predictions_log.json")
 
 GIST_ID = os.environ.get("GIST_ID", "").strip()
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
-GIST_FILE = os.environ.get("GIST_FILENAME", "predictions_log.json").strip()
+GIST_FILE = os.environ.get("CANDIDATE_GIST_FILENAME", "candidate_predictions_log.json").strip()
 
 _gist_loaded = False
 

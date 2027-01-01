@@ -61,6 +61,32 @@ class CandidateRuntimeTests(unittest.TestCase):
         self.assertGreaterEqual(result["future_wickets"], 0)
         self.assertEqual(result["projected_innings_total"], round(48 + result["future_runs"], 1))
 
+    def test_winner_runtime_loads_for_every_supported_format_and_gender(self):
+        for category in ("ODI", "T20I", "T20_LEAGUE", "THE_HUNDRED"):
+            for gender in ("male", "female"):
+                with self.subTest(category=category, gender=gender):
+                    payload = self._sample_payload(category, gender)
+                    result = predict_match(payload)
+                    self.assertEqual(result["status"], "ok")
+                    self.assertIn("winner_pre_toss", result)
+                    self.assertIn("first_innings_score", result)
+
+    def test_checkpoint_runtime_loads_for_every_supported_format_and_gender(self):
+        for category in ("ODI", "T20I", "T20_LEAGUE", "THE_HUNDRED"):
+            checkpoint = 60 if category == "ODI" else 25 if category == "THE_HUNDRED" else 36
+            for gender in ("male", "female"):
+                with self.subTest(category=category, gender=gender):
+                    payload = self._sample_payload(category, gender)
+                    payload.update({
+                        "innings": 1, "batting_team": payload["team1"],
+                        "bowling_team": payload["team2"], "checkpoint_balls": checkpoint,
+                        "score": 50, "wickets": 2,
+                    })
+                    result = predict_checkpoint(payload)
+                    self.assertTrue(result["available"])
+                    self.assertIn("win_probability_available", result)
+                    self.assertGreaterEqual(result["future_runs"], 0)
+
     def test_checkpoint_can_withhold_unreliable_win_probability(self):
         payload = self._sample_payload("THE_HUNDRED", "male")
         payload.update({

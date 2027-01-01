@@ -59,6 +59,18 @@ Ordinary pushes run tests and readiness checks only. Candidate training requires
 
 Training uses chronological train/validation/final-holdout partitions. Feature variants, model configurations, Elo blend weights and venue-residual modes are selected on validation data. The final chronological holdout is reserved for final evaluation.
 
+## Candidate runtime integration
+
+On this isolated research branch, the homepage and backend now call the candidate runtime directly:
+
+- `POST /candidate/predict` serves pre-toss and post-toss winner probabilities plus the selected first-innings total estimate.
+- `POST /candidate/checkpoint` serves manual checkpoint win probability, future runs, and future wickets.
+- Cricbuzz remains the primary match feed; ESPN remains the fallback. Feed metadata is mapped to explicit model category, gender, format, ground, competition, and match date. Unsupported or incomplete identity is not guessed.
+- Checkpoint updates are manual and restricted to the supported legal-ball checkpoints. No ball-by-ball model predictions are made.
+- Chronological holdout reliability gates can withhold weak winner or score estimates instead of presenting them as reliable.
+
+Prediction accuracy tracking uses a separate `candidate_predictions_log.json` so records from the previous prediction engine are not mixed into candidate results.
+
 ## Production separation
 
-This research branch is isolated. Candidate models are not production models and are not automatically connected to the app. The `main` branch and existing `models/` files remain untouched until a separate, explicit integration approval.
+This research branch is isolated. The candidate runtime is connected to the app only on this branch; `main` and the existing production files remain untouched until the complete integration and test suite pass. No deployment is performed from this work.

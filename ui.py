@@ -154,12 +154,12 @@ UI_HTML = """<!DOCTYPE html>
       </div>
 
       <div class="section">
-        <div class="section-title"><span>📊 Pre-Match Factor Impact (Step-by-Step %)</span></div>
+        <div class="section-title"><span>📊 Candidate Model Reliability</span></div>
         <div id="factor-list"></div>
       </div>
 
       <div class="section">
-        <div class="section-title"><span>🎯 Score Projection & Live Tracker</span></div>
+        <div class="section-title"><span>🎯 Score Forecast & Manual Checkpoints</span></div>
 
         <div style="margin-bottom:10px;">
           <label style="display:block; font-size:12px; color:#94a3b8; margin-bottom:4px; font-weight:600;">First Innings Batting Team (Auto from Toss, can change)</label>
