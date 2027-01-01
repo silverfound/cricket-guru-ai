@@ -152,53 +152,6 @@ def _bool_or_nan(value):
     return 1.0 if str(value).strip().lower() in {"true", "1", "yes", "y"} else 0.0
 
 
-def load_checkpoint_states(path, expected_format=None):
-    if not path.is_file():
-        raise FileNotFoundError(f"Checkpoint-state dataset missing: {path}")
-    df = pd.read_csv(path)
-    if expected_format == "THE_HUNDRED" and "format" not in df.columns:
-        df["format"] = "THE_HUNDRED"
-    required = {
-        "match_id", "date", "format", "gender", "venue", "competition",
-        "innings", "batting_team", "bowling_team", "checkpoint_balls",
-        "score", "wickets", "balls_remaining", "run_rate",
-        "batting_team_won", "future_runs", "future_wickets",
-    }
-    missing = sorted(required - set(df.columns))
-    if missing:
-        raise ValueError(f"{path}: missing checkpoint columns: {missing}")
-    if df.columns.duplicated().any():
-        raise ValueError(f"{path}: duplicate columns.")
-    df = df.copy()
-    df["match_id"] = df["match_id"].astype(str).str.strip()
-    df["_parsed_date"] = pd.to_datetime(df["date"], errors="coerce")
-    if df["_parsed_date"].isna().any():
-        raise ValueError(f"{path}: invalid checkpoint dates.")
-    identity = ["match_id", "gender", "venue", "batting_team", "bowling_team"]
-    if df[identity].isna().any().any():
-        raise ValueError(f"{path}: missing match identity.")
-    for col in [
-        "innings", "checkpoint_balls", "score", "wickets", "balls_remaining",
-        "run_rate", "target", "runs_to_target", "future_runs", "future_wickets",
-    ]:
-        if col not in df.columns:
-            df[col] = np.nan
-        df[col] = pd.to_numeric(df[col], errors="coerce")
-    df["batting_team_won"] = (
-        df["batting_team_won"].astype(str).str.strip().str.lower()
-        .map({"true": 1, "false": 0, "1": 1, "0": 0})
-    )
-    if df["batting_team_won"].isna().any():
-        raise ValueError(f"{path}: invalid batting_team_won labels.")
-    if df.duplicated(["match_id", "innings", "checkpoint_balls"]).any():
-        raise ValueError(f"{path}: duplicate match/innings/checkpoint rows.")
-    if (df["checkpoint_balls"] <= 0).any():
-        raise ValueError(f"{path}: checkpoint_balls must be positive.")
-    return df.sort_values(
-        ["_parsed_date", "match_id", "innings", "checkpoint_balls"]
-    ).reset_index(drop=True)
-
-
 def orient_checkpoint_context(states, matches, selected_features, categorical_features):
     """Attach strictly-prior match context, oriented to the batting/bowling sides."""
     identity = {"match_id", "date", "format", "gender", "venue", "competition", "event_name", "team1", "team2"}
