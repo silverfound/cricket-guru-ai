@@ -171,6 +171,37 @@ def add_hundred_prior_history_features(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def exclude_unsupported_results(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """Exclude DLS/revised-target and tied-main-innings matches from training.
+
+    These outcomes are unsupported for the production prediction contract and
+    must not teach ordinary match-winner or score models.
+    """
+    keep = pd.Series(True, index=df.index)
+    report = {"dls_or_revised_target": 0, "tied_main_innings": 0}
+    if "outcome_method" in df.columns:
+        dls = df["outcome_method"].astype("string").fillna("").str.contains(
+            r"d\\s*/\\s*l|dls|duckworth|lewis|stern|super.?over|bowl.?out",
+            case=False, regex=True,
+        )
+        report["dls_or_revised_target"] = int(dls.sum())
+        keep &= ~dls
+    if {"first_innings_runs", "second_innings_runs"}.issubset(df.columns):
+        first = pd.to_numeric(df["first_innings_runs"], errors="coerce")
+        second = pd.to_numeric(df["second_innings_runs"], errors="coerce")
+        tied = first.notna() & second.notna() & first.gt(0) & first.eq(second)
+        report["tied_main_innings"] = int((tied & keep).sum())
+        keep &= ~tied
+    cleaned = df.loc[keep].copy()
+    if cleaned.empty:
+        raise ValueError("No supported completed matches remain after DLS/tie filtering.")
+    print(
+        f"Excluded unsupported results ({report['dls_or_revised_target']} DLS/revised, "
+        f"{report['tied_main_innings']} tied/super-over); retained={len(cleaned)}"
+    )
+    return cleaned, report
+
+
 def load_and_validate(path: Path, label: str) -> pd.DataFrame:
     if not path.is_file():
         raise FileNotFoundError(f"{label} dataset missing: {path}")
@@ -195,7 +226,10 @@ def load_and_validate(path: Path, label: str) -> pd.DataFrame:
     if not valid_winner.all():
         raise ValueError(f"{label}: winner is missing or outside team1/team2.")
     df = df.copy()
-    df["_parsed_date"] = dates
+    df, unsupported_report = exclude_unsupported_results(df)
+    df["_parsed_date"] = pd.to_datetime(df["date"], errors="coerce")
+    if df["_parsed_date"].isna().any():
+        raise ValueError(f"{label}: date became invalid after unsupported-result filtering.")
     df["target_team1_won"] = df["winner"].eq(df["team1"]).astype("int8")
     df = df.sort_values(["_parsed_date", "match_id"], kind="mergesort").reset_index(drop=True)
     if label == "hundred":
