@@ -597,6 +597,41 @@ def _browser_checkpoint_progression(payload: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _browser_chase_checkpoint_profile(payload: dict[str, Any]) -> dict[str, Any]:
+    label = _dataset_label(payload["category"])
+    history = _browser_checkpoint_history(label)
+    required = {"format", "gender", "venue", "innings", "checkpoint_balls", "score", "wickets", "date"}
+    if history.empty or not required.issubset(history.columns):
+        return {}
+    dates = pd.to_datetime(history["date"], errors="coerce")
+    scoped = history.loc[
+        history["format"].astype(str).str.upper().eq(payload["category"])
+        & history["gender"].astype(str).str.lower().eq(payload["gender"])
+        & pd.to_numeric(history["innings"], errors="coerce").eq(2)
+        & dates.lt(payload["match_date"])
+    ].copy()
+    scoped["score"] = pd.to_numeric(scoped["score"], errors="coerce")
+    scoped["wickets"] = pd.to_numeric(scoped["wickets"], errors="coerce")
+    scoped = scoped.loc[scoped["score"].ge(0) & scoped["wickets"].between(0, 10)]
+    venue = _norm(payload["venue"])
+    venue_rows = scoped.loc[scoped["venue"].astype(str).map(_norm).eq(venue)]
+    result = {}
+    for balls in CHECKPOINTS[payload["format_type"]]:
+        selected = venue_rows.loc[pd.to_numeric(venue_rows["checkpoint_balls"], errors="coerce").eq(balls)]
+        source = "venue"
+        if len(selected) < 6:
+            selected = scoped.loc[pd.to_numeric(scoped["checkpoint_balls"], errors="coerce").eq(balls)]
+            source = "format_gender"
+        if len(selected) >= 6:
+            result[str(balls)] = {
+                "median_score": float(selected["score"].median()),
+                "median_wickets": float(selected["wickets"].median()),
+                "sample_count": int(len(selected)),
+                "source": source,
+            }
+    return result
+
+
 def _browser_json_clean(value: Any) -> Any:
     if isinstance(value, dict):
         return {str(key): _browser_json_clean(item) for key, item in value.items()}
@@ -671,6 +706,7 @@ def build_browser_feature_context(payload: dict[str, Any]) -> dict[str, Any]:
         "format_type": p["format_type"],
         "pre_toss_row": _browser_json_clean(pre_row.to_dict()),
         "checkpoint_progression": _browser_json_clean(_browser_checkpoint_progression(p)),
+        "chase_checkpoint_profile": _browser_json_clean(_browser_chase_checkpoint_profile(p)),
         "scenarios": _browser_json_clean(scenarios),
     }
 
