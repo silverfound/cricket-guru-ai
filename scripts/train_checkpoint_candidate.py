@@ -63,7 +63,7 @@ def load_checkpoint_states(path, expected_format=None):
     if expected_format == "THE_HUNDRED" and "format" not in df.columns:
         df["format"] = "THE_HUNDRED"
     required = {
-        "match_id", "date", "gender", "venue", "competition",
+        "match_id", "date", "format", "gender", "venue", "competition",
         "innings", "batting_team", "bowling_team", "checkpoint_balls",
         "score", "wickets", "balls_remaining", "run_rate",
         "batting_team_won", "future_runs", "future_wickets",
@@ -120,12 +120,11 @@ def _fit_group(group, group_name, train_models):
         raise ValueError(f"{group_name}: only {len(group)} checkpoint states; minimum 120.")
     train, validation, test, val_cutoff, test_cutoff = chronological_checkpoint_split(group)
     x_train, x_val, cat_cols = prepare_checkpoint_matrix(train, validation)
-    x_dev, _, dev_cat_cols = prepare_checkpoint_matrix(pd.concat([train, validation]), pd.concat([train, validation]))
     development = pd.concat([train, validation]).sort_values(
         ["_parsed_date", "match_id", "innings", "checkpoint_balls"], kind="mergesort"
     )
     x_dev, _, dev_cat_cols = prepare_checkpoint_matrix(development, development)
-    x_test, _, _ = prepare_checkpoint_matrix(development, test)
+    _, x_test, _ = prepare_checkpoint_matrix(development, test)
 
     report = {
         "group": group_name,
@@ -177,9 +176,10 @@ def _fit_group(group, group_name, train_models):
             "accuracy": float(accuracy_score(actual, pred)),
             "log_loss": float(log_loss(actual, probability, labels=[0, 1])),
             "brier": float(brier_score_loss(actual, probability)),
-            "auc": float(roc_auc_score(actual, probability)),
+            "auc": (float(roc_auc_score(actual, probability)) if actual.nunique() == 2 else None),
         },
     }
+    final_reg_models = {}
 
     for target in ("future_runs", "future_wickets"):
         usable_train = train[target].notna()
@@ -216,6 +216,7 @@ def _fit_group(group, group_name, train_models):
         p = np.maximum(0.0, final_reg.predict(x_test.loc[usable_test]))
         y = test.loc[usable_test, target].astype(float)
         baseline = np.full(len(y), float(development.loc[usable_dev, target].mean()))
+        final_reg_models[target] = final_reg
         report["models"][target] = {
             "best_iteration": best_reg,
             "holdout": {
@@ -247,30 +248,11 @@ def _fit_group(group, group_name, train_models):
     if train_models:
         out = OUTPUT_ROOT / group_name
         out.mkdir(parents=True, exist_ok=True)
-        for name, model in (
+        for name, model in [
             ("batting_team_win_probability", final_classifier),
-            ("future_runs", final_reg if False else None),
-        ):
-            if model is not None:
-                with (out / f"{name}.pkl").open("wb") as handle:
-                    pickle.dump(model, handle)
-        # Refit and save the two regression candidates using their exact selected iterations.
-        for target in ("future_runs", "future_wickets"):
-            target_meta = report["models"][target]
-            best_reg = int(target_meta["best_iteration"])
-            usable = development[target].notna()
-            model = lgb.LGBMRegressor(
-                objective="regression_l1", n_estimators=max(1, best_reg),
-                learning_rate=0.04, max_depth=6, num_leaves=31,
-                subsample=0.8, colsample_bytree=0.8, random_state=42,
-                n_jobs=1, verbose=-1,
-            )
-            model.fit(
-                x_dev.loc[usable], development.loc[usable, target].astype(float),
-                sample_weight=recency_weight(development.loc[usable, "_parsed_date"]),
-                categorical_feature=dev_cat_cols,
-            )
-            with (out / f"{target}.pkl").open("wb") as handle:
+            *final_reg_models.items(),
+        ]:
+            with (out / f"{name}.pkl").open("wb") as handle:
                 pickle.dump(model, handle)
         (out / "metadata.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
@@ -313,7 +295,14 @@ def main():
         for key, group in frame.groupby(group_cols, sort=True):
             parts = key if isinstance(key, tuple) else (key,)
             label = dataset_name + "_" + "_".join(str(x).lower() for x in parts)
-            report = _fit_group(group.copy(), label, args.train)
+            if not args.train:
+                train, validation, test, _, _ = chronological_checkpoint_split(group)
+                print(
+                    f"{label}: states={len(group)}; matches={group['match_id'].nunique()}; "
+                    f"train/validation/test={len(train)}/{len(validation)}/{len(test)}"
+                )
+                continue
+            report = _fit_group(group.copy(), label, True)
             reports.append(report)
             print(
                 f"{label}: states={report['rows']}; matches={report['matches']}; "
