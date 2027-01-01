@@ -30,7 +30,7 @@ footer{text-align:center;color:#71877c;font-size:11px;padding:24px 0}
 (()=>{
 const $=id=>document.getElementById(id), esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const STORE="cricketGuruMatchStateV2",FEED="cricketGuruFeedV1";
-const API_BASE=window.CRICKET_GURU_API_BASE||"";
+const API_BASE=window.CRICKET_GURU_API_BASE||"https://cricket-guru-ai.onrender.com";
 let data=null,tab="live",selected=null,states=readStore();
 function readStore(){try{return JSON.parse(localStorage.getItem(STORE)||"{}")}catch{return {}}}
 function saveStore(){localStorage.setItem(STORE,JSON.stringify(states))}
