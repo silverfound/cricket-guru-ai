@@ -38,11 +38,10 @@ jobs:
 
       - name: Restore cached Cricsheet JSON archive
         id: cricsheet-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: /tmp/cricsheet
           key: cricsheet-all-json-v1
-          save-always: true
 
       - name: Download full Cricsheet JSON archive once
         if: steps.cricsheet-cache.outputs.cache-hit != 'true'
@@ -53,6 +52,13 @@ jobs:
           curl --fail --location --retry 3 --user-agent "CricketGuruAI-checkpoint-preparation" \
             https://cricsheet.org/downloads/all_json.zip -o /tmp/all_json.zip
           unzip -oq /tmp/all_json.zip -d /tmp/cricsheet
+
+      - name: Save Cricsheet archive cache
+        if: always() && steps.cricsheet-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/cricsheet
+          key: cricsheet-all-json-v1
 
       - name: Verify cached/downloaded Cricsheet file count
         shell: bash
