@@ -2,6 +2,8 @@ import unittest
 
 import pandas as pd
 
+from scripts.build_team_pace_spin_history import build_team_pace_spin_history
+
 from scripts.train_finalized_candidate import (
     PRE_TOSS_FEATURES,
     POST_TOSS_FEATURES,
@@ -19,6 +21,39 @@ from scripts.train_finalized_candidate import (
 
 
 class FinalizedCandidatePipelineTests(unittest.TestCase):
+    def test_team_pace_spin_history_is_strictly_prior_and_scoped(self):
+        matches = pd.DataFrame({
+            "match_id": ["m1", "m2", "m3", "m4", "m5"],
+            "date": ["2024-01-01", "2024-01-01", "2024-01-02", "2024-01-02", "2024-01-02"],
+            "gender": ["male", "male", "male", "female", "male"],
+            "format": ["T20", "T20", "T20", "T20", "ODI"],
+            "team1": ["A", "B", "A", "A", "A"],
+            "team2": ["B", "A", "C", "D", "E"],
+        })
+        batter = pd.DataFrame([
+            {"match_id":"m1","gender":"male","format":"T20","scope":"REGULAR",
+             "opposition_team":"B","opposition_bowling_style":"PACE",
+             "balls_faced":10,"runs":20,"dismissals":1},
+        ])
+        bowler = pd.DataFrame([
+            {"match_id":"m1","gender":"male","format":"T20","scope":"REGULAR",
+             "opposition_team":"B","bowling_style":"PACE",
+             "balls":12,"runs_conceded":18,"wickets":2},
+        ])
+        result = build_team_pace_spin_history(matches, batter, bowler, "REGULAR")
+        by_id = result.set_index("match_id")
+        # Same-day matches do not see one another's performance.
+        self.assertEqual(by_id.loc["m2", "team2_bat_matches_vs_pace_before"], 0)
+        # Next day, team A sees only its previous-day batting and bowling record.
+        self.assertEqual(by_id.loc["m3", "team1_bat_matches_vs_pace_before"], 1)
+        self.assertEqual(by_id.loc["m3", "team1_bat_sr_vs_pace_before"], 200.0)
+        self.assertEqual(by_id.loc["m3", "team1_bat_avg_vs_pace_before"], 20.0)
+        self.assertEqual(by_id.loc["m3", "team1_bowl_economy_vs_pace_before"], 9.0)
+        self.assertEqual(by_id.loc["m3", "team1_bowl_avg_vs_pace_before"], 9.0)
+        # Same team history cannot cross gender or format boundaries.
+        self.assertEqual(by_id.loc["m4", "team1_bat_matches_vs_pace_before"], 0)
+        self.assertEqual(by_id.loc["m5", "team1_bat_matches_vs_pace_before"], 0)
+
     def test_match_identity_rejects_missing_format_gender_or_ground(self):
         valid = pd.DataFrame({
             "team1": ["India"], "team2": ["Australia"],
