@@ -57,6 +57,21 @@ PRE_TOSS_FEATURES = [
     "team2_prior_team_bowling_avg_before",
     "team2_prior_team_bowling_economy_before",
     "team2_prior_team_bowling_strike_rate_before",
+    "venue_first_innings_avg_strict_before", "venue_second_innings_avg_strict_before",
+    "venue_first_innings_avg_3m_strict_before", "venue_second_innings_avg_3m_strict_before",
+    "venue_first_innings_avg_2y_strict_before", "venue_second_innings_avg_2y_strict_before",
+    "venue_first_innings_avg_5y_strict_before", "venue_second_innings_avg_5y_strict_before",
+    "venue_first_innings_avg_backoff_strict_before", "venue_second_innings_avg_backoff_strict_before",
+    "venue_matches_strict_before", "venue_matches_3m_strict_before",
+    "venue_matches_2y_strict_before", "venue_matches_5y_strict_before",
+    "competition_first_innings_avg_strict_before", "competition_second_innings_avg_strict_before",
+    "competition_matches_strict_before",
+    "format_first_innings_avg_strict_before", "format_second_innings_avg_strict_before",
+    "format_matches_strict_before",
+    "team1_bat_first_avg_strict_before", "team1_bat_second_avg_strict_before",
+    "team2_bat_first_avg_strict_before", "team2_bat_second_avg_strict_before",
+    "team1_bat_first_matches_strict_before", "team1_bat_second_matches_strict_before",
+    "team2_bat_first_matches_strict_before", "team2_bat_second_matches_strict_before",
 ] + TEAM_PACE_SPIN_FEATURES
 # These are rebuilt from completed Hundred matches in strict prior-date order.
 # Existing unversioned Hundred columns are not trusted as leakage-safe history.
@@ -177,6 +192,133 @@ def add_hundred_prior_history_features(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def add_strict_prior_scoring_history(df: pd.DataFrame) -> pd.DataFrame:
+    """Rebuild ground/competition/format/team scoring priors using earlier dates only.
+
+    All fixtures on the same calendar date see identical prior history. The
+    current match's innings totals are added only after that date is scored.
+    Unknown venues remain separate normalized labels; no ground is guessed.
+    """
+    required = {
+        "_parsed_date", "format", "gender", "category", "competition",
+        "venue", "team1", "team2", "team1_batted_first",
+        "first_innings_runs", "second_innings_runs",
+    }
+    missing = sorted(required - set(df.columns))
+    if missing:
+        raise ValueError(f"Strict-prior scoring history source columns missing: {missing}")
+
+    out = df.copy().reset_index(drop=True)
+    feature_names = [c for c in PRE_TOSS_FEATURES if c.endswith("_strict_before")]
+    values = {name: np.full(len(out), np.nan, dtype=np.float64) for name in feature_names}
+    count_names = [c for c in feature_names if c.endswith("_matches_strict_before")]
+    for name in count_names:
+        values[name] = np.zeros(len(out), dtype=np.float64)
+
+    venue_history: dict[tuple[str, str, str], list[tuple[pd.Timestamp, float, float]]] = {}
+    competition_history: dict[tuple[str, str, str, str], list[tuple[pd.Timestamp, float, float]]] = {}
+    format_history: dict[tuple[str, str, str], list[tuple[pd.Timestamp, float, float]]] = {}
+    team_innings_history: dict[tuple[str, str, str, int], list[float]] = {}
+
+    def mean_scores(rows, column_index):
+        if not rows:
+            return np.nan
+        return float(np.mean([row[column_index] for row in rows]))
+
+    def within(rows, current_date, days):
+        cutoff = current_date - pd.Timedelta(days=days)
+        return [entry for entry in rows if cutoff <= entry[0] < current_date]
+
+    def is_true(value):
+        return str(value).strip().lower() in {"true", "1", "yes", "y"}
+
+    for match_date, day in out.groupby("_parsed_date", sort=True):
+        # Freeze every same-day feature before updating any historical state.
+        for idx, row in day.iterrows():
+            fmt = str(row["format"])
+            gender = str(row["gender"]).strip().lower()
+            category = str(row["category"])
+            competition = str(row["competition"])
+            venue = str(row["venue"])
+            team1, team2 = str(row["team1"]), str(row["team2"])
+            v_key = (fmt, gender, venue)
+            c_key = (fmt, gender, category, competition)
+            f_key = (fmt, gender, category)
+            v_rows = venue_history.get(v_key, [])
+            c_rows = competition_history.get(c_key, [])
+            f_rows = format_history.get(f_key, [])
+
+            values["venue_first_innings_avg_strict_before"][idx] = mean_scores(v_rows, 1)
+            values["venue_second_innings_avg_strict_before"][idx] = mean_scores(v_rows, 2)
+            values["venue_matches_strict_before"][idx] = float(len(v_rows))
+            values["competition_first_innings_avg_strict_before"][idx] = mean_scores(c_rows, 1)
+            values["competition_second_innings_avg_strict_before"][idx] = mean_scores(c_rows, 2)
+            values["competition_matches_strict_before"][idx] = float(len(c_rows))
+            values["format_first_innings_avg_strict_before"][idx] = mean_scores(f_rows, 1)
+            values["format_second_innings_avg_strict_before"][idx] = mean_scores(f_rows, 2)
+            values["format_matches_strict_before"][idx] = float(len(f_rows))
+
+            for days, suffix in ((90, "3m"), (730, "2y"), (1825, "5y")):
+                recent = within(v_rows, match_date, days)
+                values[f"venue_first_innings_avg_{suffix}_strict_before"][idx] = mean_scores(recent, 1)
+                values[f"venue_second_innings_avg_{suffix}_strict_before"][idx] = mean_scores(recent, 2)
+                values[f"venue_matches_{suffix}_strict_before"][idx] = float(len(recent))
+
+            # Hierarchical ground fallback: venue (>=3 matches), then competition
+            # (>=5), then format/gender/category. No current/future match enters it.
+            if len(v_rows) >= 3:
+                values["venue_first_innings_avg_backoff_strict_before"][idx] = mean_scores(v_rows, 1)
+                values["venue_second_innings_avg_backoff_strict_before"][idx] = mean_scores(v_rows, 2)
+            elif len(c_rows) >= 5:
+                values["venue_first_innings_avg_backoff_strict_before"][idx] = mean_scores(c_rows, 1)
+                values["venue_second_innings_avg_backoff_strict_before"][idx] = mean_scores(c_rows, 2)
+            else:
+                values["venue_first_innings_avg_backoff_strict_before"][idx] = mean_scores(f_rows, 1)
+                values["venue_second_innings_avg_backoff_strict_before"][idx] = mean_scores(f_rows, 2)
+
+            for team, prefix in ((team1, "team1"), (team2, "team2")):
+                first_rows = team_innings_history.get((fmt, gender, team, 1), [])
+                second_rows = team_innings_history.get((fmt, gender, team, 2), [])
+                values[f"{prefix}_bat_first_avg_strict_before"][idx] = (
+                    float(np.mean(first_rows)) if first_rows else np.nan
+                )
+                values[f"{prefix}_bat_second_avg_strict_before"][idx] = (
+                    float(np.mean(second_rows)) if second_rows else np.nan
+                )
+                values[f"{prefix}_bat_first_matches_strict_before"][idx] = float(len(first_rows))
+                values[f"{prefix}_bat_second_matches_strict_before"][idx] = float(len(second_rows))
+
+        # Update the history only after all matches on this date have been scored.
+        for _, row in day.iterrows():
+            fmt = str(row["format"])
+            gender = str(row["gender"]).strip().lower()
+            category = str(row["category"])
+            competition = str(row["competition"])
+            venue = str(row["venue"])
+            team1, team2 = str(row["team1"]), str(row["team2"])
+            first_runs = pd.to_numeric(pd.Series([row["first_innings_runs"]]), errors="coerce").iloc[0]
+            second_runs = pd.to_numeric(pd.Series([row["second_innings_runs"]]), errors="coerce").iloc[0]
+            if pd.isna(first_runs) or pd.isna(second_runs):
+                continue
+            first_runs, second_runs = float(first_runs), float(second_runs)
+            venue_history.setdefault((fmt, gender, venue), []).append((match_date, first_runs, second_runs))
+            competition_history.setdefault((fmt, gender, category, competition), []).append(
+                (match_date, first_runs, second_runs)
+            )
+            format_history.setdefault((fmt, gender, category), []).append(
+                (match_date, first_runs, second_runs)
+            )
+            first_team, second_team = (
+                (team1, team2) if is_true(row["team1_batted_first"]) else (team2, team1)
+            )
+            team_innings_history.setdefault((fmt, gender, first_team, 1), []).append(first_runs)
+            team_innings_history.setdefault((fmt, gender, second_team, 2), []).append(second_runs)
+
+    for name, array in values.items():
+        out[name] = pd.Series(array, index=out.index, dtype="float64")
+    return out
+
+
 def exclude_unsupported_results(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     """Exclude DLS/revised-target and tied-main-innings matches from training.
 
@@ -241,6 +383,7 @@ def load_and_validate(path: Path, label: str) -> pd.DataFrame:
     if label == "hundred":
         df = add_hundred_prior_history_features(df)
     df = add_team_pace_spin_history(df, label)
+    df = add_strict_prior_scoring_history(df)
     return df
 
 
