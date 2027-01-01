@@ -79,7 +79,11 @@ def add_symmetric_team_features(df: pd.DataFrame) -> pd.DataFrame:
         out[mean_name] = (a + b) / 2.0
         out[diff_name] = (a - b).abs()
         created.extend([mean_name, diff_name])
-    if "h2h_team1_win_pct_before" in out.columns:
+    # Only Hundred's independently rebuilt strict-prior H2H is eligible here.
+    if (
+        "team1_prior_matches_before" in out.columns
+        and "h2h_team1_win_pct_before" in out.columns
+    ):
         out["h2h_imbalance_before"] = (
             pd.to_numeric(out["h2h_team1_win_pct_before"], errors="coerce") - 0.5
         ).abs()
