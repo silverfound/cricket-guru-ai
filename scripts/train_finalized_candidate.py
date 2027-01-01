@@ -740,7 +740,8 @@ def iter_training_groups(df: pd.DataFrame, label: str):
             group = df.loc[df["gender"].astype(str) == gender].copy()
             yield f"regular_pooled_{gender.lower()}", group
     else:
-        for gender, group in df.groupby(["gender"], sort=True):
+        # A scalar groupby key keeps stable directory names across pandas versions.
+        for gender, group in df.groupby("gender", sort=True):
             yield f"hundred_{str(gender).lower()}", group.copy()
 
 
