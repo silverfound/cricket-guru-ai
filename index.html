@@ -40,6 +40,32 @@ footer{text-align:center;color:#71877c;font-size:11px;padding:24px 0}
 @media(max-width:720px){.forecast-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-columns:minmax(68px,1fr)}.forecast{padding:7px 5px}.forecast strong{font-size:14px}.prob strong{font-size:24px}}
 @media(max-width:420px){.prob{padding:10px 8px}.prob span{font-size:11px}.forecast-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-columns:minmax(64px,1fr)}}
 
+
+/* Professional compact match-centre refresh */
+:root{--bg:#081410;--panel:#10231b;--panel2:#173428;--line:#294b3b;--muted:#a3b8ad;--text:#f4f8f5;--green:#80e3ad;--gold:#edc879}
+body{background:radial-gradient(ellipse at 85% -12%,#254d38 0,transparent 36%),linear-gradient(160deg,#0b1b14,#07110e 72%)}
+header{padding-top:18px;padding-bottom:14px}.logo{border-radius:12px;width:38px;height:38px}h1{font-size:20px}
+.status{max-width:48%;overflow:hidden;text-overflow:ellipsis}
+.tabs{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:4px 0 14px;padding:4px;background:#0d1b15;border-color:#263e31;border-radius:12px}
+.tabs button{padding:8px 10px;font-size:13px;border-radius:9px}.tabs button.active{background:linear-gradient(135deg,#286346,#19432e);box-shadow:inset 0 0 0 1px #5b9b70}
+#matches{gap:10px}.match{padding:14px;border-radius:15px;background:linear-gradient(145deg,#14291f,#0e1d16);box-shadow:0 8px 22px #0003}
+.teams{margin:14px 0 12px}.team{font-size:16px}.match-info{gap:4px;font-size:11px}
+.prediction-link{margin-top:12px;padding:9px 11px;border-radius:10px;font-size:13px}.prediction-link small{font-size:10px}
+.detail-head{align-items:center;margin-bottom:12px}.detail-head h2{font-size:19px}
+.action{padding:9px 12px;border-radius:9px;font-size:13px}
+.panel{padding:13px;border-radius:14px;margin:10px 0;background:linear-gradient(145deg,#14291f,#0e1d16);box-shadow:0 7px 20px #0003}
+.panel h3{font-size:14px;margin-bottom:9px}
+.prob{padding:12px 10px;border-radius:11px}.prob strong{font-size:clamp(25px,6vw,32px)}.prob span{font-size:12px}
+.current-prediction{border-width:1px 1px 1px 3px;border-color:#62a87d;background:linear-gradient(130deg,#183b29,#10251a);padding:15px}
+.forecast-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row;grid-auto-columns:auto;gap:6px;overflow:visible}
+.forecast{padding:8px 4px;border-radius:9px;min-width:0}.forecast b{font-size:11px}.forecast strong{font-size:15px}.forecast small{font-size:9px}
+.innings-target{margin:8px 0;padding:9px 11px}.innings-target strong{font-size:20px}
+.manual-entry{margin-top:14px}.checkpoint-form{gap:7px}.checkpoint-form .field input,.checkpoint-form .field select{padding:9px 8px;font-size:13px}
+.winner-result{border-color:#5aa879;background:linear-gradient(135deg,#173e29,#10251a);box-shadow:0 10px 28px #0005}
+.winner-result .winner-name{font-size:clamp(23px,6vw,30px);font-weight:850;color:#9cf0bd;line-height:1.15}
+.innings-break-status{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0;padding:7px 10px;border:1px solid #5b5032;border-radius:9px;background:#292417;color:#f0d99d;font-size:11px}
+@media(max-width:720px){header{padding-top:14px;align-items:flex-start}.status{max-width:44%;white-space:normal;text-align:right;font-size:10px;padding:5px 8px}#matches{grid-template-columns:1fr}.detail-head{display:flex;align-items:flex-start;flex-wrap:wrap}.detail-head .action{width:auto}.forecast-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-columns:auto}.forecast{padding:7px 4px}}
+@media(max-width:420px){header,main{padding-left:12px;padding-right:12px}.brand{gap:8px}.logo{width:34px;height:34px}h1{font-size:17px}.sub{font-size:10px}.tabs button{padding:8px 3px;font-size:12px}.count{font-size:10px;margin-left:2px}.match{padding:12px}.team{font-size:15px}.prob{padding:10px 7px}.prob strong{font-size:23px}.prob span{font-size:10px}.forecast-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.forecast strong{font-size:14px}.forecast small{font-size:8px}.checkpoint-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body>
 <header><div class="brand"><div class="logo">CG</div><div><h1>Cricket Guru AI</h1><div class="sub">Match intelligence · Prediction centre</div></div></div><div class="status" id="status">Loading saved feed…</div></header>
