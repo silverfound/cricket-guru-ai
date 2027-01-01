@@ -180,6 +180,26 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         self.assertIn("team1_venue_win_pct_before", history)
         self.assertIn("venue_first_innings_avg_strict_before", history)
         self.assertIn("venue_matches_strict_before", history)
+        low = variants["history_low_cardinality"]
+        self.assertNotIn("league_category", low)
+        self.assertNotIn("event_category", low)
+        self.assertIn("venue_first_innings_avg_strict_before", low)
+
+    def test_regular_training_groups_include_gender_separated_pooled_candidates(self):
+        frame = pd.DataFrame({
+            "category": ["ODI", "T20I", "T20_LEAGUE", "ODI"],
+            "gender": ["male", "male", "male", "female"],
+            "format": ["ODI", "T20I", "T20", "ODI"],
+            "match_id": ["1", "2", "3", "4"],
+        })
+        groups = list(iter_training_groups(frame, "regular"))
+        labels = [label for label, _ in groups]
+        self.assertIn("regular_pooled_male", labels)
+        self.assertIn("regular_pooled_female", labels)
+        male = dict(groups)["regular_pooled_male"]
+        self.assertEqual(len(male), 3)
+        self.assertEqual(set(male["gender"]), {"male"})
+        self.assertEqual(set(male["format"]), {"ODI", "T20I", "T20"})
 
     def test_hundred_schema_requires_rebuilt_prior_history_fields(self):
         safe_pre = [

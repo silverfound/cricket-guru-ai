@@ -679,14 +679,53 @@ def prepare_holdout_matrix(train: pd.DataFrame, holdout: pd.DataFrame, columns: 
 
 
 def feature_variants(columns: list[str]) -> dict[str, list[str]]:
-    """Compare full audited context with a label-light, history-led variant."""
-    return {
-        "full_audited": list(columns),
-        "history_without_team_venue_labels": [
-            c for c in columns
-            if c not in {"event_name", "source_city", "competition", "team1", "team2", "venue"}
-        ],
-    }
+    """Compare full, label-light, and low-cardinality history-led variants."""
+    full = list(columns)
+    history = [
+        c for c in full
+        if c not in {"event_name", "source_city", "competition", "team1", "team2", "venue"}
+    ]
+    low_cardinality = [
+        c for c in history
+        if c not in {"league_category", "event_category"}
+    ]
+    variants = {"full_audited": full}
+    if history and history != full:
+        variants["history_without_team_venue_labels"] = history
+    if low_cardinality and low_cardinality != history:
+        variants["history_low_cardinality"] = low_cardinality
+    return variants
+
+
+MODEL_CONFIGS = {
+    "standard": {
+        "n_estimators": 350, "learning_rate": 0.04, "max_depth": 6,
+        "num_leaves": 31, "min_child_samples": 20,
+        "reg_lambda": 0.0, "reg_alpha": 0.0,
+        "subsample": 0.8, "colsample_bytree": 0.8,
+    },
+    "regularized": {
+        "n_estimators": 800, "learning_rate": 0.025, "max_depth": 3,
+        "num_leaves": 7, "min_child_samples": 40,
+        "reg_lambda": 5.0, "reg_alpha": 0.5,
+        "subsample": 0.8, "colsample_bytree": 0.8,
+    },
+}
+
+
+def iter_training_groups(df: pd.DataFrame, label: str):
+    """Return format/gender groups plus pooled regular models per gender."""
+    if label == "regular":
+        for key, group in df.groupby(["category", "gender"], sort=True):
+            category, gender = key
+            yield f"regular_{str(category).lower()}_{str(gender).lower()}", group.copy()
+        for gender in sorted(df["gender"].dropna().astype(str).unique()):
+            group = df.loc[df["gender"].astype(str) == gender].copy()
+            yield f"regular_pooled_{gender.lower()}", group
+    else:
+        for gender, group in df.groupby(["gender"], sort=True):
+            yield f"hundred_{str(gender).lower()}", group.copy()
+
 
 
 def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[str]):
@@ -699,44 +738,45 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
         chronological_train_validation_test_split(df)
     )
     validation_results = []
-    fitted_variants = {}
     for variant_name, selected in feature_variants(columns).items():
         if not selected:
             continue
         x_train, x_validation, cat_cols = prepare_matrix(train, validation, selected)
-        model = lgb.LGBMClassifier(
-            n_estimators=350, learning_rate=0.04, max_depth=6, num_leaves=31,
-            subsample=0.8, colsample_bytree=0.8, random_state=42, n_jobs=1,
-            verbose=-1,
-        )
-        model.fit(
-            x_train, train["target_team1_won"],
-            sample_weight=recency_weight(train["_parsed_date"]),
-            eval_set=[(x_validation, validation["target_team1_won"])],
-            callbacks=[lgb.early_stopping(30), lgb.log_evaluation(0)],
-            categorical_feature=cat_cols,
-        )
-        val_probability = model.predict_proba(x_validation)[:, 1]
-        validation_results.append({
-            "variant": variant_name,
-            "features": selected,
-            "best_iteration": int(model.best_iteration_ or 350),
-            "log_loss": float(log_loss(validation["target_team1_won"], val_probability, labels=[0, 1])),
-            "brier": float(brier_score_loss(validation["target_team1_won"], val_probability)),
-            "accuracy": float(accuracy_score(validation["target_team1_won"], val_probability >= 0.5)),
-        })
-        fitted_variants[variant_name] = model
+        for config_name, config in MODEL_CONFIGS.items():
+            model = lgb.LGBMClassifier(
+                **config, random_state=42, n_jobs=1, verbose=-1,
+            )
+            model.fit(
+                x_train, train["target_team1_won"],
+                sample_weight=recency_weight(train["_parsed_date"]),
+                eval_set=[(x_validation, validation["target_team1_won"])],
+                callbacks=[lgb.early_stopping(30), lgb.log_evaluation(0)],
+                categorical_feature=cat_cols,
+            )
+            val_probability = model.predict_proba(x_validation)[:, 1]
+            validation_results.append({
+                "variant": variant_name,
+                "config": config_name,
+                "features": selected,
+                "best_iteration": int(model.best_iteration_ or config["n_estimators"]),
+                "log_loss": float(log_loss(validation["target_team1_won"], val_probability, labels=[0, 1])),
+                "brier": float(brier_score_loss(validation["target_team1_won"], val_probability)),
+                "accuracy": float(accuracy_score(validation["target_team1_won"], val_probability >= 0.5)),
+            })
     if not validation_results:
-        raise ValueError(f"{dataset}/{stage}: no eligible feature variant.")
+        raise ValueError(f"{dataset}/{stage}: no eligible feature/config candidate.")
     selected_result = min(
         validation_results,
         key=lambda item: (item["log_loss"], item["brier"]),
     )
     selected_variant = selected_result["variant"]
+    selected_config = selected_result["config"]
     columns = selected_result["features"]
     best_iteration = selected_result["best_iteration"]
+    final_params = dict(MODEL_CONFIGS[selected_config])
+    final_params["n_estimators"] = max(1, best_iteration)
 
-    # Refit only the validation-selected feature set and exact iteration.
+    # Refit only the validation-selected feature set, configuration and iteration.
     development = pd.concat([train, validation]).sort_values(
         ["_parsed_date", "match_id"], kind="mergesort"
     )
@@ -744,10 +784,7 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
         development, development, columns
     )
     final_model = lgb.LGBMClassifier(
-        n_estimators=max(1, best_iteration),
-        learning_rate=0.04, max_depth=6, num_leaves=31,
-        subsample=0.8, colsample_bytree=0.8, random_state=42,
-        n_jobs=1, verbose=-1,
+        **final_params, random_state=42, n_jobs=1, verbose=-1,
     )
     final_model.fit(
         x_development, development["target_team1_won"],
@@ -765,6 +802,8 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
         "dataset": dataset,
         "stage": stage,
         "selected_feature_variant": selected_variant,
+        "selected_hyperparameter_config": selected_config,
+        "selected_hyperparameters": final_params,
         "validation_variant_metrics": [
             {k: v for k, v in item.items() if k != "features"}
             for item in validation_results
@@ -809,8 +848,33 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
             key=lambda item: item["importance"],
             reverse=True,
         )[:15],
-        "evaluation_protocol": "feature variant selected on validation log-loss; final refit on train+validation; untouched chronological test scored once",
+        "metrics_by_format": {},
+        "evaluation_protocol": (
+            "feature variant and hyperparameters selected on chronological validation; "
+            "final refit on train+validation; chronological holdout scored once"
+        ),
     }
+    if dataset.startswith("regular_pooled") and "category" in test.columns:
+        probability_series = pd.Series(probabilities, index=test.index)
+        for category, category_rows in test.groupby("category", sort=True):
+            y = category_rows["target_team1_won"]
+            p = probability_series.loc[category_rows.index]
+            category_baseline = float(development.loc[
+                development["category"].eq(category), "target_team1_won"
+            ].mean())
+            category_baseline = (
+                baseline_probability if pd.isna(category_baseline) else category_baseline
+            )
+            metrics["metrics_by_format"][str(category)] = {
+                "rows": int(len(category_rows)),
+                "accuracy": float(accuracy_score(y, p >= 0.5)),
+                "log_loss": float(log_loss(y, p, labels=[0, 1])),
+                "brier": float(brier_score_loss(y, p)),
+                "auc": float(roc_auc_score(y, p)) if y.nunique() == 2 else None,
+                "baseline_accuracy": float(accuracy_score(
+                    y, np.full(len(y), int(category_baseline >= 0.5))
+                )),
+            }
     out_dir = OUTPUT_ROOT / "exact-best-iteration" / dataset / stage
     out_dir.mkdir(parents=True, exist_ok=True)
     with (out_dir / "candidate_model.pkl").open("wb") as handle:
@@ -818,13 +882,14 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
     with (out_dir / "metadata.json").open("w", encoding="utf-8") as handle:
         json.dump(metrics, handle, indent=2)
     print(
-        f"\n{dataset}/{stage}: variant={selected_variant}; "
+        f"\n{dataset}/{stage}: variant={selected_variant}; config={selected_config}; "
         f"test accuracy={metrics['accuracy']:.4f}; "
         f"test log_loss={metrics['log_loss']:.4f}; "
         f"baseline log_loss={metrics['baseline_log_loss']:.4f}; "
         f"best_iteration={best_iteration}; saved_trees={final_model.n_estimators}"
     )
     print(json.dumps(metrics, indent=2))
+
 
 
 def orient_to_first_batting_team(df: pd.DataFrame, target_innings: int = 1) -> pd.DataFrame:
@@ -883,10 +948,7 @@ def main():
     )
     args = parser.parse_args()
 
-    datasets = {
-        "regular": args.regular_csv,
-        "hundred": args.hundred_csv,
-    }
+    datasets = {"regular": args.regular_csv, "hundred": args.hundred_csv}
     loaded = {}
     for label, path in datasets.items():
         df = load_and_validate(path, label)
@@ -902,15 +964,10 @@ def main():
             f"{df['_parsed_date'].max().date()}; "
             f"missing_pre_toss_cells={int(df[pre].isna().sum().sum())}"
         )
-        groups = (
-            df.groupby(["category", "gender"], sort=True)
-            if label == "regular"
-            else df.groupby(["gender"], sort=True)
-        )
-        for group_key, group_df in groups:
-            key_parts = group_key if isinstance(group_key, tuple) else (group_key,)
-            group_label = f"{label}_" + "_".join(str(x).lower() for x in key_parts)
-            g_train, g_validation, g_test, _, _ = chronological_train_validation_test_split(group_df)
+        for group_label, group_df in iter_training_groups(df, label):
+            g_train, g_validation, g_test, _, _ = (
+                chronological_train_validation_test_split(group_df)
+            )
             print(
                 f"{group_label}: rows={len(group_df)}; "
                 f"train/validation/test={len(g_train)}/{len(g_validation)}/{len(g_test)}"
@@ -921,21 +978,19 @@ def main():
         return
 
     for label, df in loaded.items():
-        groups = (
-            df.groupby(["category", "gender"], sort=True)
-            if label == "regular"
-            else df.groupby(["gender"], sort=True)
-        )
-        for group_key, group_df in groups:
-            key_parts = group_key if isinstance(group_key, tuple) else (group_key,)
-            group_label = f"{label}_" + "_".join(str(x).lower() for x in key_parts)
+        for group_label, group_df in iter_training_groups(df, label):
             for stage, post_toss in (("pre_toss", False), ("post_toss", True)):
                 columns = [
                     c for c in feature_columns(df, post_toss, label)
                     if c != "gender" and group_df[c].nunique(dropna=False) > 1
                 ]
                 evaluate_and_save(group_df.copy(), group_label, stage, columns)
-    print("\nALL FORMAT/GENDER-SCOPED WINNER CANDIDATES TRAINED. PRODUCTION FILES WERE NOT TOUCHED.")
+    print(
+        "\nALL FORMAT/GENDER-SCOPED AND POOLED REGULAR WINNER CANDIDATES TRAINED. "
+        "PRODUCTION FILES WERE NOT TOUCHED."
+    )
+
+
 
 
 if __name__ == "__main__":
