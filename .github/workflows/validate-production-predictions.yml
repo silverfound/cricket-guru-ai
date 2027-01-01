@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "index.html"
       - "candidate_runtime.py"
       - "scraper.py"
       - "scripts/**"
@@ -24,6 +25,9 @@ on:
       - "tests/test_cricbuzz_timeline_parser.py"
       - ".github/workflows/production-predictions.yml"
       - ".github/workflows/validate-production-predictions.yml"
+concurrency:
+  group: cricket-guru-ai-browser-inference-validation
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
