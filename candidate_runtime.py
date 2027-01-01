@@ -597,6 +597,24 @@ def _browser_checkpoint_progression(payload: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _browser_json_clean(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {str(key): _browser_json_clean(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_browser_json_clean(item) for item in value]
+    if value is None:
+        return None
+    if isinstance(value, (np.integer, np.floating, np.bool_)):
+        value = value.item()
+    if isinstance(value, float) and not np.isfinite(value):
+        return None
+    if pd.isna(value):
+        return None
+    if isinstance(value, (str, int, float, bool)):
+        return value
+    return str(value)
+
+
 def build_browser_feature_context(payload: dict[str, Any]) -> dict[str, Any]:
     """Build inference-ready feature rows for client-side use of the same trained models.
 
@@ -650,9 +668,9 @@ def build_browser_feature_context(payload: dict[str, Any]) -> dict[str, Any]:
         "category": p["category"],
         "gender": p["gender"],
         "format_type": p["format_type"],
-        "pre_toss_row": pre_row.to_dict(),
-        "checkpoint_progression": _browser_checkpoint_progression(p),
-        "scenarios": scenarios,
+        "pre_toss_row": _browser_json_clean(pre_row.to_dict()),
+        "checkpoint_progression": _browser_json_clean(_browser_checkpoint_progression(p)),
+        "scenarios": _browser_json_clean(scenarios),
     }
 
 def predict_match(payload: dict[str, Any]) -> dict[str, Any]:
