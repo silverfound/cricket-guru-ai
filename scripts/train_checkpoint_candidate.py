@@ -53,7 +53,8 @@ FORBIDDEN = {
 }
 
 
-def prepare_checkpoint_matrix(train, other, features):
+def prepare_checkpoint_matrix(train, other, features=None):
+    features = list(features or (CATEGORICAL + NUMERIC))
     candidate_cats = [
         c for c in features
         if c in CATEGORICAL and c in train.columns and c in other.columns
@@ -391,7 +392,7 @@ def chronological_checkpoint_split(df):
     return train, validation, test, validation_cutoff, test_cutoff
 
 
-def _fit_group(group, group_name, train_models):
+def _fit_group(group, group_name, train_models, features):
     import lightgbm as lgb
     from sklearn.metrics import accuracy_score, log_loss, brier_score_loss, roc_auc_score
     from sklearn.metrics import mean_absolute_error, mean_squared_error
@@ -399,12 +400,13 @@ def _fit_group(group, group_name, train_models):
     if len(group) < 120:
         raise ValueError(f"{group_name}: only {len(group)} checkpoint states; minimum 120.")
     train, validation, test, val_cutoff, test_cutoff = chronological_checkpoint_split(group)
-    x_train, x_val, cat_cols = prepare_checkpoint_matrix(train, validation)
+    features = [c for c in features if c in group.columns and group[c].notna().any()]
+    x_train, x_val, cat_cols = prepare_checkpoint_matrix(train, validation, features)
     development = pd.concat([train, validation]).sort_values(
         ["_parsed_date", "match_id", "innings", "checkpoint_balls"], kind="mergesort"
     )
-    x_dev, _, dev_cat_cols = prepare_checkpoint_matrix(development, development)
-    _, x_test, _ = prepare_checkpoint_matrix(development, test)
+    x_dev, _, dev_cat_cols = prepare_checkpoint_matrix(development, development, features)
+    _, x_test, _ = prepare_checkpoint_matrix(development, test, features)
 
     report = {
         "group": group_name,
@@ -590,7 +592,13 @@ def main():
 
     reports = []
     for dataset_name, frame in datasets:
-        group_cols = ["gender"] if dataset_name == "hundred" else ["format", "gender"]
+        frame, model_features, context_report = attach_match_context_features(frame, dataset_name)
+        print(
+            f"{dataset_name}: context_coverage={context_report['context_coverage']:.4f}; "
+            f"missing_context_matches={context_report['context_missing_matches']}; "
+            f"context_features={len(context_report['context_features'])}"
+        )
+        group_cols = ["gender", "innings"] if dataset_name == "hundred" else ["format", "gender", "innings"]
         for key, group in frame.groupby(group_cols, sort=True):
             parts = key if isinstance(key, tuple) else (key,)
             label = dataset_name + "_" + "_".join(str(x).lower() for x in parts)
@@ -598,10 +606,12 @@ def main():
                 train, validation, test, _, _ = chronological_checkpoint_split(group)
                 print(
                     f"{label}: states={len(group)}; matches={group['match_id'].nunique()}; "
+                    f"features={len(model_features)}; "
                     f"train/validation/test={len(train)}/{len(validation)}/{len(test)}"
                 )
                 continue
-            report = _fit_group(group.copy(), label, True)
+            report = _fit_group(group.copy(), label, True, model_features)
+            report["context"] = context_report
             reports.append(report)
             print(
                 f"{label}: states={report['rows']}; matches={report['matches']}; "
