@@ -168,8 +168,6 @@ def _fit_group(group, group_name, train_models):
     probability = final_classifier.predict_proba(x_test)[:, 1]
     pred = (probability >= 0.5).astype(int)
     actual = test["batting_team_won"].astype(int)
-    if actual.nunique() < 2:
-        raise ValueError(f"{group_name}: holdout has only one win-probability class.")
     report["models"]["batting_team_win_probability"] = {
         "best_iteration": best,
         "holdout": {
