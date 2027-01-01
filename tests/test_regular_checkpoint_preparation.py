@@ -186,8 +186,14 @@ class RegularCheckpointPreparationTests(unittest.TestCase):
                 "outcome": {"winner": "A"},
             },
             "innings": [
-                {"team": "A", "overs": [{"over": 0, "deliveries": [_delivery(1) for _ in range(36)]}]},
-                {"team": "B", "overs": [{"over": 0, "deliveries": [_delivery(0) for _ in range(36)]}]},
+                {"team": "A", "overs": [{"over": 0, "deliveries": (
+                    [_delivery(1) for _ in range(36)]
+                    + [_delivery(0, wickets=[{"kind": "bowled"}]) for _ in range(10)]
+                )}]},
+                {"team": "B", "overs": [{"over": 0, "deliveries": (
+                    [_delivery(0) for _ in range(36)]
+                    + [_delivery(0, wickets=[{"kind": "bowled"}]) for _ in range(10)]
+                )}]},
             ],
         }
         metadata = {
