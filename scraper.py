@@ -291,6 +291,294 @@ def _parse_espn_score(score_str, team_id, team_name, full_status):
     }
 
 
+def fetch_espn_matches():
+    """ESPN public header endpoint se matches lata hai (men's + women's)"""
+    url = "https://site.web.api.espn.com/apis/personalized/v2/scoreboard/header?sport=cricket"
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept": "application/json"
+    }
+    out = []
+    debug = {}
+    try:
+        r = requests.get(url, headers=headers, timeout=20)
+        debug["espn"] = r.status_code
+        if r.status_code != 200:
+            return out, debug
+
+        data = r.json()
+        sports = data.get("sports") or []
+        if not sports:
+            return out, debug
+
+        leagues = sports[0].get("leagues") or []
+        for league in leagues:
+            league_name = league.get("name") or ""
+            events = league.get("events") or []
+            for ev in events:
+                ev_id = ev.get("id")
+                if not ev_id:
+                    continue
+
+                name = ev.get("name") or ""
+                short_name = ev.get("shortName") or ""
+                date_iso = ev.get("date") or ""
+                status_code = norm(ev.get("status"))
+                summary = ev.get("summary") or ""
+                desc = ev.get("description") or ""
+                location = ev.get("location") or ""
+
+                # Format detect
+                fmt = ""
+                if "test" in norm(desc) or "test" in norm(name):
+                    fmt = "TEST"
+                elif "odi" in norm(desc) or "one-day" in norm(desc):
+                    fmt = "ODI"
+                elif "t20" in norm(desc) or "twenty20" in norm(desc):
+                    fmt = "T20"
+                elif "100" in norm(desc):
+                    fmt = "100BALL"
+
+                # Test matches skip
+                if fmt == "TEST":
+                    continue
+
+                competitors = ev.get("competitors") or []
+                if len(competitors) < 2:
+                    continue
+
+                t1_obj = competitors[0]
+                t2_obj = competitors[1]
+                team1 = t1_obj.get("displayName") or t1_obj.get("name") or ""
+                team2 = t2_obj.get("displayName") or t2_obj.get("name") or ""
+
+                winner_obj = None
+                for c in competitors:
+                    if c.get("winner") is True:
+                        winner_obj = c
+                        break
+
+                # Category
+                if status_code in ["post", "final"] or "won" in norm(summary):
+                    category = "finished"
+                elif status_code in ["pre", "scheduled"] or "scheduled" in norm(summary):
+                    category = "upcoming"
+                else:
+                    category = "live"
+
+                full_status = ev.get("fullStatus") or {}
+                toss_text = full_status.get("longSummary") or ""
+                state_text = toss_text or summary or ""
+
+                # Timestamp ms for 24h filter
+                ts_ms = 0
+                if date_iso:
+                    try:
+                        from datetime import datetime, timezone
+                        dt = datetime.fromisoformat(date_iso.replace("Z", "+00:00"))
+                        ts_ms = int(dt.timestamp() * 1000)
+                    except Exception:
+                        ts_ms = 0
+
+                live_state = None
+                if category == "live":
+                    s1 = t1_obj.get("score") or ""
+                    s2 = t2_obj.get("score") or ""
+                    if s1:
+                        live_state = _parse_espn_score(s1, t1_obj.get("id"), team1, full_status)
+                    if live_state and live_state.get("batting_team") == "" and s2:
+                        live_state = _parse_espn_score(s2, t2_obj.get("id"), team2, full_status)
+
+                item = {
+                    "id": f"espn_{ev_id}",
+                    "title": name,
+                    "team1": team1,
+                    "team2": team2,
+                    "format": fmt or "T20",
+                    "league": league_name,
+                    "venue": location,
+                    "state": state_text,
+                    "status": summary or status_code,
+                    "category": category,
+                    "startDate": str(ts_ms) if ts_ms else "",
+                    "live_state": live_state,
+                    **candidate_model_identity(team1, team2, fmt, league_name, name, date_iso, location)
+                }
+                if is_valid_match(item):
+                    out.append(item)
+    except Exception as e:
+        debug["espn_err"] = str(e)[:100]
+
+    return out, debug
+
+
+def apply_24h_filter(matches):
+    now_ms = time.time() * 1000.0
+    window_ms = 24 * 3600 * 1000.0
+    out = []
+
+    for m in matches:
+        cat = m.get("category")
+        ts_raw = m.get("startDate")
+        try:
+            ts = float(ts_raw) if ts_raw not in (None, "", "0", 0) else 0.0
+        except Exception:
+            ts = 0.0
+
+        if cat == "live":
+            out.append(m)
+            continue
+
+        if cat == "upcoming":
+            if ts <= 0 or (now_ms - 3600 * 1000 <= ts <= now_ms + window_ms):
+                out.append(m)
+            continue
+
+        if cat == "finished":
+            if ts <= 0 or (ts >= now_ms - window_ms):
+                out.append(m)
+            continue
+
+    return out
+
+
+def _dedup_key(m):
+    t1 = norm(m.get("team1"))
+    t2 = norm(m.get("team2"))
+    pair = tuple(sorted([t1, t2]))
+    date_part = ""
+    ts_raw = m.get("startDate")
+    if ts_raw:
+        try:
+            ts = float(ts_raw)
+            if ts > 1e11:
+                date_part = time.strftime("%Y-%m-%d", time.gmtime(ts / 1000.0))
+            else:
+                date_part = str(int(ts))[:8]
+        except Exception:
+            date_part = ""
+    return (pair[0], pair[1], date_part)
+
+
+CRICBUZZ_API_BASE = "https://www.cricbuzz.com/api/mcenter"
+CRICBUZZ_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+    "Referer": "https://www.cricbuzz.com/"
+}
+
+
+def _cricbuzz_json(path):
+    """Fetch one public Cricbuzz match-centre JSON resource; no API key is used."""
+    try:
+        response = requests.get(
+            f"{CRICBUZZ_API_BASE}/{path.lstrip('/')}",
+            headers=CRICBUZZ_HEADERS,
+            timeout=8
+        )
+        if response.status_code != 200:
+            return None
+        return response.json()
+    except (requests.RequestException, ValueError):
+        return None
+
+
+def _dict_values(value):
+    if isinstance(value, dict):
+        return list(value.values())
+    if isinstance(value, list):
+        return value
+    return []
+
+
+def _normalise_scorecard(payload):
+    """Keep useful scorecard fields in a stable app-friendly shape."""
+    innings_out = []
+    for innings in (payload or {}).get("scoreCard") or []:
+        bat_details = innings.get("batTeamDetails") or {}
+        bowl_details = innings.get("bowlTeamDetails") or {}
+        score = innings.get("scoreDetails") or {}
+        innings_out.append({
+            "innings_id": innings.get("inningsId"),
+            "innings_name": innings.get("inningsName") or bat_details.get("batTeamName", ""),
+            "batting_team": bat_details.get("batTeamName") or "",
+            "bowling_team": bowl_details.get("bowlTeamName") or "",
+            "runs": score.get("runs"),
+            "wickets": score.get("wickets"),
+            "overs": score.get("overs"),
+            "run_rate": score.get("runRate"),
+            "extras": innings.get("extrasData") or {},
+            "batters": _dict_values(bat_details.get("batsmenData")),
+            "bowlers": _dict_values(bowl_details.get("bowlersData")),
+            "fall_of_wickets": _dict_values(innings.get("wicketsData")),
+            "partnerships": _dict_values(innings.get("partnershipsData"))
+        })
+    return innings_out
+
+
+def _extract_recent_commentary(payload):
+    section = (payload or {}).get("matchCommentary") or {}
+    if isinstance(section, list):
+        entries = section
+    else:
+        entries = section.get("commentaryList") or section.get("commentary") or []
+    if isinstance(entries, dict):
+        entries = list(entries.values())
+    result = []
+    for item in entries if isinstance(entries, list) else []:
+        if not isinstance(item, dict):
+            continue
+        result.append({
+            "text": item.get("commText") or item.get("commentary") or item.get("text") or "",
+            "over": item.get("overNumber") or item.get("over") or "",
+            "timestamp": item.get("timestamp") or item.get("eventTime") or None,
+            "event": item.get("event") or ""
+        })
+    return [x for x in result if x["text"]]
+
+
+def _extract_full_commentary(payload):
+    """Normalise Cricbuzz full-commentary response for all returned innings."""
+    groups = (payload or {}).get("commentary") or []
+    if isinstance(groups, dict):
+        groups = list(groups.values())
+    result = []
+    for group in groups if isinstance(groups, list) else []:
+        if not isinstance(group, dict):
+            continue
+        entries = group.get("commentaryList") or []
+        if isinstance(entries, dict):
+            entries = list(entries.values())
+        for item in entries if isinstance(entries, list) else []:
+            if not isinstance(item, dict):
+                continue
+            text = item.get("commText") or item.get("commentary") or item.get("text") or ""
+            if text:
+                result.append({
+                    "text": text,
+                    "over": item.get("overNumber") or item.get("over") or "",
+                    "ball": item.get("ballNbr") or item.get("ballNumber") or "",
+                    "timestamp": item.get("timestamp") or None,
+                    "event": item.get("event") or "",
+                    "batting_team": item.get("batTeamName") or ""
+                })
+    return result
+
+
+def _first_json_url(urls):
+    """Try known Cricbuzz match-centre resources and return the first JSON payload."""
+    for url in urls:
+        try:
+            response = requests.get(url, headers=CRICBUZZ_HEADERS, timeout=8)
+            if response.status_code == 200:
+                payload = response.json()
+                if isinstance(payload, (dict, list)) and payload:
+                    return payload, url, response.status_code
+        except (requests.RequestException, ValueError):
+            continue
+    return None, "", None
+
+
 def _walk_dicts(value):
     if isinstance(value, dict):
         yield value
@@ -555,9 +843,10 @@ def fetch_all_matches(force=False):
         except Exception as e:
             debug[url] = f"err: {str(e)[:80]}"
 
+    # Cricbuzz is the sole production match-data source.
     all_matches = apply_24h_filter(all_matches)
 
-    # Production match data is sourced only from Cricbuzz.
+    # Enrich only numeric Cricbuzz IDs; ESPN fallback items are left untouched.
     cricbuzz_items = [(i, m) for i, m in enumerate(all_matches) if str(m.get("id") or "").isdigit()]
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = {i: pool.submit(enrich_cricbuzz_match, m) for i, m in cricbuzz_items}
