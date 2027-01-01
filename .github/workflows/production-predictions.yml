@@ -28,7 +28,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   cricbuzz-source-probe:
-    if: github.event_name == 'workflow_dispatch' && inputs.run_mode == 'cricbuzz_probe'
+    if: (github.event_name == 'workflow_dispatch' && inputs.run_mode == 'cricbuzz_probe') || (github.event_name == 'push' && contains(join(github.event.commits.*.modified, ','), 'scripts/probe_cricbuzz_github.py'))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
