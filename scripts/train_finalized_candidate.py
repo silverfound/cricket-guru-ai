@@ -485,6 +485,146 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
     print(json.dumps(metrics, indent=2))
 
 
+def orient_to_first_batting_team(df: pd.DataFrame) -> pd.DataFrame:
+    """Orient every historical row so team1 is the actual first-innings batting side."""
+    out = df.copy()
+    if "team1_batted_first" not in out.columns:
+        raise ValueError("Score training requires team1_batted_first.")
+    mask = ~out["team1_batted_first"].astype("string").str.strip().str.lower().isin(
+        {"true", "1", "yes"}
+    )
+    # Swap every paired team feature, including pace/spin history, so team1 always
+    # means the side that batted first in the historical match.
+    pairs = []
+    for left in PRE_TOSS_FEATURES:
+        if left.startswith("team1_"):
+            right = "team2_" + left[len("team1_"):]
+            if right in out.columns:
+                pairs.append((left, right))
+    for left, right in pairs:
+        temp = out.loc[mask, left].copy()
+        out.loc[mask, left] = out.loc[mask, right].to_numpy()
+        out.loc[mask, right] = temp.to_numpy()
+    if "h2h_team1_win_pct_before" in out.columns:
+        out.loc[mask, "h2h_team1_win_pct_before"] = (
+            1.0 - pd.to_numeric(
+                out.loc[mask, "h2h_team1_win_pct_before"], errors="coerce"
+            )
+        )
+    for column in ("toss_win_team1", "toss_bat_team1"):
+        if column in out.columns:
+            out.loc[mask, column] = (
+                1.0 - pd.to_numeric(out.loc[mask, column], errors="coerce")
+            )
+    out["team1_batted_first"] = True
+    return out
+
+
+def evaluate_score_and_save(
+    df: pd.DataFrame, dataset: str, stage: str, columns: list[str]
+):
+    """Train a first-innings score regressor with a chronological untouched holdout."""
+    import lightgbm as lgb
+    from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+
+    if "first_innings_runs" not in df.columns:
+        raise ValueError(f"{dataset}: first_innings_runs target is missing.")
+    train, validation, test, validation_cutoff, test_cutoff = (
+        chronological_train_validation_test_split(df)
+    )
+    y_train = pd.to_numeric(train["first_innings_runs"], errors="coerce")
+    y_validation = pd.to_numeric(validation["first_innings_runs"], errors="coerce")
+    y_test = pd.to_numeric(test["first_innings_runs"], errors="coerce")
+    if y_train.isna().any() or y_validation.isna().any() or y_test.isna().any():
+        raise ValueError(f"{dataset}: first-innings score target contains missing values.")
+
+    x_train, x_validation, cat_cols = prepare_matrix(train, validation, columns)
+    model = lgb.LGBMRegressor(
+        n_estimators=350, learning_rate=0.04, max_depth=6, num_leaves=31,
+        subsample=0.8, colsample_bytree=0.8, random_state=42, n_jobs=1,
+        objective="regression_l1", verbose=-1,
+    )
+    model.fit(
+        x_train, y_train,
+        sample_weight=recency_weight(train["_parsed_date"]),
+        eval_set=[(x_validation, y_validation)],
+        eval_metric="l1",
+        callbacks=[lgb.early_stopping(30), lgb.log_evaluation(0)],
+        categorical_feature=cat_cols,
+    )
+    best_iteration = int(model.best_iteration_ or 350)
+    x_test = prepare_holdout_matrix(train, test, columns)
+    probabilities = np.asarray(model.predict(x_test), dtype=float)
+    baseline_value = float(pd.concat([y_train, y_validation]).mean())
+    baseline = np.full(len(test), baseline_value, dtype=float)
+
+    def regression_metrics(actual, predicted):
+        predicted = np.asarray(predicted, dtype=float)
+        return {
+            "mae": float(mean_absolute_error(actual, predicted)),
+            "rmse": float(np.sqrt(mean_squared_error(actual, predicted))),
+            "mean_error": float(np.mean(predicted - np.asarray(actual, dtype=float))),
+            "r2": float(r2_score(actual, predicted)),
+        }
+
+    metrics = {
+        "dataset": dataset,
+        "stage": stage,
+        "target": "first_innings_runs",
+        "rows_total": int(len(df)),
+        "train_rows": int(len(train)),
+        "validation_rows": int(len(validation)),
+        "test_rows": int(len(test)),
+        "train_last_date": str(train["_parsed_date"].max().date()),
+        "validation_first_date": str(validation["_parsed_date"].min().date()),
+        "validation_last_date": str(validation["_parsed_date"].max().date()),
+        "test_first_date": str(test["_parsed_date"].min().date()),
+        "validation_cutoff_date": str(pd.Timestamp(validation_cutoff).date()),
+        "test_cutoff_date": str(pd.Timestamp(test_cutoff).date()),
+        "holdout": regression_metrics(y_test, probabilities),
+        "baseline_holdout": regression_metrics(y_test, baseline),
+        "best_iteration": best_iteration,
+        "features": columns,
+        "categorical_features": cat_cols,
+    }
+
+    development = pd.concat([train, validation]).sort_values(
+        ["_parsed_date", "match_id"], kind="mergesort"
+    )
+    x_development, _, development_cat_cols = prepare_matrix(
+        development, development, columns
+    )
+    final_model = lgb.LGBMRegressor(
+        n_estimators=max(1, best_iteration), learning_rate=0.04,
+        max_depth=6, num_leaves=31, subsample=0.8,
+        colsample_bytree=0.8, random_state=42, n_jobs=1,
+        objective="regression_l1", verbose=-1,
+    )
+    final_model.fit(
+        x_development,
+        pd.to_numeric(development["first_innings_runs"], errors="coerce"),
+        sample_weight=recency_weight(development["_parsed_date"]),
+        categorical_feature=development_cat_cols,
+    )
+    x_final_test = prepare_holdout_matrix(development, test, columns)
+    final_predictions = np.asarray(final_model.predict(x_final_test), dtype=float)
+    metrics["saved_model_holdout"] = regression_metrics(y_test, final_predictions)
+
+    out_dir = OUTPUT_ROOT / "score" / dataset / stage
+    out_dir.mkdir(parents=True, exist_ok=True)
+    with (out_dir / "candidate_model.pkl").open("wb") as handle:
+        pickle.dump(final_model, handle)
+    with (out_dir / "metadata.json").open("w", encoding="utf-8") as handle:
+        json.dump(metrics, handle, indent=2)
+    print(
+        f"\\n{dataset}/{stage}: score candidate saved; "
+        f"holdout MAE={metrics['saved_model_holdout']['mae']:.3f}; "
+        f"baseline MAE={metrics['baseline_holdout']['mae']:.3f}; "
+        f"best_iteration={best_iteration}"
+    )
+    print(json.dumps(metrics, indent=2))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--regular-csv", type=Path, default=REGULAR_PATH)
@@ -541,12 +681,21 @@ def main():
         for group_key, group_df in groups:
             key_parts = group_key if isinstance(group_key, tuple) else (group_key,)
             group_label = f"{label}_" + "_".join(str(x).lower() for x in key_parts)
+            oriented_score_df = orient_to_first_batting_team(group_df)
             for stage, post_toss in (("pre_toss", False), ("post_toss", True)):
+                base_columns = feature_columns(df, post_toss, label)
                 columns = [
-                    c for c in feature_columns(df, post_toss, label)
+                    c for c in base_columns
                     if c != "gender" and group_df[c].nunique(dropna=False) > 1
                 ]
                 evaluate_and_save(group_df.copy(), group_label, stage, columns)
+                score_columns = [
+                    c for c in base_columns
+                    if c != "gender" and oriented_score_df[c].nunique(dropna=False) > 1
+                ]
+                evaluate_score_and_save(
+                    oriented_score_df.copy(), group_label, stage, score_columns
+                )
     print("\nALL FOUR ISOLATED CANDIDATES TRAINED. PRODUCTION FILES WERE NOT TOUCHED.")
 
 
