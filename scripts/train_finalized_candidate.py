@@ -83,6 +83,33 @@ HUNDRED_HISTORY_FEATURES = [
     "team2_prior_matches_before",
 ]
 HUNDRED_REGULAR_ONLY_FIELDS: set[str] = set()
+
+STRICT_PRIOR_TEAM_FEATURES = [
+    "team1_recent_win_pct_5_strict_before", "team2_recent_win_pct_5_strict_before",
+    "team1_recent_win_pct_10_strict_before", "team2_recent_win_pct_10_strict_before",
+    "team1_win_pct_3m_strict_before", "team2_win_pct_3m_strict_before",
+    "team1_win_pct_2y_strict_before", "team2_win_pct_2y_strict_before",
+    "team1_win_pct_5y_strict_before", "team2_win_pct_5y_strict_before",
+    "team1_matches_3m_strict_before", "team2_matches_3m_strict_before",
+    "team1_matches_2y_strict_before", "team2_matches_2y_strict_before",
+    "team1_matches_5y_strict_before", "team2_matches_5y_strict_before",
+    "team1_venue_win_pct_strict_before", "team2_venue_win_pct_strict_before",
+    "team1_venue_matches_strict_before", "team2_venue_matches_strict_before",
+    "team1_competition_win_pct_strict_before", "team2_competition_win_pct_strict_before",
+    "team1_competition_matches_strict_before", "team2_competition_matches_strict_before",
+    "team1_runs_for_avg_5_strict_before", "team2_runs_for_avg_5_strict_before",
+    "team1_runs_against_avg_5_strict_before", "team2_runs_against_avg_5_strict_before",
+    "team1_bat_first_win_pct_strict_before", "team2_bat_first_win_pct_strict_before",
+    "team1_bat_second_win_pct_strict_before", "team2_bat_second_win_pct_strict_before",
+    "h2h_team1_win_pct_5_strict_before", "h2h_team1_win_pct_10_strict_before",
+    "h2h_matches_5_strict_before", "h2h_matches_10_strict_before",
+    "h2h_team1_win_pct_3m_strict_before", "h2h_team1_win_pct_2y_strict_before",
+    "h2h_team1_win_pct_5y_strict_before",
+    "h2h_matches_3m_strict_before", "h2h_matches_2y_strict_before",
+    "h2h_matches_5y_strict_before",
+    "team1_elo_before", "team2_elo_before", "elo_diff_before",
+]
+PRE_TOSS_FEATURES = PRE_TOSS_FEATURES + STRICT_PRIOR_TEAM_FEATURES
 POST_TOSS_FEATURES = [
     "toss_win_team1", "toss_decision", "team1_batted_first",
     "toss_winner_batted_first", "toss_bat_team1",
@@ -357,6 +384,158 @@ def exclude_unsupported_results(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     return cleaned, report
 
 
+def add_strict_prior_team_history_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Build leakage-safe team form, H2H, venue/competition records and Elo.
+
+    Every match on the same date sees only matches from earlier dates. Results
+    and Elo updates are applied after the full date group has been scored.
+    """
+    required = {
+        "_parsed_date", "category", "format", "gender", "team1", "team2",
+        "winner", "venue", "competition", "team1_batted_first",
+        "first_innings_runs", "second_innings_runs",
+    }
+    missing = sorted(required - set(df.columns))
+    if missing:
+        raise ValueError(f"Strict-prior team history source columns missing: {missing}")
+
+    out = df.copy().reset_index(drop=True)
+    values = {
+        name: np.full(len(out), np.nan, dtype=np.float64)
+        for name in STRICT_PRIOR_TEAM_FEATURES
+    }
+    for name in STRICT_PRIOR_TEAM_FEATURES:
+        if name.endswith("_matches_3m_strict_before") or name.endswith("_matches_2y_strict_before") or name.endswith("_matches_5y_strict_before") or name.endswith("_matches_strict_before") or name.startswith("h2h_matches_"):
+            values[name] = np.zeros(len(out), dtype=np.float64)
+
+    team_history = {}
+    h2h_history = {}
+    elo_ratings = {}
+
+    def key_text(value):
+        return str(value or "").strip().casefold()
+
+    def bool_flag(value):
+        if isinstance(value, (bool, np.bool_)):
+            return bool(value)
+        if pd.isna(value):
+            return False
+        try:
+            return float(value) == 1.0
+        except (TypeError, ValueError):
+            return str(value).strip().lower() in {"true", "yes", "y"}
+
+    def mean_or_nan(items):
+        return float(np.mean(items)) if items else np.nan
+
+    def summarize(entries, current_date, days=None):
+        if days is None:
+            return entries
+        cutoff = current_date - pd.Timedelta(days=days)
+        return [entry for entry in entries if cutoff <= entry[0] < current_date]
+
+    def assign_team(prefix, entries, current_date, venue_key, competition_key, idx):
+        recent5 = entries[-5:]
+        recent10 = entries[-10:]
+        values[f"{prefix}_recent_win_pct_5_strict_before"][idx] = mean_or_nan([e[1] for e in recent5])
+        values[f"{prefix}_recent_win_pct_10_strict_before"][idx] = mean_or_nan([e[1] for e in recent10])
+        for days, suffix in ((90, "3m"), (730, "2y"), (1825, "5y")):
+            window = summarize(entries, current_date, days)
+            values[f"{prefix}_win_pct_{suffix}_strict_before"][idx] = mean_or_nan([e[1] for e in window])
+            values[f"{prefix}_matches_{suffix}_strict_before"][idx] = float(len(window))
+        venue_rows = [e for e in entries if e[5] == venue_key]
+        competition_rows = [e for e in entries if e[6] == competition_key]
+        values[f"{prefix}_venue_win_pct_strict_before"][idx] = mean_or_nan([e[1] for e in venue_rows])
+        values[f"{prefix}_venue_matches_strict_before"][idx] = float(len(venue_rows))
+        values[f"{prefix}_competition_win_pct_strict_before"][idx] = mean_or_nan([e[1] for e in competition_rows])
+        values[f"{prefix}_competition_matches_strict_before"][idx] = float(len(competition_rows))
+        values[f"{prefix}_runs_for_avg_5_strict_before"][idx] = mean_or_nan([e[2] for e in recent5])
+        values[f"{prefix}_runs_against_avg_5_strict_before"][idx] = mean_or_nan([e[3] for e in recent5])
+        first_rows = [e for e in entries if e[4]]
+        second_rows = [e for e in entries if not e[4]]
+        values[f"{prefix}_bat_first_win_pct_strict_before"][idx] = mean_or_nan([e[1] for e in first_rows])
+        values[f"{prefix}_bat_second_win_pct_strict_before"][idx] = mean_or_nan([e[1] for e in second_rows])
+
+    for match_date, day in out.groupby("_parsed_date", sort=True):
+        pending_team_updates = []
+        pending_h2h_updates = []
+        pending_elo_deltas = {}
+
+        # Score all same-day matches against a frozen prior-history snapshot.
+        for idx, row in day.iterrows():
+            category = key_text(row["category"] or row["format"])
+            gender = key_text(row["gender"])
+            team1 = key_text(row["team1"])
+            team2 = key_text(row["team2"])
+            venue = key_text(row["venue"])
+            competition = key_text(row["competition"])
+            team1_key = (category, gender, team1)
+            team2_key = (category, gender, team2)
+            entries1 = team_history.get(team1_key, [])
+            entries2 = team_history.get(team2_key, [])
+            assign_team("team1", entries1, match_date, venue, competition, idx)
+            assign_team("team2", entries2, match_date, venue, competition, idx)
+
+            pair_key = (category, gender, tuple(sorted((team1, team2))))
+            h2h_rows = h2h_history.get(pair_key, [])
+            h2h1 = [1.0 if winner_key == team1 else 0.0 for _, winner_key in h2h_rows]
+            values["h2h_team1_win_pct_5_strict_before"][idx] = mean_or_nan(h2h1[-5:])
+            values["h2h_team1_win_pct_10_strict_before"][idx] = mean_or_nan(h2h1[-10:])
+            values["h2h_matches_5_strict_before"][idx] = float(min(5, len(h2h_rows)))
+            values["h2h_matches_10_strict_before"][idx] = float(min(10, len(h2h_rows)))
+            for days, suffix in ((90, "3m"), (730, "2y"), (1825, "5y")):
+                h2h_window = summarize(h2h_rows, match_date, days)
+                h2h_wins = sum(1 for _, winner_key in h2h_window if winner_key == team1)
+                values[f"h2h_team1_win_pct_{suffix}_strict_before"][idx] = (
+                    float(h2h_wins / len(h2h_window)) if h2h_window else np.nan
+                )
+                values[f"h2h_matches_{suffix}_strict_before"][idx] = float(len(h2h_window))
+
+            elo1 = elo_ratings.get(team1_key, 1500.0)
+            elo2 = elo_ratings.get(team2_key, 1500.0)
+            values["team1_elo_before"][idx] = elo1
+            values["team2_elo_before"][idx] = elo2
+            values["elo_diff_before"][idx] = elo1 - elo2
+
+            winner_key = key_text(row["winner"])
+            if winner_key not in {team1, team2}:
+                continue
+            team1_first = bool_flag(row["team1_batted_first"])
+            first_runs = pd.to_numeric(pd.Series([row["first_innings_runs"]]), errors="coerce").iloc[0]
+            second_runs = pd.to_numeric(pd.Series([row["second_innings_runs"]]), errors="coerce").iloc[0]
+            if pd.isna(first_runs) or pd.isna(second_runs):
+                continue
+            first_runs, second_runs = float(first_runs), float(second_runs)
+            team1_runs, team2_runs = (
+                (first_runs, second_runs) if team1_first else (second_runs, first_runs)
+            )
+            pending_team_updates.append((
+                team1_key, (match_date, float(winner_key == team1), team1_runs, team2_runs, team1_first, venue, competition)
+            ))
+            pending_team_updates.append((
+                team2_key, (match_date, float(winner_key == team2), team2_runs, team1_runs, not team1_first, venue, competition)
+            ))
+            pending_h2h_updates.append((pair_key, (match_date, winner_key)))
+
+            expected1 = 1.0 / (1.0 + 10.0 ** ((elo2 - elo1) / 400.0))
+            actual1 = 1.0 if winner_key == team1 else 0.0
+            delta = 20.0 * (actual1 - expected1)
+            pending_elo_deltas[team1_key] = pending_elo_deltas.get(team1_key, 0.0) + delta
+            pending_elo_deltas[team2_key] = pending_elo_deltas.get(team2_key, 0.0) - delta
+
+        # Apply outcomes only after every fixture on the date has been scored.
+        for team_key, entry in pending_team_updates:
+            team_history.setdefault(team_key, []).append(entry)
+        for pair_key, entry in pending_h2h_updates:
+            h2h_history.setdefault(pair_key, []).append(entry)
+        for team_key, delta in pending_elo_deltas.items():
+            elo_ratings[team_key] = elo_ratings.get(team_key, 1500.0) + delta
+
+    for name, array in values.items():
+        out[name] = pd.Series(array, index=out.index, dtype="float64")
+    return out
+
+
 def load_and_validate(path: Path, label: str) -> pd.DataFrame:
     if not path.is_file():
         raise FileNotFoundError(f"{label} dataset missing: {path}")
@@ -391,6 +570,7 @@ def load_and_validate(path: Path, label: str) -> pd.DataFrame:
         df = add_hundred_prior_history_features(df)
     df = add_team_pace_spin_history(df, label)
     df = add_strict_prior_scoring_history(df)
+    df = add_strict_prior_team_history_features(df)
     return df
 
 
