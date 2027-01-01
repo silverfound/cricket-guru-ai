@@ -1,0 +1,54 @@
+name: Temporary Cricbuzz Integration Smoke Test
+
+on:
+  push:
+    branches:
+      - integrate/cricbuzz-match-details
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install runtime dependency
+        run: pip install requests
+      - name: Check Python syntax
+        run: python -m py_compile scraper.py main.py ui.py
+      - name: Test free Cricbuzz match-centre endpoints
+        run: |
+          python - <<'PY'
+          import json
+          import sys
+          from scraper import enrich_cricbuzz_match
+
+          match = {
+              "id": "148382",
+              "team1": "India",
+              "team2": "Afghanistan",
+              "category": "finished",
+              "format": "TEST",
+              "league": "Cricbuzz endpoint smoke test",
+              "venue": ""
+          }
+          result = enrich_cricbuzz_match(match)
+          report = {
+              "details_status": result.get("details_status"),
+              "data_source": result.get("data_source"),
+              "toss_winner_present": bool(result.get("toss_winner")),
+              "toss_decision": result.get("toss_decision"),
+              "scorecard_innings": len(result.get("scorecards") or []),
+              "recent_commentary_items": len(result.get("commentary") or []),
+              "live_score_present": bool(result.get("current_score")),
+          }
+          print(json.dumps(report, indent=2))
+          if result.get("details_status") != "available":
+              sys.exit("Cricbuzz public match-centre endpoint did not return usable JSON")
+          if not result.get("scorecards"):
+              sys.exit("Cricbuzz full scorecard endpoint returned no innings")
+          PY
