@@ -79,6 +79,19 @@ class ScoreForecastPipelineTests(unittest.TestCase):
         self.assertEqual(result.loc[0, "elo_diff_before"], 200.0)
         self.assertAlmostEqual(result.loc[0, "h2h_team1_win_pct_5_strict_before"], 0.8)
 
+    def test_score_artifact_paths_are_target_specific(self):
+        from scripts.train_score_forecast_candidate import score_artifact_dir
+
+        first = score_artifact_dir(
+            "regular_t20i_male", "post_toss", "first_innings_runs"
+        )
+        second = score_artifact_dir(
+            "regular_t20i_male", "post_toss", "second_innings_runs"
+        )
+        self.assertNotEqual(first, second)
+        self.assertEqual(first.name, "first_innings_runs")
+        self.assertEqual(second.name, "second_innings_runs")
+
     def test_score_split_is_strictly_chronological(self):
         frame = pd.DataFrame({
             "_parsed_date": pd.date_range("2020-01-01", periods=100, freq="D"),

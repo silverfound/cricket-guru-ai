@@ -107,6 +107,11 @@ def _feature_list(df, dataset, stage, target):
     return columns
 
 
+def score_artifact_dir(group_label, stage, target):
+    """Use a separate artifact directory for every score target."""
+    return SCORE_OUTPUT_ROOT / group_label / stage / target
+
+
 def evaluate_score_candidate(df, dataset, group_label, target, stage, columns):
     import lightgbm as lgb
     from sklearn.metrics import mean_absolute_error
@@ -288,7 +293,7 @@ def evaluate_score_candidate(df, dataset, group_label, target, stage, columns):
             if residual_mode else "direct score prediction"
         ),
     }
-    out_dir = SCORE_OUTPUT_ROOT / group_label / stage
+    out_dir = score_artifact_dir(group_label, stage, target)
     out_dir.mkdir(parents=True, exist_ok=True)
     with (out_dir / "candidate_model.pkl").open("wb") as handle:
         pickle.dump(final_model, handle)
