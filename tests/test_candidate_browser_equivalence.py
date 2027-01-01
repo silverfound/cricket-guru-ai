@@ -42,7 +42,8 @@ const input = JSON.parse(fs.readFileSync(0, 'utf8'));
 const model = globalThis.CricketGuruBrowserModel;
 const match = model.inferMatch(bundle, input.context, 'Australia', 'bowl');
 const checkpoint = model.inferCheckpoint(bundle, input.context, match, 1, 36, 52, 2, null);
-process.stdout.write(JSON.stringify({match, checkpoint}));
+const chase = model.inferCheckpoint(bundle, input.context, match, 2, 36, 45, 3, 170);
+process.stdout.write(JSON.stringify({match, checkpoint, chase}));
 """
     completed = subprocess.run(
         ["node", "-e", node_script],
@@ -52,6 +53,7 @@ process.stdout.write(JSON.stringify({match, checkpoint}));
     browser = json.loads(completed.stdout)
     js_match = browser["match"]
     js_checkpoint = browser["checkpoint"]
+    js_chase = browser["chase"]
 
     def close(actual, expected, label, tolerance=0.11):
         if actual is None or expected is None:
@@ -68,6 +70,10 @@ process.stdout.write(JSON.stringify({match, checkpoint}));
     close(js_checkpoint["future_wickets"], py_checkpoint["future_wickets"], "checkpoint future wickets")
     close(js_checkpoint["batting_team_win_probability_pct"],
           py_checkpoint["batting_team_win_probability_pct"], "checkpoint win probability", tolerance=0.5)
+    close(js_chase["future_runs"], py_chase["future_runs"], "chase future runs", tolerance=1.0)
+    close(js_chase["future_wickets"], py_chase["future_wickets"], "chase future wickets")
+    close(js_chase["batting_team_win_probability_pct"],
+          py_chase["batting_team_win_probability_pct"], "chase win probability", tolerance=0.5)
     print("Browser inference matches canonical Python trained-model predictions.")
 
 
