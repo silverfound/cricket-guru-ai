@@ -148,5 +148,24 @@ class CheckpointCandidatePipelineTests(unittest.TestCase):
         self.assertEqual(len(x_train), 2)
 
 
+    def test_finalized_regular_checkpoint_dataset_covers_all_required_formats(self):
+        path = Path("data/finalized/regular_checkpoint_states_final.csv")
+        self.assertTrue(path.is_file(), "Regular ODI/T20 checkpoint dataset must be present before training.")
+        frame = pd.read_csv(path)
+        expected = {
+            "ODI": {60, 120, 180, 240, 300},
+            "T20I": {36, 60, 90, 120},
+            "T20_LEAGUE": {36, 60, 90, 120},
+        }
+        self.assertEqual(set(frame["format"].astype(str)), set(expected))
+        self.assertFalse(frame.duplicated(["match_id", "innings", "checkpoint_balls"]).any())
+        self.assertTrue(frame["gender"].isin(["male", "female"]).all())
+        self.assertFalse(frame[["match_id", "date", "venue", "batting_team", "bowling_team"]].isna().any().any())
+        for fmt, checkpoints in expected.items():
+            subset = frame.loc[frame["format"].astype(str).eq(fmt)]
+            self.assertTrue(checkpoints.issubset(set(subset["checkpoint_balls"].astype(int))))
+            self.assertTrue(set(subset["checkpoint_balls"].astype(int)).issubset(checkpoints))
+
+
 if __name__ == "__main__":
     unittest.main()
