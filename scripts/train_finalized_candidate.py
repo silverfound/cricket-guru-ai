@@ -35,6 +35,21 @@ QUARANTINED_V4_HISTORY_FEATURES = (
     "h2h_team1_win_pct_before", "h2h_matches_before",
     "venue_first_innings_avg_before", "venue_second_innings_avg_before",
     "venue_matches_before", "toss_choice_win_pct_before",
+    # These exported fields have no reproducible source builder in this repo.
+    # Their strict-prior equivalents are generated below and used instead.
+    "team1_bat_first_avg_before", "team1_bat_second_avg_before",
+    "team2_bat_first_avg_before", "team2_bat_second_avg_before",
+    "team1_bat_first_win_pct_before", "team1_bat_second_win_pct_before",
+    "team2_bat_first_win_pct_before", "team2_bat_second_win_pct_before",
+    "team1_venue_win_pct_before", "team2_venue_win_pct_before",
+    "team1_prior_bowl_matches_before", "team1_prior_bowl_wickets_before",
+    "team1_prior_team_bowling_avg_before",
+    "team1_prior_team_bowling_economy_before",
+    "team1_prior_team_bowling_strike_rate_before",
+    "team2_prior_bowl_matches_before", "team2_prior_bowl_wickets_before",
+    "team2_prior_team_bowling_avg_before",
+    "team2_prior_team_bowling_economy_before",
+    "team2_prior_team_bowling_strike_rate_before",
 )
 
 PRE_TOSS_FEATURES = [
@@ -113,7 +128,16 @@ STRICT_PRIOR_TEAM_FEATURES = [
     "h2h_matches_5y_strict_before",
     "team1_elo_before", "team2_elo_before", "elo_diff_before",
 ]
-PRE_TOSS_FEATURES = list(dict.fromkeys(PRE_TOSS_FEATURES + STRICT_PRIOR_TEAM_FEATURES))
+STRICT_PRIOR_BOWLING_FEATURES = [
+    "team1_bowling_matches_strict_before", "team2_bowling_matches_strict_before",
+    "team1_bowling_wickets_strict_before", "team2_bowling_wickets_strict_before",
+    "team1_bowling_average_strict_before", "team2_bowling_average_strict_before",
+    "team1_bowling_economy_strict_before", "team2_bowling_economy_strict_before",
+    "team1_bowling_strike_rate_strict_before", "team2_bowling_strike_rate_strict_before",
+]
+PRE_TOSS_FEATURES = list(dict.fromkeys(
+    PRE_TOSS_FEATURES + STRICT_PRIOR_TEAM_FEATURES + STRICT_PRIOR_BOWLING_FEATURES
+))
 POST_TOSS_FEATURES = [
     "toss_win_team1", "toss_decision", "team1_batted_first",
     "toss_winner_batted_first", "toss_bat_team1",
@@ -573,6 +597,128 @@ def add_strict_prior_team_history_features(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def add_strict_prior_bowling_history(df: pd.DataFrame) -> pd.DataFrame:
+    """Rebuild team bowling aggregates using completed matches from prior dates only.
+
+    Runs conceded and wickets taken are derived from the opposition innings summary.
+    Same-day matches share a frozen history snapshot; incomplete innings do not update it.
+    """
+    required = {
+        "_parsed_date", "category", "format", "gender", "team1", "team2",
+        "team1_batted_first", "first_innings_runs", "first_innings_wickets",
+        "first_innings_balls", "second_innings_runs", "second_innings_wickets",
+        "second_innings_balls",
+    }
+    missing = sorted(required - set(df.columns))
+    if missing:
+        raise ValueError(f"Strict-prior bowling source columns missing: {missing}")
+
+    out = df.copy().reset_index(drop=True)
+    out["_bowling_history_day"] = pd.to_datetime(out["_parsed_date"], errors="coerce").dt.normalize()
+    if out["_bowling_history_day"].isna().any():
+        raise ValueError("Strict-prior bowling history contains invalid calendar dates.")
+
+    feature_names = []
+    for side in ("team1", "team2"):
+        feature_names.extend([
+            f"{side}_bowling_matches_strict_before",
+            f"{side}_bowling_wickets_strict_before",
+            f"{side}_bowling_average_strict_before",
+            f"{side}_bowling_economy_strict_before",
+            f"{side}_bowling_strike_rate_strict_before",
+        ])
+    values = {
+        name: np.zeros(len(out), dtype=np.float64)
+        if name.endswith("_matches_strict_before") or name.endswith("_wickets_strict_before")
+        else np.full(len(out), np.nan, dtype=np.float64)
+        for name in feature_names
+    }
+    history = {}
+
+    def text_key(value):
+        return str(value).strip().casefold() if pd.notna(value) else ""
+
+    def bool_value(value):
+        if isinstance(value, (bool, np.bool_)):
+            return bool(value)
+        if pd.isna(value):
+            return False
+        try:
+            return float(value) == 1.0
+        except (TypeError, ValueError):
+            return str(value).strip().lower() in {"true", "yes", "y"}
+
+    def number(row, field):
+        return pd.to_numeric(pd.Series([row[field]]), errors="coerce").iloc[0]
+
+    for match_date, day in out.groupby("_bowling_history_day", sort=True):
+        pending = []
+        # All rows for a calendar date are scored before any of their results
+        # are added to the team bowling history.
+        for idx, row in day.iterrows():
+            category = text_key(row["category"])
+            fmt = text_key(row["format"])
+            gender = text_key(row["gender"])
+            team1 = text_key(row["team1"])
+            team2 = text_key(row["team2"])
+            key1 = (category, fmt, gender, team1)
+            key2 = (category, fmt, gender, team2)
+            for side, key in (("team1", key1), ("team2", key2)):
+                prior = history.get(key, {"matches": 0, "runs": 0.0, "wickets": 0.0, "balls": 0.0})
+                values[f"{side}_bowling_matches_strict_before"][idx] = float(prior["matches"])
+                values[f"{side}_bowling_wickets_strict_before"][idx] = float(prior["wickets"])
+                if prior["wickets"] > 0:
+                    values[f"{side}_bowling_average_strict_before"][idx] = (
+                        prior["runs"] / prior["wickets"]
+                    )
+                    values[f"{side}_bowling_strike_rate_strict_before"][idx] = (
+                        prior["balls"] / prior["wickets"]
+                    )
+                balls_per_over = number(row, "balls_per_over") if "balls_per_over" in row.index else np.nan
+                if pd.isna(balls_per_over) or balls_per_over <= 0:
+                    balls_per_over = 5.0 if fmt == "100ball" else 6.0
+                if prior["balls"] > 0:
+                    values[f"{side}_bowling_economy_strict_before"][idx] = (
+                        prior["runs"] / (prior["balls"] / balls_per_over)
+                    )
+
+            first_runs = number(row, "first_innings_runs")
+            first_wickets = number(row, "first_innings_wickets")
+            first_balls = number(row, "first_innings_balls")
+            second_runs = number(row, "second_innings_runs")
+            second_wickets = number(row, "second_innings_wickets")
+            second_balls = number(row, "second_innings_balls")
+            stats = (first_runs, first_wickets, first_balls, second_runs, second_wickets, second_balls)
+            if any(pd.isna(v) for v in stats):
+                continue
+            if min(first_runs, first_wickets, first_balls, second_runs, second_wickets, second_balls) < 0:
+                continue
+            if first_balls <= 0 or second_balls <= 0:
+                continue
+
+            if bool_value(row["team1_batted_first"]):
+                team1_bowling = (float(second_runs), float(second_wickets), float(second_balls))
+                team2_bowling = (float(first_runs), float(first_wickets), float(first_balls))
+            else:
+                team1_bowling = (float(first_runs), float(first_wickets), float(first_balls))
+                team2_bowling = (float(second_runs), float(second_wickets), float(second_balls))
+            pending.append((key1, team1_bowling))
+            pending.append((key2, team2_bowling))
+
+        for key, (runs, wickets, balls) in pending:
+            prior = history.setdefault(
+                key, {"matches": 0, "runs": 0.0, "wickets": 0.0, "balls": 0.0}
+            )
+            prior["matches"] += 1
+            prior["runs"] += runs
+            prior["wickets"] += wickets
+            prior["balls"] += balls
+
+    for name, array in values.items():
+        out[name] = pd.Series(array, index=out.index, dtype="float64")
+    return out.drop(columns=["_bowling_history_day"])
+
+
 def prepare_history_frame(
     frame: pd.DataFrame, label: str, include_pace_spin: bool = True
 ) -> pd.DataFrame:
@@ -618,6 +764,7 @@ def prepare_history_frame(
                 df[column] = np.nan
     df = add_strict_prior_scoring_history(df)
     df = add_strict_prior_team_history_features(df)
+    df = add_strict_prior_bowling_history(df)
     return df
 
 
