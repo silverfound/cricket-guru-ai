@@ -193,14 +193,14 @@ def extract_match_checkpoint_rows(metadata: dict, raw_match: dict) -> list[dict]
             )
     if "team1_batted_first" in metadata and pd.notna(metadata["team1_batted_first"]):
         first_value = metadata["team1_batted_first"]
-        if isinstance(first_value, (bool, np.bool_)):
-            first_flag = bool(first_value)
+        if str(first_value).strip().lower() in {"true", "false"}:
+            first_flag = str(first_value).strip().lower() == "true"
         else:
             numeric_flag = pd.to_numeric(first_value, errors="coerce")
             first_flag = (
                 float(numeric_flag) == 1.0
                 if pd.notna(numeric_flag)
-                else str(first_value).strip().lower() in {"true", "yes", "y"}
+                else str(first_value).strip().lower() in {"yes", "y"}
             )
         expected_first_batting_team = team1 if first_flag else team2
         if _norm(innings_results[0]["batting_team"]) != _norm(expected_first_batting_team):
