@@ -30,6 +30,8 @@ from scripts.train_finalized_candidate import (
 from scripts.train_checkpoint_candidate import (
     CATEGORICAL as CHECKPOINT_CATEGORICAL,
     orient_checkpoint_context,
+    REGULAR_PATH as REGULAR_CHECKPOINT_PATH,
+    HUNDRED_PATH as HUNDRED_CHECKPOINT_PATH,
 )
 
 ROOT = Path(__file__).resolve().parent
@@ -544,6 +546,51 @@ def _score_prediction(
 
 
 
+@lru_cache(maxsize=2)
+def _browser_checkpoint_history(label: str) -> pd.DataFrame:
+    path = ROOT / (HUNDRED_CHECKPOINT_PATH if label == "hundred" else REGULAR_CHECKPOINT_PATH)
+    if not path.is_file():
+        return pd.DataFrame()
+    return pd.read_csv(path)
+
+
+def _browser_checkpoint_progression(payload: dict[str, Any]) -> dict[str, Any]:
+    label = _dataset_label(payload["category"])
+    history = _browser_checkpoint_history(label)
+    required = {"format", "gender", "venue", "innings", "checkpoint_balls", "score", "innings_final_score", "date"}
+    if history.empty or not required.issubset(history.columns):
+        return {}
+    dates = pd.to_datetime(history["date"], errors="coerce")
+    scoped = history.loc[
+        history["format"].astype(str).str.upper().eq(payload["category"])
+        & history["gender"].astype(str).str.lower().eq(payload["gender"])
+        & pd.to_numeric(history["innings"], errors="coerce").eq(1)
+        & dates.lt(payload["match_date"])
+    ].copy()
+    scoped["_date"] = dates.loc[scoped.index]
+    scoped["score"] = pd.to_numeric(scoped["score"], errors="coerce")
+    scoped["final"] = pd.to_numeric(scoped["innings_final_score"], errors="coerce")
+    scoped = scoped.loc[scoped["final"].gt(0) & scoped["score"].ge(0)]
+    venue = _norm(payload["venue"])
+    venue_rows = scoped.loc[scoped["venue"].astype(str).map(_norm).eq(venue)]
+    checkpoints = CHECKPOINTS[payload["format_type"]]
+    result = {}
+    for balls in checkpoints:
+        selected = venue_rows.loc[pd.to_numeric(venue_rows["checkpoint_balls"], errors="coerce").eq(balls)]
+        source = "venue"
+        if len(selected) < 6:
+            selected = scoped.loc[pd.to_numeric(scoped["checkpoint_balls"], errors="coerce").eq(balls)]
+            source = "format_gender"
+        ratios = (selected["score"] / selected["final"]).replace([np.inf, -np.inf], np.nan).dropna()
+        if len(ratios) >= 6:
+            result[str(balls)] = {
+                "fraction": float(np.clip(ratios.median(), 0.05, 0.98)),
+                "sample_count": int(len(ratios)),
+                "source": source,
+            }
+    return result
+
+
 def build_browser_feature_context(payload: dict[str, Any]) -> dict[str, Any]:
     """Build inference-ready feature rows for client-side use of the same trained models.
 
@@ -598,6 +645,7 @@ def build_browser_feature_context(payload: dict[str, Any]) -> dict[str, Any]:
         "gender": p["gender"],
         "format_type": p["format_type"],
         "pre_toss_row": pre_row.to_dict(),
+        "checkpoint_progression": _browser_checkpoint_progression(p),
         "scenarios": scenarios,
     }
 
