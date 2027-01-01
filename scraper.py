@@ -291,6 +291,16 @@ def _parse_espn_score(score_str, team_id, team_name, full_status):
     }
 
 
+def _walk_dicts(value):
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            yield from _walk_dicts(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _walk_dicts(child)
+
+
 def _extract_playing_xi(payload):
     """Extract explicit Playing XI categories only; never promote a full squad/bench."""
     if not isinstance(payload, (dict, list)):
