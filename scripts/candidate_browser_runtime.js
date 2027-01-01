@@ -24,7 +24,7 @@
       const levels = model.categorical_levels[model.categorical_features.indexOf(feature)] || [];
       const code = categoryCode(value, levels);
       const accepted = String(node.threshold).split("||").map(Number);
-      goLeft = accepted.includes(code);
+      goLeft = code < 0 ? !!node.default_left : accepted.includes(code);
     } else {
       const n = Number(value);
       goLeft = Number.isFinite(n) ? (node.decision_type === "<=" ? n <= Number(node.threshold) : n === Number(node.threshold)) : !!node.default_left;
