@@ -98,8 +98,12 @@ def _fetch_source_tabs() -> dict[str, list[dict[str, Any]]]:
         "https://www.cricbuzz.com/cricket-schedule/upcoming-series/international",
         "https://www.cricbuzz.com/cricket-schedule/upcoming-series/league",
     )
-    if not any(debug.get(url) == 200 for url in listing_urls):
-        raise RuntimeError(f"Cricbuzz listing fetch failed; last good snapshot preserved. Statuses: {debug}")
+    failed_urls = [url for url in listing_urls if debug.get(url) != 200]
+    if failed_urls:
+        raise RuntimeError(
+            "One or more Cricbuzz listing feeds failed; refusing to publish a partial snapshot. "
+            f"Failed: {failed_urls}; statuses: {debug}"
+        )
     if not matches:
         raise RuntimeError(f"Cricbuzz returned no valid matches; last good snapshot preserved. Statuses: {debug}")
     return {
