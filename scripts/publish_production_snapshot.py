@@ -94,7 +94,7 @@ def _prediction_payload(match: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def _fetch_render_data() -> dict[str, Any]:
-    url = os.environ.get("CRICKET_GURU_DATA_URL", DEFAULT_DATA_URL).strip()
+    url = (os.environ.get("CRICKET_GURU_DATA_URL") or DEFAULT_DATA_URL).strip()
     response = requests.get(url, timeout=(10, 45), headers={"Accept": "application/json"})
     response.raise_for_status()
     payload = response.json()
