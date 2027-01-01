@@ -39,10 +39,15 @@ def _export_model(path: Path) -> dict:
     categories = getattr(booster, "pandas_categorical", None) or []
     metadata_path = path.parent / "metadata.json"
     metadata = json.loads(metadata_path.read_text(encoding="utf-8")) if metadata_path.exists() else {}
+    if "checkpoint-models" in path.parts:
+        from scripts.train_checkpoint_candidate import CATEGORICAL as categorical_schema
+        categorical_features = [name for name in (metadata.get("features") or []) if name in categorical_schema]
+    else:
+        categorical_features = list(metadata.get("categorical_features") or [])
     objective = str((dump.get("objective") or "")).lower()
     return {
         "features": features,
-        "categorical_features": list(metadata.get("categorical_features") or []),
+        "categorical_features": categorical_features,
         "categorical_levels": _json_safe(categories),
         "objective": objective,
         "average_output": bool(dump.get("average_output", False)),
