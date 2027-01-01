@@ -134,7 +134,16 @@
         score = { available: true, batting_team: batting, projected_total: Math.round(Math.max(0, pred + (residual ? (Number.isFinite(base) ? base : 0) : 0))), confidence: improvement >= 0.1 ? "high" : "moderate" };
       }
     }
+    const checkpointForecasts = score && score.available
+      ? Object.entries(context.checkpoint_progression || {}).map(([balls, profile]) => ({
+          checkpoint_balls: Number(balls),
+          projected_score: Math.round(score.projected_total * Number(profile.fraction)),
+          sample_count: profile.sample_count,
+          source: profile.source
+        }))
+      : [];
     return {
+      checkpoint_forecasts: checkpointForecasts,
       winner: { available: !!reliableWinner, team1: context.team1, team2: context.team2,
         team1_win_probability_pct: reliableWinner ? Math.round(team1p * 1000) / 10 : null,
         team2_win_probability_pct: reliableWinner ? Math.round((1-team1p) * 1000) / 10 : null,
