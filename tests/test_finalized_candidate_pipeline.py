@@ -8,10 +8,12 @@ from scripts.build_team_pace_spin_history import build_team_pace_spin_history
 from scripts.train_finalized_candidate import (
     PRE_TOSS_FEATURES,
     POST_TOSS_FEATURES,
+    QUARANTINED_V4_HISTORY_FEATURES,
     HUNDRED_HISTORY_FEATURES,
     HUNDRED_REGULAR_ONLY_FIELDS,
     add_hundred_prior_history_features,
     add_strict_prior_scoring_history,
+    add_strict_prior_bowling_history,
     elo_probability_from_diff,
     select_elo_blend_weight,
     add_strict_prior_team_history_features,
@@ -62,6 +64,40 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         # Same team history cannot cross gender or format boundaries.
         self.assertEqual(by_id.loc["m4", "team1_bat_matches_vs_pace_before"], 0)
         self.assertEqual(by_id.loc["m5", "team1_bat_matches_vs_pace_before"], 0)
+
+    def test_strict_prior_bowling_history_is_date_gender_and_format_scoped(self):
+        frame = pd.DataFrame({
+            "_parsed_date": pd.to_datetime([
+                "2024-01-01 09:00", "2024-01-01 18:00",
+                "2024-01-02 09:00", "2024-01-02 18:00", "2024-01-02 21:00",
+            ]),
+            "category": ["T20_LEAGUE", "T20_LEAGUE", "T20_LEAGUE", "T20_LEAGUE", "T20_LEAGUE"],
+            "format": ["T20", "T20", "T20", "T20", "ODI"],
+            "gender": ["male", "male", "male", "female", "male"],
+            "team1": ["A", "B", "A", "A", "A"],
+            "team2": ["B", "A", "C", "D", "E"],
+            "team1_batted_first": [True, False, True, True, True],
+            "first_innings_runs": [100, 90, 120, 110, 130],
+            "first_innings_wickets": [5, 8, 6, 7, 5],
+            "first_innings_balls": [120, 120, 120, 120, 300],
+            "second_innings_runs": [95, 100, 115, 105, 125],
+            "second_innings_wickets": [7, 6, 4, 6, 4],
+            "second_innings_balls": [120, 120, 120, 120, 300],
+            "balls_per_over": [6, 6, 6, 6, 6],
+        })
+        result = add_strict_prior_bowling_history(frame)
+        by_date = result.reset_index(drop=True)
+        # Same-day fixtures do not see each other's bowling results.
+        self.assertEqual(by_date.loc[1, "team1_bowling_matches_strict_before"], 0)
+        self.assertEqual(by_date.loc[1, "team2_bowling_matches_strict_before"], 0)
+        # A sees both completed previous-day T20 league matches, not the
+        # same-day women's or ODI fixtures.
+        self.assertEqual(by_date.loc[2, "team1_bowling_matches_strict_before"], 2)
+        self.assertAlmostEqual(by_date.loc[2, "team1_bowling_average_strict_before"], 15.0)
+        self.assertAlmostEqual(by_date.loc[2, "team1_bowling_economy_strict_before"], 4.875)
+        self.assertAlmostEqual(by_date.loc[2, "team1_bowling_strike_rate_strict_before"], 240 / 13)
+        self.assertEqual(by_date.loc[3, "team1_bowling_matches_strict_before"], 0)
+        self.assertEqual(by_date.loc[4, "team1_bowling_matches_strict_before"], 0)
 
     def test_dls_and_tied_super_over_results_are_excluded(self):
         frame = pd.DataFrame({
@@ -168,19 +204,11 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
 
         expected_pre = [
             c for c in PRE_TOSS_FEATURES
-            if c not in {
-                "h2h_team1_win_pct_before", "h2h_matches_before",
-                "venue_first_innings_avg_before", "venue_second_innings_avg_before",
-                "venue_matches_before", "toss_choice_win_pct_before",
-            }
+            if c not in QUARANTINED_V4_HISTORY_FEATURES
         ]
         self.assertEqual(pre, expected_pre)
         self.assertEqual(post, expected_pre + POST_TOSS_FEATURES)
-        self.assertTrue(set(pre).isdisjoint({
-            "h2h_team1_win_pct_before", "h2h_matches_before",
-            "venue_first_innings_avg_before", "venue_second_innings_avg_before",
-            "venue_matches_before", "toss_choice_win_pct_before",
-        }))
+        self.assertTrue(set(pre).isdisjoint(QUARANTINED_V4_HISTORY_FEATURES))
         self.assertNotIn("winner", pre)
         self.assertNotIn("winner", post)
 
@@ -197,7 +225,9 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         self.assertNotIn("venue", history)
         self.assertNotIn("competition", history)
         self.assertIn("team1_strength_before", history)
-        self.assertIn("team1_venue_win_pct_before", history)
+        self.assertIn("team1_venue_win_pct_strict_before", history)
+        self.assertNotIn("team1_bat_first_avg_before", history)
+        self.assertIn("team1_bowling_average_strict_before", history)
         self.assertIn("venue_first_innings_avg_strict_before", history)
         self.assertIn("venue_matches_strict_before", history)
         low = variants["history_low_cardinality"]
@@ -224,11 +254,7 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
     def test_hundred_schema_requires_rebuilt_prior_history_fields(self):
         safe_pre = [
             c for c in PRE_TOSS_FEATURES
-            if c not in {
-                "h2h_team1_win_pct_before", "h2h_matches_before",
-                "venue_first_innings_avg_before", "venue_second_innings_avg_before",
-                "venue_matches_before", "toss_choice_win_pct_before",
-            }
+            if c not in QUARANTINED_V4_HISTORY_FEATURES
         ]
         expected = list(dict.fromkeys(safe_pre + HUNDRED_HISTORY_FEATURES))
         frame = pd.DataFrame(columns=expected + POST_TOSS_FEATURES)

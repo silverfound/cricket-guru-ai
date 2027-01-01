@@ -286,24 +286,6 @@ def _apply_pace_spin_features(
     return row
 
 
-def _apply_strict_aliases(row: pd.Series) -> pd.Series:
-    for side in ("team1", "team2"):
-        aliases = {
-            f"{side}_strength_before": f"{side}_win_pct_5y_strict_before",
-            f"{side}_recent_form_5_before": f"{side}_recent_win_pct_5_strict_before",
-            f"{side}_prior_matches_before": f"{side}_matches_strict_before",
-            f"{side}_venue_win_pct_before": f"{side}_venue_win_pct_strict_before",
-            f"{side}_bat_first_avg_before": f"{side}_bat_first_avg_strict_before",
-            f"{side}_bat_second_avg_before": f"{side}_bat_second_avg_strict_before",
-            f"{side}_bat_first_win_pct_before": f"{side}_bat_first_win_pct_strict_before",
-            f"{side}_bat_second_win_pct_before": f"{side}_bat_second_win_pct_strict_before",
-        }
-        for old, strict in aliases.items():
-            if old in row.index and strict in row.index and pd.notna(row[strict]):
-                row[old] = row[strict]
-    return row
-
-
 @lru_cache(maxsize=512)
 def _feature_row_cached(
     category: str,
@@ -345,7 +327,6 @@ def _feature_row_cached(
         raise ValueError("Synthetic prediction row was excluded by match validation.")
     row = match_row.iloc[-1].copy()
     row = _apply_pace_spin_features(row, _processed_history(label), payload)
-    row = _apply_strict_aliases(row)
     return row.to_dict()
 
 
