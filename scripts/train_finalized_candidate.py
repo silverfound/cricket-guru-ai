@@ -85,6 +85,10 @@ HUNDRED_HISTORY_FEATURES = [
 HUNDRED_REGULAR_ONLY_FIELDS: set[str] = set()
 
 STRICT_PRIOR_TEAM_FEATURES = [
+    "team1_strength_before", "team2_strength_before",
+    "team1_recent_form_5_before", "team2_recent_form_5_before",
+    "h2h_team1_win_pct_before", "h2h_matches_before", "venue_matches_before",
+    "team1_prior_matches_before", "team2_prior_matches_before",
     "team1_recent_win_pct_5_strict_before", "team2_recent_win_pct_5_strict_before",
     "team1_recent_win_pct_10_strict_before", "team2_recent_win_pct_10_strict_before",
     "team1_win_pct_3m_strict_before", "team2_win_pct_3m_strict_before",
@@ -109,7 +113,7 @@ STRICT_PRIOR_TEAM_FEATURES = [
     "h2h_matches_5y_strict_before",
     "team1_elo_before", "team2_elo_before", "elo_diff_before",
 ]
-PRE_TOSS_FEATURES = PRE_TOSS_FEATURES + STRICT_PRIOR_TEAM_FEATURES
+PRE_TOSS_FEATURES = list(dict.fromkeys(PRE_TOSS_FEATURES + STRICT_PRIOR_TEAM_FEATURES))
 POST_TOSS_FEATURES = [
     "toss_win_team1", "toss_decision", "team1_batted_first",
     "toss_winner_batted_first", "toss_bat_team1",
@@ -208,8 +212,10 @@ def add_hundred_prior_history_features(df: pd.DataFrame) -> pd.DataFrame:
             gender = str(row["gender"]).strip().lower()
             t1, t2, winner = str(row["team1"]), str(row["team2"]), str(row["winner"])
             venue = str(row["venue"])
+            # Inference rows intentionally have no winner; they contribute features
+            # from prior dates but must never update historical state.
             if winner not in (t1, t2):
-                raise ValueError(f"Invalid Hundred winner/team pair on {match_date}: {winner}")
+                continue
             team_history.setdefault((fmt, gender, t1), []).append(int(winner == t1))
             team_history.setdefault((fmt, gender, t2), []).append(int(winner == t2))
             h2h_key = (fmt, gender, *sorted((t1, t2)))
@@ -416,11 +422,19 @@ def add_strict_prior_team_history_features(df: pd.DataFrame) -> pd.DataFrame:
         for name in STRICT_PRIOR_TEAM_FEATURES
     }
     for name in STRICT_PRIOR_TEAM_FEATURES:
-        if name.endswith("_matches_3m_strict_before") or name.endswith("_matches_2y_strict_before") or name.endswith("_matches_5y_strict_before") or name.endswith("_matches_strict_before") or name.startswith("h2h_matches_"):
+        if (
+            name in {"h2h_matches_before", "venue_matches_before", "team1_prior_matches_before", "team2_prior_matches_before"}
+            or name.endswith("_matches_3m_strict_before")
+            or name.endswith("_matches_2y_strict_before")
+            or name.endswith("_matches_5y_strict_before")
+            or name.endswith("_matches_strict_before")
+            or name.startswith("h2h_matches_")
+        ):
             values[name] = np.zeros(len(out), dtype=np.float64)
 
     team_history = {}
     h2h_history = {}
+    venue_history_counts = {}
     elo_ratings = {}
 
     def key_text(value):
@@ -448,6 +462,9 @@ def add_strict_prior_team_history_features(df: pd.DataFrame) -> pd.DataFrame:
     def assign_team(prefix, entries, current_date, venue_key, competition_key, idx):
         recent5 = entries[-5:]
         recent10 = entries[-10:]
+        values[f"{prefix}_strength_before"][idx] = mean_or_nan([e[1] for e in entries]) if entries else 0.5
+        values[f"{prefix}_recent_form_5_before"][idx] = mean_or_nan([e[1] for e in recent5]) if recent5 else 0.5
+        values[f"{prefix}_prior_matches_before"][idx] = float(len(entries))
         values[f"{prefix}_recent_win_pct_5_strict_before"][idx] = mean_or_nan([e[1] for e in recent5])
         values[f"{prefix}_recent_win_pct_10_strict_before"][idx] = mean_or_nan([e[1] for e in recent10])
         for days, suffix in ((90, "3m"), (730, "2y"), (1825, "5y")):
@@ -470,6 +487,7 @@ def add_strict_prior_team_history_features(df: pd.DataFrame) -> pd.DataFrame:
     for match_date, day in out.groupby("_history_day", sort=True):
         pending_team_updates = []
         pending_h2h_updates = []
+        pending_venue_updates = []
         pending_elo_deltas = {}
 
         # Score all same-day matches against a frozen prior-history snapshot.
@@ -490,6 +508,10 @@ def add_strict_prior_team_history_features(df: pd.DataFrame) -> pd.DataFrame:
             pair_key = (category, gender, tuple(sorted((team1, team2))))
             h2h_rows = h2h_history.get(pair_key, [])
             h2h1 = [1.0 if winner_key == team1 else 0.0 for _, winner_key in h2h_rows]
+            prior_h2h_10 = h2h1[-10:]
+            values["h2h_team1_win_pct_before"][idx] = mean_or_nan(prior_h2h_10) if prior_h2h_10 else 0.5
+            values["h2h_matches_before"][idx] = float(len(prior_h2h_10))
+            values["venue_matches_before"][idx] = float(venue_history_counts.get((category, gender, venue), 0))
             values["h2h_team1_win_pct_5_strict_before"][idx] = mean_or_nan(h2h1[-5:])
             values["h2h_team1_win_pct_10_strict_before"][idx] = mean_or_nan(h2h1[-10:])
             values["h2h_matches_5_strict_before"][idx] = float(min(5, len(h2h_rows)))
@@ -527,6 +549,7 @@ def add_strict_prior_team_history_features(df: pd.DataFrame) -> pd.DataFrame:
                 team2_key, (match_date, float(winner_key == team2), team2_runs, team1_runs, not team1_first, venue, competition)
             ))
             pending_h2h_updates.append((pair_key, (match_date, winner_key)))
+            pending_venue_updates.append((category, gender, venue))
 
             expected1 = 1.0 / (1.0 + 10.0 ** ((elo2 - elo1) / 400.0))
             actual1 = 1.0 if winner_key == team1 else 0.0
@@ -539,6 +562,8 @@ def add_strict_prior_team_history_features(df: pd.DataFrame) -> pd.DataFrame:
             team_history.setdefault(team_key, []).append(entry)
         for pair_key, entry in pending_h2h_updates:
             h2h_history.setdefault(pair_key, []).append(entry)
+        for venue_key in pending_venue_updates:
+            venue_history_counts[venue_key] = venue_history_counts.get(venue_key, 0) + 1
         for team_key, delta in pending_elo_deltas.items():
             elo_ratings[team_key] = elo_ratings.get(team_key, 1500.0) + delta
 
