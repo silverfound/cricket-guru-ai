@@ -7,11 +7,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-from candidate_runtime import build_browser_feature_context, predict_checkpoint, predict_match
-
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+from candidate_runtime import build_browser_feature_context, predict_checkpoint, predict_match
 
 
 def main() -> None:
