@@ -1,47 +1,55 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 import pandas as pd
 
-from scripts.train_checkpoint_candidates import (
-    checkpoint_feature_columns,
-    chronological_state_split,
-    parse_binary_target,
+from scripts.train_checkpoint_candidate import (
+    CATEGORICAL,
+    NUMERIC,
+    FORBIDDEN,
+    chronological_checkpoint_split,
+    load_checkpoint_states,
+    prepare_checkpoint_matrix,
 )
 
 
 class CheckpointCandidatePipelineTests(unittest.TestCase):
-    def test_boolean_targets_are_normalized(self):
-        values = pd.Series(["True", "False", "1", "0", "yes", "no"])
-        self.assertEqual(parse_binary_target(values).tolist(), [1, 0, 1, 0, 1, 0])
+    def test_feature_schema_excludes_result_and_future_targets(self):
+        self.assertFalse(set(CATEGORICAL + NUMERIC) & FORBIDDEN)
+        self.assertNotIn("batting_team_won", CATEGORICAL + NUMERIC)
+        self.assertNotIn("future_runs", CATEGORICAL + NUMERIC)
+        self.assertNotIn("future_wickets", CATEGORICAL + NUMERIC)
+        self.assertNotIn("innings_final_score", CATEGORICAL + NUMERIC)
 
-    def test_checkpoint_features_exclude_result_and_future_targets(self):
+    def test_checkpoint_loader_normalizes_boolean_target_and_keeps_identity(self):
         frame = pd.DataFrame({
-            "venue": ["Ground A"],
-            "competition": ["The Hundred"],
-            "event_name": ["Season"],
-            "batting_team": ["A"],
-            "bowling_team": ["B"],
-            "checkpoint_balls": [25],
-            "score": [40],
-            "wickets": [1],
-            "balls_remaining": [75],
-            "run_rate": [9.6],
-            "target": [None],
-            "runs_to_target": [None],
-            "batting_team_won": [True],
-            "winner": ["A"],
-            "innings_final_score": [150],
-            "future_runs": [110],
-            "future_wickets": [8],
+            "match_id": ["m1", "m2"],
+            "date": ["2024-01-01", "2024-01-02"],
+            "format": ["THE_HUNDRED", "THE_HUNDRED"],
+            "gender": ["female", "male"],
+            "venue": ["Ground A", "Ground B"],
+            "competition": ["The Hundred", "The Hundred"],
+            "event_name": ["Season", "Season"],
+            "innings": [1, 2],
+            "batting_team": ["A", "B"],
+            "bowling_team": ["B", "A"],
+            "checkpoint_balls": [25, 50],
+            "score": [40, 55],
+            "wickets": [1, 2],
+            "balls_remaining": [75, 50],
+            "run_rate": [9.6, 6.6],
+            "batting_team_won": ["True", "False"],
+            "future_runs": [110, 30],
+            "future_wickets": [8, 3],
         })
-        columns = checkpoint_feature_columns(frame)
-        self.assertIn("score", columns)
-        self.assertIn("checkpoint_balls", columns)
-        self.assertNotIn("batting_team_won", columns)
-        self.assertNotIn("winner", columns)
-        self.assertNotIn("future_runs", columns)
-        self.assertNotIn("future_wickets", columns)
-        self.assertNotIn("innings_final_score", columns)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "states.csv"
+            frame.to_csv(path, index=False)
+            loaded = load_checkpoint_states(path)
+        self.assertEqual(loaded["batting_team_won"].tolist(), [1, 0])
+        self.assertEqual(loaded["format"].tolist(), ["THE_HUNDRED", "THE_HUNDRED"])
+        self.assertEqual(loaded["match_id"].tolist(), ["m1", "m2"])
 
     def test_chronological_split_keeps_all_states_for_a_match_together(self):
         frame = pd.DataFrame({
@@ -51,9 +59,28 @@ class CheckpointCandidatePipelineTests(unittest.TestCase):
                 "2024-01-03", "2024-01-03", "2024-01-04",
             ]),
         })
-        earlier, later, _ = chronological_state_split(frame, 0.60)
+        earlier, later, _ = chronological_checkpoint_split(frame)
         self.assertFalse(set(earlier.match_id) & set(later.match_id))
         self.assertLess(earlier._parsed_date.max(), later._parsed_date.min())
+
+    def test_checkpoint_matrix_uses_training_categories_only(self):
+        train = pd.DataFrame({
+            "format": ["ODI", "ODI"], "gender": ["male", "male"],
+            "venue": ["Ground A", "Ground B"], "competition": ["Cup", "Cup"],
+            "event_name": ["Final", "Group"], "batting_team": ["A", "B"],
+            "bowling_team": ["B", "A"], "innings": [1, 2],
+            "checkpoint_balls": [60, 120], "score": [50, 100],
+            "wickets": [2, 4], "balls_remaining": [240, 180],
+            "run_rate": [5.0, 5.0], "target": [None, 150],
+            "runs_to_target": [None, 50],
+        })
+        other = train.iloc[[0]].copy()
+        other["venue"] = "Unseen Ground"
+        x_train, x_other, cat_cols = prepare_checkpoint_matrix(train, other)
+        self.assertIn("venue", cat_cols)
+        self.assertTrue(pd.isna(x_other.iloc[0]["venue"]))
+        self.assertEqual(len(x_train), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
