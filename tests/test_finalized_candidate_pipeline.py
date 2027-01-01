@@ -29,7 +29,7 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
     def test_team_pace_spin_history_is_strictly_prior_and_scoped(self):
         matches = pd.DataFrame({
             "match_id": ["m1", "m2", "m3", "m4", "m5"],
-            "date": ["2024-01-01", "2024-01-01", "2024-01-02", "2024-01-02", "2024-01-02"],
+            "date": ["2024-01-01 09:00", "2024-01-01 18:00", "2024-01-02 09:00", "2024-01-02 15:00", "2024-01-02 21:00"],
             "gender": ["male", "male", "male", "female", "male"],
             "format": ["T20", "T20", "T20", "T20", "ODI"],
             "team1": ["A", "B", "A", "A", "A"],
@@ -83,6 +83,10 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
             "team1_bat_sr_vs_pace_before": [100.0, 130.0],
             "team2_bat_sr_vs_pace_before": [120.0, 110.0],
             "h2h_team1_win_pct_before": [0.25, 0.75],
+            "team1_elo_before": [1400.0, 1600.0],
+            "team2_elo_before": [1600.0, 1400.0],
+            "elo_diff_before": [-200.0, 200.0],
+            "h2h_team1_win_pct_5_strict_before": [0.25, 0.75],
             "toss_win_team1": [1, 0],
             "toss_bat_team1": [1, 0],
             "toss_winner_batted_first": [True, False],
@@ -94,11 +98,15 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         self.assertEqual(result.loc[0, "team1_prior_matches_before"], 7)
         self.assertEqual(result.loc[0, "team1_bat_sr_vs_pace_before"], 120.0)
         self.assertEqual(result.loc[0, "h2h_team1_win_pct_before"], 0.75)
+        self.assertEqual(result.loc[0, "elo_diff_before"], 200.0)
+        self.assertEqual(result.loc[0, "h2h_team1_win_pct_5_strict_before"], 0.75)
         self.assertEqual(result.loc[0, "toss_win_team1"], 0)
         self.assertTrue(result["team1_batted_first"].all())
         # A row that already had team1 batting first is not inverted.
         self.assertEqual(result.loc[1, "team1"], "B")
         self.assertEqual(result.loc[1, "h2h_team1_win_pct_before"], 0.75)
+        self.assertEqual(result.loc[1, "elo_diff_before"], 200.0)
+        self.assertEqual(result.loc[1, "h2h_team1_win_pct_5_strict_before"], 0.75)
 
     def test_score_training_orientation_supports_second_innings_batting_side(self):
         frame = pd.DataFrame({
@@ -108,6 +116,10 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
             "team1_strength_before": [0.4, 0.7],
             "team2_strength_before": [0.8, 0.3],
             "h2h_team1_win_pct_before": [0.25, 0.75],
+            "team1_elo_before": [1400.0, 1600.0],
+            "team2_elo_before": [1600.0, 1400.0],
+            "elo_diff_before": [-200.0, 200.0],
+            "h2h_team1_win_pct_5_strict_before": [0.25, 0.75],
             "toss_win_team1": [1, 0],
             "toss_bat_team1": [1, 0],
         })
@@ -116,9 +128,13 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         self.assertEqual(result.loc[0, "team2"], "A")
         self.assertEqual(result.loc[0, "team1_strength_before"], 0.8)
         self.assertEqual(result.loc[0, "h2h_team1_win_pct_before"], 0.75)
+        self.assertEqual(result.loc[0, "elo_diff_before"], 200.0)
+        self.assertEqual(result.loc[0, "h2h_team1_win_pct_5_strict_before"], 0.75)
         self.assertFalse(result["team1_batted_first"].any())
         self.assertEqual(result.loc[1, "team1"], "B")
         self.assertEqual(result.loc[1, "h2h_team1_win_pct_before"], 0.75)
+        self.assertEqual(result.loc[1, "elo_diff_before"], 200.0)
+        self.assertEqual(result.loc[1, "h2h_team1_win_pct_5_strict_before"], 0.75)
 
     def test_match_identity_rejects_missing_format_gender_or_ground(self):
         valid = pd.DataFrame({
@@ -223,7 +239,7 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
     def test_hundred_history_is_strictly_prior_date_and_gender_scoped(self):
         raw = pd.DataFrame({
             "_parsed_date": pd.to_datetime([
-                "2024-07-01", "2024-07-01", "2024-07-02", "2024-07-02"
+                "2024-07-01 09:00", "2024-07-01 18:00", "2024-07-02 09:00", "2024-07-02 18:00"
             ]),
             "format": ["100BALL"] * 4,
             "gender": ["male", "female", "male", "female"],
@@ -250,7 +266,7 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
     def test_strict_prior_scoring_history_excludes_same_day_and_builds_ground_backoff(self):
         raw = pd.DataFrame({
             "_parsed_date": pd.to_datetime([
-                "2024-01-01", "2024-01-01", "2024-01-02"
+                "2024-01-01 09:00", "2024-01-01 18:00", "2024-01-02 12:00"
             ]),
             "format": ["T20"] * 3,
             "gender": ["male"] * 3,
@@ -328,15 +344,15 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
     def test_chronological_split_keeps_same_date_together(self):
         frame = pd.DataFrame({
             "_parsed_date": pd.to_datetime([
-                "2022-01-01", "2022-01-01", "2022-01-02",
-                "2022-01-03", "2022-01-03",
+                "2022-01-01 09:00", "2022-01-01 18:00", "2022-01-02 09:00",
+                "2022-01-03 09:00", "2022-01-03 18:00",
             ]),
             "match_id": ["a", "b", "c", "d", "e"],
         })
         train, test, cutoff = chronological_split(frame, 0.60)
         self.assertEqual(str(cutoff.date()), "2022-01-03")
-        self.assertEqual(len(train), 3)
-        self.assertEqual(len(test), 2)
+        self.assertEqual(len(train), 2)
+        self.assertEqual(len(test), 3)
         self.assertLess(train["_parsed_date"].max(), test["_parsed_date"].min())
 
     def test_train_validation_test_are_chronological_and_disjoint(self):

@@ -62,7 +62,7 @@ def _metrics(actual, predicted, baseline):
 
 
 def add_symmetric_team_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Create order-invariant team-pair features for pre-toss innings scoring."""
+    """Create paired team context features alongside batting-side-oriented features."""
     out = df.copy()
     created = []
     for left in list(out.columns):
@@ -96,14 +96,8 @@ def _feature_list(df, dataset, stage, target):
     post_toss = stage == "post_toss"
     columns = feature_columns(df, post_toss, dataset)
     if stage == "pre_toss" and target == "first_innings_runs":
-        columns = [
-            c for c in columns
-            if not c.startswith(("team1_", "team2_"))
-            and c not in {
-                "team1", "team2", "venue", "source_city",
-                "competition", "event_name", "h2h_team1_win_pct_before",
-            }
-        ]
+        # team1 is oriented to the selected first-innings batting side at fit time.
+        # Keep batting/bowling history and identity; toss features remain excluded.
         columns.extend(df.attrs.get("symmetric_score_features", []))
     if target == "second_innings_runs":
         columns = list(dict.fromkeys(columns + ["first_innings_runs"]))
@@ -118,9 +112,8 @@ def evaluate_score_candidate(df, dataset, group_label, target, stage, columns):
     from sklearn.metrics import mean_absolute_error
 
     work = df.copy()
-    if stage == "post_toss":
-        target_innings = 1 if target == "first_innings_runs" else 2
-        work = orient_to_first_batting_team(work, target_innings=target_innings)
+    target_innings = 1 if target == "first_innings_runs" else 2
+    work = orient_to_first_batting_team(work, target_innings=target_innings)
     work[target] = pd.to_numeric(work[target], errors="coerce")
     work = work.loc[work[target].notna() & work[target].gt(0)].copy()
     if target == "second_innings_runs":
@@ -283,9 +276,7 @@ def evaluate_score_candidate(df, dataset, group_label, target, stage, columns):
             "final refit on train+validation; chronological holdout scored once"
         ),
         "team_orientation": (
-            "team1 is target-innings batting side"
-            if stage == "post_toss"
-            else "order-invariant paired team features; toss not used"
+            "team1 is target-innings batting side; toss features used only in post-toss stage"
         ),
         "target_availability": (
             "first innings complete; target available at chase start"

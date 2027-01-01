@@ -95,7 +95,7 @@ def build_team_pace_spin_history(
 
     out = matches[["match_id", "date", "gender", "format", "team1", "team2"]].copy()
     out["_pace_key"] = out.apply(lambda r: _match_key(r, scope), axis=1)
-    out["_pace_date"] = pd.to_datetime(out["date"], errors="coerce")
+    out["_pace_date"] = pd.to_datetime(out["date"], errors="coerce").dt.normalize()
     if out["_pace_date"].isna().any():
         raise ValueError("Pace/spin history: invalid match date.")
     if out["_pace_key"].duplicated().any():

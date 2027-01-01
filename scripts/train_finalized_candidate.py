@@ -167,6 +167,9 @@ def add_hundred_prior_history_features(df: pd.DataFrame) -> pd.DataFrame:
     # This avoids pandas retaining an imported int64 column dtype for fractional
     # priors (0.5) on newer pandas releases.
     out = df.copy().reset_index(drop=True)
+    out["_history_day"] = pd.to_datetime(out["_parsed_date"], errors="coerce").dt.normalize()
+    if out["_history_day"].isna().any():
+        raise ValueError("Strict-prior history contains invalid calendar dates.")
     history_values = {
         column: np.full(len(out), 0.0, dtype=np.float64)
         for column in HUNDRED_HISTORY_FEATURES
@@ -175,7 +178,7 @@ def add_hundred_prior_history_features(df: pd.DataFrame) -> pd.DataFrame:
     h2h_history: dict[tuple[str, str, str, str], list[str]] = {}
     venue_history: dict[tuple[str, str, str], int] = {}
 
-    for match_date, day in out.groupby("_parsed_date", sort=True):
+    for match_date, day in out.groupby("_history_day", sort=True):
         # First calculate every feature for the entire day from prior dates only.
         for idx, row in day.iterrows():
             fmt = str(row["format"])
@@ -216,6 +219,7 @@ def add_hundred_prior_history_features(df: pd.DataFrame) -> pd.DataFrame:
 
     for column, values in history_values.items():
         out[column] = pd.Series(values, index=out.index, dtype="float64")
+    out = out.drop(columns=["_history_day"])
     return out
 
 
@@ -236,6 +240,9 @@ def add_strict_prior_scoring_history(df: pd.DataFrame) -> pd.DataFrame:
         raise ValueError(f"Strict-prior scoring history source columns missing: {missing}")
 
     out = df.copy().reset_index(drop=True)
+    out["_history_day"] = pd.to_datetime(out["_parsed_date"], errors="coerce").dt.normalize()
+    if out["_history_day"].isna().any():
+        raise ValueError("Strict-prior history contains invalid calendar dates.")
     feature_names = [c for c in PRE_TOSS_FEATURES if c.endswith("_strict_before")]
     values = {name: np.full(len(out), np.nan, dtype=np.float64) for name in feature_names}
     count_names = [c for c in feature_names if c.endswith("_matches_strict_before")]
@@ -266,7 +273,7 @@ def add_strict_prior_scoring_history(df: pd.DataFrame) -> pd.DataFrame:
         except (TypeError, ValueError):
             return str(value).strip().lower() in {"true", "yes", "y"}
 
-    for match_date, day in out.groupby("_parsed_date", sort=True):
+    for match_date, day in out.groupby("_history_day", sort=True):
         # Freeze every same-day feature before updating any historical state.
         for idx, row in day.iterrows():
             fmt = str(row["format"])
@@ -350,6 +357,7 @@ def add_strict_prior_scoring_history(df: pd.DataFrame) -> pd.DataFrame:
 
     for name, array in values.items():
         out[name] = pd.Series(array, index=out.index, dtype="float64")
+    out = out.drop(columns=["_history_day"])
     return out
 
 
@@ -400,6 +408,9 @@ def add_strict_prior_team_history_features(df: pd.DataFrame) -> pd.DataFrame:
         raise ValueError(f"Strict-prior team history source columns missing: {missing}")
 
     out = df.copy().reset_index(drop=True)
+    out["_history_day"] = pd.to_datetime(out["_parsed_date"], errors="coerce").dt.normalize()
+    if out["_history_day"].isna().any():
+        raise ValueError("Strict-prior history contains invalid calendar dates.")
     values = {
         name: np.full(len(out), np.nan, dtype=np.float64)
         for name in STRICT_PRIOR_TEAM_FEATURES
@@ -456,7 +467,7 @@ def add_strict_prior_team_history_features(df: pd.DataFrame) -> pd.DataFrame:
         values[f"{prefix}_bat_first_win_pct_strict_before"][idx] = mean_or_nan([e[1] for e in first_rows])
         values[f"{prefix}_bat_second_win_pct_strict_before"][idx] = mean_or_nan([e[1] for e in second_rows])
 
-    for match_date, day in out.groupby("_parsed_date", sort=True):
+    for match_date, day in out.groupby("_history_day", sort=True):
         pending_team_updates = []
         pending_h2h_updates = []
         pending_elo_deltas = {}
@@ -533,6 +544,7 @@ def add_strict_prior_team_history_features(df: pd.DataFrame) -> pd.DataFrame:
 
     for name, array in values.items():
         out[name] = pd.Series(array, index=out.index, dtype="float64")
+    out = out.drop(columns=["_history_day"])
     return out
 
 
@@ -621,17 +633,22 @@ def feature_columns(
 
 
 def chronological_split(df: pd.DataFrame, train_fraction: float = 0.80):
-    """Split chronologically and keep every match on a date in one partition."""
+    """Split chronologically by calendar day; all same-day matches stay together."""
     if not 0.5 <= train_fraction < 1.0:
         raise ValueError("train_fraction must be between 0.5 and 1.0.")
+    history_days = pd.to_datetime(df["_parsed_date"], errors="coerce").dt.normalize()
+    if history_days.isna().any():
+        raise ValueError("Chronological split contains invalid calendar dates.")
     boundary_index = min(max(1, int(len(df) * train_fraction)), len(df) - 1)
-    cutoff_date = df.iloc[boundary_index]["_parsed_date"]
-    train = df[df["_parsed_date"] < cutoff_date].copy()
-    test = df[df["_parsed_date"] >= cutoff_date].copy()
+    cutoff_date = history_days.iloc[boundary_index]
+    train_mask = history_days < cutoff_date
+    test_mask = history_days >= cutoff_date
+    train = df.loc[train_mask].copy()
+    test = df.loc[test_mask].copy()
     if train.empty or test.empty:
         raise ValueError("Chronological split produced an empty partition.")
-    if train["_parsed_date"].max() >= test["_parsed_date"].min():
-        raise AssertionError("Chronological split overlaps dates.")
+    if history_days.loc[train.index].max() >= history_days.loc[test.index].min():
+        raise AssertionError("Chronological split overlaps calendar dates.")
     return train, test, cutoff_date
 
 
@@ -928,6 +945,21 @@ def orient_to_first_batting_team(df: pd.DataFrame, target_innings: int = 1) -> p
             1.0 - pd.to_numeric(
                 out.loc[mask, "h2h_team1_win_pct_before"], errors="coerce"
             )
+        )
+    for column in (
+        "h2h_team1_win_pct_5_strict_before",
+        "h2h_team1_win_pct_10_strict_before",
+        "h2h_team1_win_pct_3m_strict_before",
+        "h2h_team1_win_pct_2y_strict_before",
+        "h2h_team1_win_pct_5y_strict_before",
+    ):
+        if column in out.columns:
+            out.loc[mask, column] = 1.0 - pd.to_numeric(
+                out.loc[mask, column], errors="coerce"
+            )
+    if "elo_diff_before" in out.columns:
+        out.loc[mask, "elo_diff_before"] = -pd.to_numeric(
+            out.loc[mask, "elo_diff_before"], errors="coerce"
         )
     for column in ("toss_win_team1", "toss_bat_team1"):
         if column in out.columns:

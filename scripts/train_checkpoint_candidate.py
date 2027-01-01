@@ -172,6 +172,11 @@ def orient_checkpoint_context(states, matches, selected_features, categorical_fe
             context_nums.append("batting_chose_to_bat")
         elif feature == "h2h_team1_win_pct_before":
             context_nums.append("batting_h2h_win_pct_before")
+        elif feature.startswith("h2h_team1_win_pct_"):
+            suffix = feature[len("h2h_team1_win_pct_"):]
+            context_nums.append(f"batting_h2h_win_pct_{suffix}")
+        elif feature == "elo_diff_before":
+            context_nums.append("batting_elo_diff_before")
         elif feature.startswith("team1_") and feature != "team1_batted_first":
             partner = "team2_" + feature[len("team1_"):]
             if partner in selected_set:
@@ -242,6 +247,17 @@ def orient_checkpoint_context(states, matches, selected_features, categorical_fe
                 value = _numeric_or_nan(match.get(feature))
                 context["batting_h2h_win_pct_before"] = (
                     value if batting_is_team1 or pd.isna(value) else 1.0 - value
+                )
+            elif feature.startswith("h2h_team1_win_pct_"):
+                value = _numeric_or_nan(match.get(feature))
+                suffix = feature[len("h2h_team1_win_pct_"):]
+                context[f"batting_h2h_win_pct_{suffix}"] = (
+                    value if batting_is_team1 or pd.isna(value) else 1.0 - value
+                )
+            elif feature == "elo_diff_before":
+                value = _numeric_or_nan(match.get(feature))
+                context["batting_elo_diff_before"] = (
+                    value if batting_is_team1 or pd.isna(value) else -value
                 )
             elif feature.startswith("team1_") and feature != "team1_batted_first":
                 partner = "team2_" + feature[len("team1_"):]
