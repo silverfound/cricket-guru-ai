@@ -51,6 +51,68 @@ class CheckpointCandidatePipelineTests(unittest.TestCase):
         self.assertEqual(loaded["format"].tolist(), ["THE_HUNDRED", "THE_HUNDRED"])
         self.assertEqual(loaded["match_id"].tolist(), ["m1", "m2"])
 
+
+    def test_checkpoint_context_is_oriented_to_batting_side(self):
+        from scripts.train_checkpoint_candidate import orient_checkpoint_context
+
+        states = pd.DataFrame([
+            {"match_id": "m1", "batting_team": "A", "bowling_team": "B"},
+            {"match_id": "m1", "batting_team": "B", "bowling_team": "A"},
+        ])
+        matches = pd.DataFrame([{
+            "match_id": "m1",
+            "team1": "A",
+            "team2": "B",
+            "team1_strength_before": 82.0,
+            "team2_strength_before": 71.0,
+            "team1_recent_form_5_before": 0.8,
+            "team2_recent_form_5_before": 0.4,
+            "team1_batted_first": True,
+            "toss_win_team1": 1,
+            "toss_bat_team1": 1,
+            "toss_decision": "bat",
+            "toss_winner_batted_first": 1,
+            "h2h_team1_win_pct_before": 0.7,
+            "h2h_matches_before": 10,
+            "venue_first_innings_avg_strict_before": 164.0,
+            "category": "T20I",
+        }])
+        selected = [
+            "team1_strength_before", "team2_strength_before",
+            "team1_recent_form_5_before", "team2_recent_form_5_before",
+            "team1_batted_first", "toss_win_team1", "toss_bat_team1",
+            "toss_decision", "toss_winner_batted_first",
+            "h2h_team1_win_pct_before", "h2h_matches_before",
+            "venue_first_innings_avg_strict_before", "category",
+        ]
+        enriched, cat_cols, num_cols, report = orient_checkpoint_context(
+            states, matches, selected, {"toss_decision", "category"}
+        )
+        self.assertEqual(enriched.loc[0, "batting_strength_before"], 82.0)
+        self.assertEqual(enriched.loc[0, "bowling_strength_before"], 71.0)
+        self.assertEqual(enriched.loc[1, "batting_strength_before"], 71.0)
+        self.assertEqual(enriched.loc[1, "bowling_strength_before"], 82.0)
+        self.assertEqual(enriched.loc[0, "batting_won_toss"], 1.0)
+        self.assertEqual(enriched.loc[1, "batting_won_toss"], 0.0)
+        self.assertEqual(enriched.loc[0, "batting_batted_first"], 1.0)
+        self.assertEqual(enriched.loc[1, "batting_batted_first"], 0.0)
+        self.assertAlmostEqual(enriched.loc[1, "batting_h2h_win_pct_before"], 0.3)
+        self.assertEqual(enriched.loc[0, "venue_first_innings_avg_strict_before"], 164.0)
+        self.assertIn("category", cat_cols)
+        self.assertIn("batting_strength_before", num_cols)
+        self.assertEqual(report["missing_matches"], 0)
+        self.assertNotIn("winner", enriched.columns)
+
+    def test_checkpoint_context_rejects_team_identity_mismatch(self):
+        from scripts.train_checkpoint_candidate import orient_checkpoint_context
+
+        states = pd.DataFrame([{
+            "match_id": "m1", "batting_team": "Unknown", "bowling_team": "B"
+        }])
+        matches = pd.DataFrame([{"match_id": "m1", "team1": "A", "team2": "B"}])
+        with self.assertRaisesRegex(ValueError, "team identity mismatch"):
+            orient_checkpoint_context(states, matches, ["team1_strength_before", "team2_strength_before"], set())
+
     def test_chronological_split_keeps_all_states_for_a_match_together(self):
         frame = pd.DataFrame({
             "match_id": ["a", "a", "b", "c", "c", "d"],

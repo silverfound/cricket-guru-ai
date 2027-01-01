@@ -35,6 +35,8 @@ NUMERIC = [
     "innings", "checkpoint_balls", "score", "wickets", "balls_remaining",
     "run_rate", "target", "runs_to_target",
 ]
+BASE_CATEGORICAL = list(CATEGORICAL)
+BASE_NUMERIC = list(NUMERIC)
 FORBIDDEN = {
     "match_id", "date", "winner", "batting_team_won",
     "innings_final_score", "innings_final_wickets", "future_runs", "future_wickets",
@@ -43,14 +45,22 @@ FORBIDDEN = {
 
 
 def prepare_checkpoint_matrix(train, other):
-    x_train = train[CATEGORICAL + NUMERIC].copy()
-    x_other = other[CATEGORICAL + NUMERIC].copy()
-    cat_cols = [c for c in CATEGORICAL if c in x_train.columns]
+    candidate_cats = [
+        c for c in CATEGORICAL
+        if c in train.columns and c in other.columns and train[c].notna().any()
+    ]
+    candidate_nums = [
+        c for c in NUMERIC
+        if c in train.columns and c in other.columns and train[c].notna().any()
+    ]
+    x_train = train[candidate_cats + candidate_nums].copy()
+    x_other = other[candidate_cats + candidate_nums].copy()
+    cat_cols = list(candidate_cats)
     for col in cat_cols:
         categories = pd.Index(x_train[col].dropna().astype(str).unique())
         x_train[col] = pd.Categorical(x_train[col].astype("string"), categories=categories)
         x_other[col] = pd.Categorical(x_other[col].astype("string"), categories=categories)
-    for col in NUMERIC:
+    for col in candidate_nums:
         x_train[col] = pd.to_numeric(x_train[col], errors="coerce")
         x_other[col] = pd.to_numeric(x_other[col], errors="coerce")
     return x_train, x_other, cat_cols
@@ -107,6 +117,176 @@ def load_checkpoint_states(path, expected_format=None):
     return df.sort_values(["_parsed_date", "match_id", "innings", "checkpoint_balls"]).reset_index(drop=True)
 
 
+def _match_id_key(value):
+    key = str(value).strip()
+    return key[:-2] if key.endswith(".0") and key[:-2].isdigit() else key
+
+
+def _team_key(value):
+    return " ".join(str(value).strip().casefold().split())
+
+
+def _numeric_or_nan(value):
+    return pd.to_numeric(value, errors="coerce")
+
+
+def _bool_or_nan(value):
+    if pd.isna(value):
+        return np.nan
+    return 1.0 if str(value).strip().lower() in {"true", "1", "yes", "y"} else 0.0
+
+
+def orient_checkpoint_context(states, matches, selected_features, categorical_features):
+    """Attach strictly-prior match context, oriented to the batting/bowling sides."""
+    identity = {"match_id", "date", "format", "gender", "venue", "competition", "event_name", "team1", "team2"}
+    selected = list(selected_features)
+    selected_set = set(selected)
+    context_cats = []
+    context_nums = []
+
+    for feature in selected:
+        if feature in identity:
+            continue
+        if feature == "team1_batted_first":
+            context_nums.append("batting_batted_first")
+        elif feature == "toss_win_team1":
+            context_nums.append("batting_won_toss")
+        elif feature == "toss_bat_team1":
+            context_nums.append("batting_chose_to_bat")
+        elif feature == "h2h_team1_win_pct_before":
+            context_nums.append("batting_h2h_win_pct_before")
+        elif feature.startswith("team1_") and feature != "team1_batted_first":
+            partner = "team2_" + feature[len("team1_"):]
+            if partner in selected_set:
+                suffix = feature[len("team1_"):]
+                context_nums.extend([f"batting_{suffix}", f"bowling_{suffix}"])
+        elif feature.startswith("team2_"):
+            continue
+        elif feature in categorical_features:
+            context_cats.append(feature)
+        else:
+            context_nums.append(feature)
+
+    context_cats = list(dict.fromkeys(context_cats))
+    context_nums = list(dict.fromkeys(context_nums))
+    context_columns = context_cats + context_nums
+
+    match_frame = matches.copy()
+    match_frame["_context_match_id"] = match_frame["match_id"].map(_match_id_key)
+    if match_frame["_context_match_id"].duplicated().any():
+        raise ValueError("Match context contains duplicate match_id values.")
+    match_lookup = match_frame.set_index("_context_match_id", drop=False)
+    context_rows = []
+    missing_ids = set()
+
+    for _, state in states.iterrows():
+        match_key = _match_id_key(state["match_id"])
+        if match_key not in match_lookup.index:
+            missing_ids.add(match_key)
+            context_rows.append({column: np.nan for column in context_columns})
+            continue
+
+        match = match_lookup.loc[match_key]
+        team1_key = _team_key(match["team1"])
+        team2_key = _team_key(match["team2"])
+        batting_key = _team_key(state["batting_team"])
+        bowling_key = _team_key(state["bowling_team"])
+        if batting_key == team1_key and bowling_key == team2_key:
+            batting_is_team1 = True
+        elif batting_key == team2_key and bowling_key == team1_key:
+            batting_is_team1 = False
+        else:
+            raise ValueError(
+                f"Checkpoint team identity mismatch for match {match_key}: "
+                f"batting/bowling={state['batting_team']}/{state['bowling_team']} "
+                f"match={match['team1']}/{match['team2']}."
+            )
+
+        context = {}
+        for feature in selected:
+            if feature in identity:
+                continue
+            if feature == "team1_batted_first":
+                value = _bool_or_nan(match.get(feature))
+                context["batting_batted_first"] = (
+                    value if batting_is_team1 or pd.isna(value) else 1.0 - value
+                )
+            elif feature == "toss_win_team1":
+                value = _numeric_or_nan(match.get(feature))
+                context["batting_won_toss"] = (
+                    value if batting_is_team1 or pd.isna(value) else 1.0 - value
+                )
+            elif feature == "toss_bat_team1":
+                value = _numeric_or_nan(match.get(feature))
+                context["batting_chose_to_bat"] = (
+                    value if batting_is_team1 or pd.isna(value) else 1.0 - value
+                )
+            elif feature == "h2h_team1_win_pct_before":
+                value = _numeric_or_nan(match.get(feature))
+                context["batting_h2h_win_pct_before"] = (
+                    value if batting_is_team1 or pd.isna(value) else 1.0 - value
+                )
+            elif feature.startswith("team1_") and feature != "team1_batted_first":
+                partner = "team2_" + feature[len("team1_"):]
+                if partner in selected_set:
+                    suffix = feature[len("team1_"):]
+                    first_value = match.get(feature, np.nan)
+                    second_value = match.get(partner, np.nan)
+                    context[f"batting_{suffix}"] = first_value if batting_is_team1 else second_value
+                    context[f"bowling_{suffix}"] = second_value if batting_is_team1 else first_value
+            elif feature.startswith("team2_"):
+                continue
+            else:
+                context[feature] = match.get(feature, np.nan)
+        context_rows.append(context)
+
+    total_matches = int(states["match_id"].map(_match_id_key).nunique())
+    missing_fraction = len(missing_ids) / max(1, total_matches)
+    if missing_fraction > 0.01:
+        raise ValueError(
+            f"Checkpoint match-context coverage too low: {len(missing_ids)}/{total_matches} "
+            f"matches missing ({missing_fraction:.2%}); maximum allowed is 1%."
+        )
+
+    context_frame = pd.DataFrame(context_rows, index=states.index)
+    collisions = sorted(set(context_frame.columns) & set(states.columns))
+    if collisions:
+        raise ValueError(f"Checkpoint context columns collide with state columns: {collisions}")
+    enriched = pd.concat([states.copy(), context_frame], axis=1)
+    report = {
+        "matches": total_matches,
+        "matched_matches": total_matches - len(missing_ids),
+        "missing_matches": len(missing_ids),
+        "context_categorical_features": context_cats,
+        "context_numeric_features": context_nums,
+    }
+    return enriched, context_cats, context_nums, report
+
+
+def add_checkpoint_match_context(states, dataset):
+    from scripts.train_finalized_candidate import (
+        CATEGORICAL_FEATURES,
+        HUNDRED_PATH as MATCH_HUNDRED_PATH,
+        REGULAR_PATH as MATCH_REGULAR_PATH,
+        feature_columns,
+        load_and_validate,
+        validate_feature_schema,
+    )
+    label = "hundred" if dataset == "hundred" else "regular"
+    match_path = MATCH_HUNDRED_PATH if label == "hundred" else MATCH_REGULAR_PATH
+    matches = load_and_validate(match_path, label)
+    validate_feature_schema(matches, label)
+    selected = feature_columns(matches, post_toss=True, dataset=label)
+    enriched, context_cats, context_nums, report = orient_checkpoint_context(
+        states, matches, selected, CATEGORICAL_FEATURES
+    )
+    print(
+        f"{dataset}_match_context: matched={report['matched_matches']}/"
+        f"{report['matches']} matches; features={len(context_cats) + len(context_nums)}"
+    )
+    return enriched, context_cats, context_nums, report
+
+
 def chronological_checkpoint_split(df):
     train_val, test, test_cutoff = chronological_split(df, 0.80)
     train, validation, validation_cutoff = chronological_split(train_val, 0.85)
@@ -148,7 +328,7 @@ def _fit_group(group, group_name, train_models):
         "test_first_date": str(test["_parsed_date"].min().date()),
         "validation_cutoff": str(pd.Timestamp(val_cutoff).date()),
         "test_cutoff": str(pd.Timestamp(test_cutoff).date()),
-        "features": CATEGORICAL + NUMERIC,
+        "features": list(x_train.columns),
         "by_checkpoint": {},
         "by_innings": {},
         "models": {},
@@ -273,8 +453,14 @@ def main():
     parser.add_argument("--train", action="store_true")
     args = parser.parse_args()
 
+    global CATEGORICAL, NUMERIC
     datasets = []
+    context_cats = set()
+    context_nums = set()
     hundred = load_checkpoint_states(args.hundred_csv, "THE_HUNDRED")
+    hundred, h_cats, h_nums, _ = add_checkpoint_match_context(hundred, "hundred")
+    context_cats.update(h_cats)
+    context_nums.update(h_nums)
     allowed_hundred = {25, 50, 75, 100}
     if not set(hundred["checkpoint_balls"].astype(int)).issubset(allowed_hundred):
         raise ValueError("Hundred data contains checkpoints outside 25/50/75/100 legal balls.")
@@ -284,6 +470,9 @@ def main():
 
     if args.regular_csv.is_file():
         regular = load_checkpoint_states(args.regular_csv)
+        regular, r_cats, r_nums, _ = add_checkpoint_match_context(regular, "regular")
+        context_cats.update(r_cats)
+        context_nums.update(r_nums)
         required_by_format = {
             "ODI": {60, 120, 180, 240, 300},
             "T20I": {36, 60, 90, 120},
@@ -300,6 +489,14 @@ def main():
         datasets.append(("regular", regular))
     else:
         print(f"REGULAR_CHECKPOINT_DATA_MISSING: {args.regular_csv}")
+
+    CATEGORICAL = list(dict.fromkeys(BASE_CATEGORICAL + sorted(context_cats)))
+    NUMERIC = list(dict.fromkeys(BASE_NUMERIC + sorted(context_nums)))
+    for index, (dataset_name, frame) in enumerate(datasets):
+        for column in context_cats | context_nums:
+            if column not in frame.columns:
+                frame[column] = np.nan
+        datasets[index] = (dataset_name, frame)
 
     reports = []
     for dataset_name, frame in datasets:
