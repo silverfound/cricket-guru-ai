@@ -20,6 +20,7 @@ from scripts.train_finalized_candidate import (
     chronological_train_validation_test_split,
     feature_columns,
     feature_variants,
+    iter_training_groups,
     prepare_matrix,
     prepare_holdout_matrix,
     validate_feature_schema,
@@ -353,8 +354,8 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         })
         train, test, cutoff = chronological_split(frame, 0.60)
         self.assertEqual(str(cutoff.date()), "2022-01-03")
-        self.assertEqual(len(train), 2)
-        self.assertEqual(len(test), 3)
+        self.assertEqual(len(train), 3)
+        self.assertEqual(len(test), 2)
         self.assertLess(train["_parsed_date"].max(), test["_parsed_date"].min())
 
     def test_train_validation_test_are_chronological_and_disjoint(self):
@@ -373,7 +374,8 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         from scripts.train_finalized_candidate import evaluate_and_save
         import inspect
         source = inspect.getsource(evaluate_and_save)
-        self.assertIn("n_estimators=max(1, best_iteration)", source)
+        self.assertIn('final_params["n_estimators"] = max(1, best_iteration)', source)
+        self.assertIn("**final_params", source)
         self.assertNotIn("max(50, best_iteration)", source)
 
     def test_holdout_matrix_returns_holdout_rows_not_training_rows(self):
