@@ -65,7 +65,7 @@ jobs:
       - name: Install training dependencies
         run: python -m pip install --upgrade pip pandas numpy scikit-learn lightgbm
 
-      - name: Train four isolated candidates
+      - name: Train gender-separated candidates with pace-spin history
         run: python scripts/train_finalized_candidate.py --train
 
       - name: Run chronological feature ablation diagnostics
