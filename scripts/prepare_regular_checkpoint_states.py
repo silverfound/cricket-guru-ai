@@ -129,6 +129,26 @@ def extract_match_checkpoint_rows(metadata: dict, raw_match: dict) -> list[dict]
 
     if len(innings_results) != 2:
         return []
+    # Verify the raw delivery reconstruction against the finalized scorecard.
+    for index, expected_column in enumerate(("first_innings_runs", "second_innings_runs")):
+        expected_score = pd.to_numeric(metadata.get(expected_column), errors="coerce")
+        if pd.notna(expected_score) and int(expected_score) != innings_results[index]["final_score"]:
+            raise ValueError(
+                f"Scorecard mismatch for match {metadata['match_id']} innings {index + 1}: "
+                f"Cricsheet={innings_results[index]['final_score']} "
+                f"finalized={int(expected_score)}"
+            )
+    if "team1_batted_first" in metadata and pd.notna(metadata["team1_batted_first"]):
+        first_flag = str(metadata["team1_batted_first"]).strip().lower() in {"true", "1", "yes"}
+        expected_first_batting_team = team1 if first_flag else team2
+        if _norm(innings_results[0]["batting_team"]) != _norm(expected_first_batting_team):
+            raise ValueError(
+                f"First-innings batting team mismatch for match {metadata['match_id']}."
+            )
+    raw_winner = info.get("outcome", {}).get("winner")
+    if raw_winner and _norm(raw_winner) != _norm(winner):
+        raise ValueError(f"Winner mismatch between Cricsheet and finalized data for {metadata['match_id']}.")
+
     first_innings_total = innings_results[0]["final_score"]
     rows = []
     for innings_number, result in enumerate(innings_results, start=1):
