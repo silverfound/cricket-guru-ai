@@ -298,6 +298,25 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         self.assertEqual(result.loc[2, "team2_bat_first_avg_strict_before"], 180.0)
         self.assertTrue(pd.isna(result.loc[2, "team1_bat_second_avg_strict_before"]))
 
+    def test_hundred_history_skips_incomplete_inference_row(self):
+        raw = pd.DataFrame({
+            "_parsed_date": pd.to_datetime([
+                "2024-01-01", "2024-01-02"
+            ]),
+            "format": ["100BALL", "100BALL"],
+            "gender": ["male", "male"],
+            "team1": ["A", "A"],
+            "team2": ["B", "B"],
+            "venue": ["Ground X", "Ground X"],
+            "winner": ["A", np.nan],
+        })
+        result = add_hundred_prior_history_features(raw)
+        self.assertEqual(result.loc[1, "team1_strength_before"], 1.0)
+        self.assertEqual(result.loc[1, "team2_strength_before"], 0.0)
+        self.assertEqual(result.loc[1, "h2h_team1_win_pct_before"], 1.0)
+        self.assertEqual(result.loc[1, "h2h_matches_before"], 1.0)
+        self.assertEqual(result.loc[1, "venue_matches_before"], 1.0)
+
     def test_hundred_training_groups_have_stable_gender_names(self):
         frame = pd.DataFrame({
             "gender": ["male", "female", "male", "female"],
@@ -333,9 +352,22 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         self.assertTrue(pd.isna(result.loc[1, "team1_recent_win_pct_5_strict_before"]))
         self.assertEqual(result.loc[1, "team1_elo_before"], 1500.0)
         self.assertEqual(result.loc[1, "h2h_matches_5_strict_before"], 0.0)
+        self.assertEqual(result.loc[1, "team1_strength_before"], 0.5)
+        self.assertEqual(result.loc[1, "team1_recent_form_5_before"], 0.5)
+        self.assertEqual(result.loc[1, "h2h_team1_win_pct_before"], 0.5)
+        self.assertEqual(result.loc[1, "h2h_matches_before"], 0.0)
+        self.assertEqual(result.loc[1, "team1_prior_matches_before"], 0.0)
 
         # Jan 2 sees both prior wins for A, but only one prior head-to-head vs B.
         self.assertEqual(result.loc[2, "team1_recent_win_pct_5_strict_before"], 1.0)
+        self.assertEqual(result.loc[2, "team1_strength_before"], 1.0)
+        self.assertEqual(result.loc[2, "team2_strength_before"], 0.0)
+        self.assertEqual(result.loc[2, "team1_recent_form_5_before"], 1.0)
+        self.assertEqual(result.loc[2, "h2h_team1_win_pct_before"], 1.0)
+        self.assertEqual(result.loc[2, "h2h_matches_before"], 1.0)
+        self.assertEqual(result.loc[2, "venue_matches_before"], 1.0)
+        self.assertEqual(result.loc[2, "team1_prior_matches_before"], 2.0)
+        self.assertEqual(result.loc[2, "team2_prior_matches_before"], 1.0)
         self.assertEqual(result.loc[2, "team1_win_pct_3m_strict_before"], 1.0)
         self.assertEqual(result.loc[2, "team1_matches_3m_strict_before"], 2.0)
         self.assertEqual(result.loc[2, "team1_venue_win_pct_strict_before"], 1.0)
