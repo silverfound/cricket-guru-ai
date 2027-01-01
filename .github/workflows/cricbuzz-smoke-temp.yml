@@ -44,6 +44,9 @@ jobs:
                   } if isinstance(payload, dict) else {}
               })
           print("FULL_COMMENTARY_ENDPOINTS", json.dumps(commentary_checks))
+          if innings_ids:
+              sample = _cricbuzz_json(f"148382/full-commentary/{innings_ids[0]}")
+              print("COMMENTARY_SAMPLE", json.dumps(sample, default=str)[:2500])
 
           current_matches = fetch_all_matches(force=True)
           print("CURRENT_FEED", json.dumps({
