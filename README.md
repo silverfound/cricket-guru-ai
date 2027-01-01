@@ -20,16 +20,15 @@ Checkpoints: T20/T20I/leagues at 6, 10, 15 and 20 overs; ODI at 10, 20, 30, 40 a
 
 ## Production architecture
 - `main` is the only production branch.
-- GitHub Pages serves **main branch root** (`/`) using `index.html`.
-- `data/matches.json` is the static feed consumed by the Pages frontend.
-- `.github/workflows/production-predictions.yml` runs every five minutes and can be manually dispatched.
-- The workflow reads Cricbuzz-derived match data from the Render data-only service, runs the already-trained inference runtime on GitHub Actions, then commits the refreshed JSON to `main/data/matches.json`.
-- The workflow does not train models, modify trained model artifacts, or use the GitHub Pages deployment API.
-- Render remains data-only; model inference runs on the GitHub Actions runner.
-- Google Apps Script is not configured now. It is only a fallback if GitHub's five-minute schedule proves unreliable.
+- GitHub Pages serves the `main` branch root (`index.html`).
+- `data/matches.json` is the static feed used by the website and Android WebView.
+- `.github/workflows/production-predictions.yml` runs every five minutes on GitHub Actions.
+- The workflow fetches match listings and match-centre data directly from Cricbuzz, runs inference using the already-trained candidate runtime on GitHub Actions, and commits the refreshed JSON snapshot to `main`.
+- Render, ESPN fallback, an external scheduler, and an always-on data server are not part of production.
+- If Cricbuzz listings fail or parsing returns no valid matches, publishing fails safely and preserves the last good snapshot.
+- The Android WebView opens the GitHub Pages website.
 
 ## Data source
-Cricbuzz is the primary source for fixtures, teams, format, competition, ground, date/time, toss, live score, scorecards and commentary. Bench/substitute information is ignored. Production access must comply with the source's permitted access terms.
-
+Cricbuzz is the sole production match-data source for fixtures, teams, format, competition, ground, date/time, toss, live score and scorecards. Confirmed Playing XI is read from Cricbuzz squad pages when published. Pitch reports remain optional and are not guaranteed by the currently verified endpoint. Bench/substitute data and commentary are not fetched.
 ## Model and validation safety
 Production refreshes only load existing trained candidate artifacts. They do not retrain or compare against retired legacy models. `.github/workflows/validate-production-predictions.yml` performs compile, integration and inference smoke checks without training. The APK workflow remains separate until its app URL migration is completed.
