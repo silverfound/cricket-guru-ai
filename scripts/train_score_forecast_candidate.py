@@ -325,7 +325,7 @@ def main():
             else df.groupby(["gender"], sort=True)
         )
         for key, group in groups:
-            # Orientation is applied only to post-toss score models, by target innings.
+            # Both stages orient team1 to the target-innings batting side; only post-toss models include toss features.
             parts = key if isinstance(key, tuple) else (key,)
             group_label = dataset + "_" + "_".join(str(x).lower() for x in parts)
             for name, (target, stage) in TARGETS.items():
