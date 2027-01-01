@@ -11,6 +11,8 @@ from scripts.train_finalized_candidate import (
     HUNDRED_REGULAR_ONLY_FIELDS,
     add_hundred_prior_history_features,
     add_strict_prior_scoring_history,
+    elo_probability_from_diff,
+    select_elo_blend_weight,
     add_strict_prior_team_history_features,
     chronological_split,
     exclude_unsupported_results,
@@ -399,6 +401,23 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         self.assertTrue(pd.isna(x_test.loc[0, "team1"]))
         self.assertTrue(pd.isna(x_test.loc[0, "venue"]))
         self.assertEqual(x_test.loc[0, "venue_matches_before"], 2)
+
+
+    def test_strict_prior_elo_probability_is_neutral_and_rating_monotonic(self):
+        probabilities = elo_probability_from_diff(pd.Series([0.0, 400.0, -400.0]))
+        self.assertAlmostEqual(probabilities[0], 0.5, places=8)
+        self.assertGreater(probabilities[1], 0.9)
+        self.assertLess(probabilities[2], 0.1)
+
+    def test_elo_blend_weight_is_selected_from_validation_only(self):
+        y = [1, 1, 0, 0]
+        elo = [0.9, 0.8, 0.2, 0.1]
+        bad_model = [0.1, 0.2, 0.8, 0.9]
+        good_model = [0.95, 0.9, 0.1, 0.05]
+        elo_weight, _ = select_elo_blend_weight(y, bad_model, elo)
+        model_weight, _ = select_elo_blend_weight(y, good_model, elo)
+        self.assertEqual(elo_weight, 0.0)
+        self.assertEqual(model_weight, 1.0)
 
 
 if __name__ == "__main__":
