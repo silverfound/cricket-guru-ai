@@ -79,9 +79,16 @@ def extract_match_checkpoint_rows(metadata: dict, raw_match: dict) -> list[dict]
     checkpoints = set(CHECKPOINTS[category])
     info = raw_match.get("info", {}) or {}
     raw_match_type = str(info.get("match_type") or "").upper()
-    expected_match_type = "ODI" if category == "ODI" else "T20"
-    if raw_match_type and raw_match_type != expected_match_type:
-        raise ValueError(f"Raw match type {raw_match_type} does not match {category}.")
+    expected_match_types = {"ODI"} if category == "ODI" else {"T20"}
+    # Cricsheet distinguishes international T20s as IT20 in current JSON,
+    # while some historical files use T20. Domestic leagues remain T20 only.
+    if category == "T20I":
+        expected_match_types.add("IT20")
+    if raw_match_type and raw_match_type not in expected_match_types:
+        raise ValueError(
+            f"Raw match type {raw_match_type} does not match {category}; "
+            f"expected one of {sorted(expected_match_types)}."
+        )
     raw_gender = _norm(info.get("gender"))
     if raw_gender and raw_gender != _norm(metadata["gender"]):
         raise ValueError("Raw match gender does not match finalized match identity.")

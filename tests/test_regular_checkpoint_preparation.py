@@ -110,6 +110,57 @@ class RegularCheckpointPreparationTests(unittest.TestCase):
         self.assertEqual(first_state["future_runs"], 5)
         self.assertEqual(second_state["target"], 44)
 
+
+    def test_t20i_accepts_cricsheet_it20_match_type(self):
+        deliveries = [_delivery(1) for _ in range(36)]
+        raw = {
+            "info": {
+                "match_type": "IT20",
+                "gender": "male",
+                "teams": ["A", "B"],
+                "outcome": {"winner": "A"},
+            },
+            "innings": [
+                {"team": "A", "overs": [{"over": 0, "deliveries": deliveries}]},
+                {"team": "B", "overs": [{"over": 0, "deliveries": deliveries}]},
+            ],
+        }
+        metadata = {
+            "match_id": "it20-1",
+            "date": "2024-01-01",
+            "category": "T20I",
+            "gender": "male",
+            "venue": "Ground A",
+            "competition": "International",
+            "event_name": "Series",
+            "team1": "A",
+            "team2": "B",
+            "winner": "A",
+            "first_innings_runs": 36,
+            "second_innings_runs": 36,
+            "team1_batted_first": True,
+        }
+        rows = extract_match_checkpoint_rows(metadata, raw)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["format"], "T20I")
+
+    def test_domestic_t20_league_does_not_accept_it20_type(self):
+        raw = {
+            "info": {"match_type": "IT20", "gender": "male", "teams": ["A", "B"]},
+            "innings": [
+                {"team": "A", "overs": []},
+                {"team": "B", "overs": []},
+            ],
+        }
+        metadata = {
+            "match_id": "it20-league-1", "date": "2024-01-01",
+            "category": "T20_LEAGUE", "gender": "male", "venue": "Ground A",
+            "competition": "League", "event_name": "Season",
+            "team1": "A", "team2": "B", "winner": "A",
+        }
+        with self.assertRaises(ValueError):
+            extract_match_checkpoint_rows(metadata, raw)
+
     def test_super_over_innings_are_not_used(self):
         raw = {
             "info": {"match_type": "T20", "gender": "male", "teams": ["A", "B"]},
