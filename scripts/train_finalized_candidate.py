@@ -491,6 +491,17 @@ def prepare_holdout_matrix(train: pd.DataFrame, holdout: pd.DataFrame, columns: 
     return x_holdout
 
 
+def feature_variants(columns: list[str]) -> dict[str, list[str]]:
+    """Compare full audited context with a label-light, history-led variant."""
+    return {
+        "full_audited": list(columns),
+        "history_without_team_venue_labels": [
+            c for c in columns
+            if c not in {"event_name", "source_city", "competition", "team1", "team2", "venue"}
+        ],
+    }
+
+
 def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[str]):
     import lightgbm as lgb
     from sklearn.metrics import (
@@ -500,83 +511,45 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
     train, validation, test, validation_cutoff, test_cutoff = (
         chronological_train_validation_test_split(df)
     )
-    x_train, x_validation, cat_cols = prepare_matrix(train, validation, columns)
-    y_train = train["target_team1_won"]
-    y_validation = validation["target_team1_won"]
-
-    # Preserve the existing LightGBM algorithm and all model hyperparameters.
-    model = lgb.LGBMClassifier(
-        n_estimators=350, learning_rate=0.04, max_depth=6, num_leaves=31,
-        subsample=0.8, colsample_bytree=0.8, random_state=42, n_jobs=1,
-        verbose=-1,
+    validation_results = []
+    fitted_variants = {}
+    for variant_name, selected in feature_variants(columns).items():
+        if not selected:
+            continue
+        x_train, x_validation, cat_cols = prepare_matrix(train, validation, selected)
+        model = lgb.LGBMClassifier(
+            n_estimators=350, learning_rate=0.04, max_depth=6, num_leaves=31,
+            subsample=0.8, colsample_bytree=0.8, random_state=42, n_jobs=1,
+            verbose=-1,
+        )
+        model.fit(
+            x_train, train["target_team1_won"],
+            sample_weight=recency_weight(train["_parsed_date"]),
+            eval_set=[(x_validation, validation["target_team1_won"])],
+            callbacks=[lgb.early_stopping(30), lgb.log_evaluation(0)],
+            categorical_feature=cat_cols,
+        )
+        val_probability = model.predict_proba(x_validation)[:, 1]
+        validation_results.append({
+            "variant": variant_name,
+            "features": selected,
+            "best_iteration": int(model.best_iteration_ or 350),
+            "log_loss": float(log_loss(validation["target_team1_won"], val_probability, labels=[0, 1])),
+            "brier": float(brier_score_loss(validation["target_team1_won"], val_probability)),
+            "accuracy": float(accuracy_score(validation["target_team1_won"], val_probability >= 0.5)),
+        })
+        fitted_variants[variant_name] = model
+    if not validation_results:
+        raise ValueError(f"{dataset}/{stage}: no eligible feature variant.")
+    selected_result = min(
+        validation_results,
+        key=lambda item: (item["log_loss"], item["brier"]),
     )
-    model.fit(
-        x_train, y_train,
-        sample_weight=recency_weight(train["_parsed_date"]),
-        eval_set=[(x_validation, y_validation)],
-        callbacks=[lgb.early_stopping(30), lgb.log_evaluation(0)],
-        categorical_feature=cat_cols,
-    )
+    selected_variant = selected_result["variant"]
+    columns = selected_result["features"]
+    best_iteration = selected_result["best_iteration"]
 
-    # Final holdout is scored once and was never supplied to fit/early stopping.
-    x_test = prepare_holdout_matrix(train, test, columns)
-    if len(x_test) != len(test):
-        raise AssertionError("Holdout feature rows do not match holdout labels.")
-    probabilities = model.predict_proba(x_test)[:, 1]
-    predictions = (probabilities >= 0.5).astype("int8")
-    baseline_probability = float(
-        pd.concat([train["target_team1_won"], validation["target_team1_won"]]).mean()
-    )
-    baseline_probabilities = np.full(len(test), baseline_probability, dtype=float)
-    best_iteration = int(model.best_iteration_ or 350)
-
-    metrics = {
-        "dataset": dataset,
-        "stage": stage,
-        "rows_total": int(len(df)),
-        "train_rows": int(len(train)),
-        "validation_rows": int(len(validation)),
-        "test_rows": int(len(test)),
-        "train_last_date": str(train["_parsed_date"].max().date()),
-        "validation_first_date": str(validation["_parsed_date"].min().date()),
-        "validation_last_date": str(validation["_parsed_date"].max().date()),
-        "test_first_date": str(test["_parsed_date"].min().date()),
-        "validation_cutoff_date": str(pd.Timestamp(validation_cutoff).date()),
-        "test_cutoff_date": str(pd.Timestamp(test_cutoff).date()),
-        "accuracy": float(accuracy_score(test["target_team1_won"], predictions)),
-        "log_loss": float(log_loss(
-            test["target_team1_won"], probabilities, labels=[0, 1]
-        )),
-        "brier": float(brier_score_loss(test["target_team1_won"], probabilities)),
-        "auc": (
-            float(roc_auc_score(test["target_team1_won"], probabilities))
-            if test["target_team1_won"].nunique() == 2 else None
-        ),
-        "baseline_probability_team1_wins": baseline_probability,
-        "baseline_accuracy": float(accuracy_score(
-            test["target_team1_won"],
-            np.full(len(test), int(baseline_probability >= 0.5)),
-        )),
-        "baseline_log_loss": float(log_loss(
-            test["target_team1_won"], baseline_probabilities, labels=[0, 1]
-        )),
-        "baseline_brier": float(brier_score_loss(
-            test["target_team1_won"], baseline_probabilities
-        )),
-        "best_iteration": best_iteration,
-        "features": columns,
-        "categorical_features": cat_cols,
-        "top_feature_importance": sorted(
-            [
-                {"feature": name, "importance": int(value)}
-                for name, value in zip(columns, model.feature_importances_)
-            ],
-            key=lambda item: item["importance"],
-            reverse=True,
-        )[:15],
-    }
-
-    # Refit on train+validation using the chosen iteration; final test remains untouched.
+    # Refit only the validation-selected feature set and exact iteration.
     development = pd.concat([train, validation]).sort_values(
         ["_parsed_date", "match_id"], kind="mergesort"
     )
@@ -595,28 +568,62 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
         categorical_feature=development_cat_cols,
     )
 
-    # Score the actual saved final-refit model on the same untouched chronological holdout.
-    x_final_test = prepare_holdout_matrix(development, test, columns)
-    final_probabilities = final_model.predict_proba(x_final_test)[:, 1]
-    final_predictions = (final_probabilities >= 0.5).astype("int8")
-    metrics["early_stopping_holdout"] = {
-        "accuracy": metrics["accuracy"],
-        "log_loss": metrics["log_loss"],
-        "brier": metrics["brier"],
-        "auc": metrics["auc"],
+    # Final chronological holdout is scored once, after all selection is complete.
+    x_test = prepare_holdout_matrix(development, test, columns)
+    probabilities = final_model.predict_proba(x_test)[:, 1]
+    predictions = (probabilities >= 0.5).astype("int8")
+    baseline_probability = float(development["target_team1_won"].mean())
+    baseline_probabilities = np.full(len(test), baseline_probability, dtype=float)
+    metrics = {
+        "dataset": dataset,
+        "stage": stage,
+        "selected_feature_variant": selected_variant,
+        "validation_variant_metrics": [
+            {k: v for k, v in item.items() if k != "features"}
+            for item in validation_results
+        ],
+        "rows_total": int(len(df)),
+        "train_rows": int(len(train)),
+        "validation_rows": int(len(validation)),
+        "test_rows": int(len(test)),
+        "train_last_date": str(train["_parsed_date"].max().date()),
+        "validation_first_date": str(validation["_parsed_date"].min().date()),
+        "validation_last_date": str(validation["_parsed_date"].max().date()),
+        "test_first_date": str(test["_parsed_date"].min().date()),
+        "validation_cutoff_date": str(pd.Timestamp(validation_cutoff).date()),
+        "test_cutoff_date": str(pd.Timestamp(test_cutoff).date()),
+        "accuracy": float(accuracy_score(test["target_team1_won"], predictions)),
+        "log_loss": float(log_loss(test["target_team1_won"], probabilities, labels=[0, 1])),
+        "brier": float(brier_score_loss(test["target_team1_won"], probabilities)),
+        "auc": (
+            float(roc_auc_score(test["target_team1_won"], probabilities))
+            if test["target_team1_won"].nunique() == 2 else None
+        ),
+        "baseline_probability_team1_wins": baseline_probability,
+        "baseline_accuracy": float(accuracy_score(
+            test["target_team1_won"],
+            np.full(len(test), int(baseline_probability >= 0.5)),
+        )),
+        "baseline_log_loss": float(log_loss(
+            test["target_team1_won"], baseline_probabilities, labels=[0, 1]
+        )),
+        "baseline_brier": float(brier_score_loss(
+            test["target_team1_won"], baseline_probabilities
+        )),
+        "best_iteration": best_iteration,
+        "final_refit_n_estimators": int(final_model.n_estimators),
+        "features": columns,
+        "categorical_features": development_cat_cols,
+        "top_feature_importance": sorted(
+            [
+                {"feature": name, "importance": int(value)}
+                for name, value in zip(columns, final_model.feature_importances_)
+            ],
+            key=lambda item: item["importance"],
+            reverse=True,
+        )[:15],
+        "evaluation_protocol": "feature variant selected on validation log-loss; final refit on train+validation; untouched chronological test scored once",
     }
-    metrics["final_refit_n_estimators"] = int(final_model.n_estimators)
-    metrics["final_refit_holdout"] = {
-        "accuracy": float(accuracy_score(test["target_team1_won"], final_predictions)),
-        "log_loss": float(log_loss(test["target_team1_won"], final_probabilities, labels=[0, 1])),
-        "brier": float(brier_score_loss(test["target_team1_won"], final_probabilities)),
-        "auc": (float(roc_auc_score(test["target_team1_won"], final_probabilities))
-                if test["target_team1_won"].nunique() == 2 else None),
-    }
-
-    # The saved model is the exact best iteration selected on validation; never impose a 50-tree floor.
-    for metric_name, metric_value in metrics["final_refit_holdout"].items():
-        metrics[metric_name] = metric_value
     out_dir = OUTPUT_ROOT / "exact-best-iteration" / dataset / stage
     out_dir.mkdir(parents=True, exist_ok=True)
     with (out_dir / "candidate_model.pkl").open("wb") as handle:
@@ -624,7 +631,7 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
     with (out_dir / "metadata.json").open("w", encoding="utf-8") as handle:
         json.dump(metrics, handle, indent=2)
     print(
-        f"\n{dataset}/{stage}: candidate saved to {out_dir}; "
+        f"\n{dataset}/{stage}: variant={selected_variant}; "
         f"test accuracy={metrics['accuracy']:.4f}; "
         f"test log_loss={metrics['log_loss']:.4f}; "
         f"baseline log_loss={metrics['baseline_log_loss']:.4f}; "
