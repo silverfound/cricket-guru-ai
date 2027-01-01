@@ -125,6 +125,7 @@ UI_HTML = """<!DOCTYPE html>
       </div>
       <button class="close-btn" onclick="closeDetail()">✕</button>
     </div>
+
     <div id="cricbuzz-match-data" class="section" style="display:none;"></div>
 
     <div id="finished-box" style="display:none;">
@@ -155,12 +156,12 @@ UI_HTML = """<!DOCTYPE html>
       </div>
 
       <div class="section">
-        <div class="section-title"><span>📊 Pre-Match Factor Impact (Step-by-Step %)</span></div>
+        <div class="section-title"><span>📊 Candidate Model Reliability</span></div>
         <div id="factor-list"></div>
       </div>
 
       <div class="section">
-        <div class="section-title"><span>🎯 Score Projection & Live Tracker</span></div>
+        <div class="section-title"><span>🎯 Score Forecast & Manual Checkpoints</span></div>
 
         <div style="margin-bottom:10px;">
           <label style="display:block; font-size:12px; color:#94a3b8; margin-bottom:4px; font-weight:600;">First Innings Batting Team (Auto from Toss, can change)</label>
@@ -193,8 +194,8 @@ UI_HTML = """<!DOCTYPE html>
         </div>
 
         <div class="live-input-box">
-          <div class="live-input-title">⚡ Live Score Input (Auto / Manual)</div>
-          <div class="auto-live-banner" id="auto-live-banner">🟢 Auto-synced from Cricbuzz Live Score</div>
+          <div class="live-input-title">⚡ Manual Checkpoint Input</div>
+          <div class="auto-live-banner" id="auto-live-banner">Manual-only updates at supported checkpoints; no ball-by-ball predictions.</div>
 
           <div class="input-grid" style="grid-template-columns:1fr 1fr;">
             <div class="input-field">
@@ -250,6 +251,7 @@ let allTabs = { live: [], upcoming: [], finished: [] };
 let currentTab = "live";
 let currentMatch = null;
 let currentPred = null;
+let lastCandidateCheckpoint = null;
 const API_BASE = "";
 
 function norm(s) { return String(s || "").trim().toLowerCase(); }
@@ -266,13 +268,42 @@ function formatLocalTime(m) {
   return (m.status || m.state || "").replace("GMT", "Local Time");
 }
 function getMatchFmt(m) {
-  const f = (m.format || "T20").toUpperCase();
-  if (f.includes("ODI") || f.includes("50")) return "ODI";
-  if (f.includes("100") || f.includes("HUNDRED")) return "100BALL";
+  const f = String(m.model_format || m.format || "T20").toUpperCase();
+  if (m.model_category === "THE_HUNDRED" || f.includes("100") || f.includes("HUNDRED")) return "100BALL";
+  if (m.model_category === "ODI" || f.includes("ODI") || f.includes("50")) return "ODI";
   return "T20";
 }
+function candidatePayload(m, firstBat, st) {
+  const payload = {
+    team1: m.team1, team2: m.team2,
+    category: m.model_category, gender: m.model_gender,
+    format_type: m.model_format, venue: m.venue,
+    match_date: m.model_match_date,
+    competition: m.competition || m.league || "UNMAPPED",
+    event_name: m.event_name || m.title || "UNMAPPED",
+    source_city: m.source_city || null,
+    description: m.match_result || "",
+    status: m.status || "", state: m.state || ""
+  };
+  if (firstBat) payload.first_innings_batting_team = firstBat;
+  if (st && [m.team1, m.team2].includes(st.tossWinner) && ["bat", "bowl"].includes(st.tossDecision)) {
+    payload.toss_winner = st.tossWinner;
+    payload.toss_decision = st.tossDecision;
+  }
+  return payload;
+}
+async function postCandidate(path, payload) {
+  const response = await fetch(API_BASE + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.detail || "Candidate prediction request failed.");
+  return data;
+}
 function getCheckpointKeys(fmt) {
-  if (fmt === "ODI") return ["10 overs","20 overs","30 overs","35 overs","40 overs","50 overs"];
+  if (fmt === "ODI") return ["10 overs","20 overs","30 overs","40 overs","50 overs"];
   if (fmt === "100BALL") return ["25 balls","50 balls","75 balls","100 balls"];
   return ["6 overs","10 overs","15 overs","20 overs"];
 }
@@ -381,7 +412,7 @@ function renderCricbuzzMatchData(m) {
   box.style.display = (toss || result || live || scoreHtml || commentaryHtml) ? "block" : "none";
 }
 
-function openDetail(idx) {
+async function openDetail(idx) {
   currentMatch = allTabs[currentTab][idx];
   const m = currentMatch;
   document.getElementById("d-title").innerText = `${m.team1} vs ${m.team2}`;
@@ -402,20 +433,32 @@ function openDetail(idx) {
 
   const fmt = getMatchFmt(m);
   let st = loadState(String(m.id));
-  currentPred = m.auto_prediction;
+  currentPred = m.candidate_prediction || null;
+  lastCandidateCheckpoint = null;
 
   const twSel = document.getElementById("in-toss-winner");
   twSel.innerHTML = `<option value="${m.team1}">${m.team1}</option><option value="${m.team2}">${m.team2}</option>`;
-  const actualTossWinner = st.tossWinner || m.toss_winner || "";
-  const actualTossDecision = st.tossDecision || m.toss_decision || "bat";
+  const apiTossWinner = m.toss_winner && [m.team1, m.team2].includes(m.toss_winner) ? m.toss_winner : "";
+  const apiTossDecision = ["bat", "bowl"].includes(m.toss_decision) ? m.toss_decision : "bat";
+  const actualTossWinner = st.tossWinner || apiTossWinner;
+  const actualTossDecision = st.tossWinner ? (st.tossDecision || "bat") : apiTossDecision;
   if (actualTossWinner) {
     twSel.value = actualTossWinner;
     document.getElementById("in-toss-decision").value = actualTossDecision;
+    if (!st.tossWinner) {
+      st.tossWinner = actualTossWinner;
+      st.tossDecision = actualTossDecision;
+    }
   }
 
   const fbSel = document.getElementById("sel-first-bat");
   fbSel.innerHTML = `<option value="${m.team1}">${m.team1}</option><option value="${m.team2}">${m.team2}</option>`;
-  let firstBat = st.firstBat || (currentPred && currentPred.first_innings_batting_team) || m.team1;
+  const tossFirstBat = actualTossWinner
+    ? (actualTossDecision === "bat" ? actualTossWinner : (norm(actualTossWinner) === norm(m.team1) ? m.team2 : m.team1))
+    : m.team1;
+  let firstBat = st.firstBat || tossFirstBat;
+  if (actualTossWinner && !st.firstBat) st.firstBat = firstBat;
+  saveState(String(m.id), st);
   fbSel.value = firstBat;
 
   document.getElementById("first-team-lbl").innerText = firstBat;
@@ -426,7 +469,15 @@ function openDetail(idx) {
   populateOversSelect(fmt, innings, 0);
 
   renderPreMatchPrediction(currentPred);
-  renderFirstCard(currentPred.score_projection ? currentPred.score_projection.overs_forecast : {}, firstBat, st);
+  renderFirstCard(currentPred && currentPred.first_innings_score, firstBat, st);
+  try {
+    const candidate = await postCandidate("/candidate/predict", candidatePayload(m, firstBat, st));
+    currentPred = candidate;
+    renderPreMatchPrediction(currentPred);
+    renderFirstCard(currentPred.first_innings_score, firstBat, st);
+  } catch (error) {
+    document.getElementById("factor-list").innerText = error.message || "Candidate prediction unavailable.";
+  }
 
   document.getElementById("wp-mode-badge").style.display = "none";
   document.getElementById("auto-live-banner").classList.remove("active");
@@ -500,51 +551,31 @@ function setDefaultInputs(fmt) {
   document.getElementById("in-wickets").value = 1;
 }
 
-function renderFirstCard(forecastMap, firstBat, st) {
+function renderFirstCard(scorePrediction, firstBat, st) {
   document.getElementById("first-team-lbl").innerText = firstBat;
-  const fmt = getMatchFmt(currentMatch);
-  const keys = getCheckpointKeys(fmt);
   const grid = document.getElementById("first-forecast-grid");
-  const lockedMap = st.firstInnings || {};
-  grid.innerHTML = keys.map(k => {
-    let valHtml = "-", lockHtml = "";
-    if (lockedMap[k]) {
-      valHtml = `${lockedMap[k].runs}/${lockedMap[k].wkts}`;
-      lockHtml = `<div class="fc-lock">LOCKED</div>`;
-    } else if (forecastMap && forecastMap[k] !== undefined) {
-      valHtml = forecastMap[k];
-    }
-    return `<div class="fc-item" onclick="selectCheckpoint('${k}','1st')">
-      <div class="fc-ov">${k}</div>
-      <div class="fc-val">${valHtml}</div>
-      ${lockHtml}
-    </div>`;
-  }).join("");
+  const available = scorePrediction && scorePrediction.available;
+  const value = available ? scorePrediction.projected_total + " runs" : "Not available";
+  const detail = available
+    ? "Holdout MAE: " + (scorePrediction.holdout_mae ?? "n/a") + " • " + (scorePrediction.confidence || "low") + " confidence"
+    : ((scorePrediction && scorePrediction.reason) || "No reliable first-innings score estimate.");
+  const checkpoint = lastCandidateCheckpoint && lastCandidateCheckpoint.innings === 1
+    ? `<div class="fc-item"><div class="fc-ov">Manual checkpoint</div><div class="fc-val">${lastCandidateCheckpoint.projected_innings_total}</div><div class="fc-lock">+${lastCandidateCheckpoint.future_runs} future runs</div></div>`
+    : "";
+  grid.innerHTML = `<div class="fc-item"><div class="fc-ov">Projected final total</div><div class="fc-val">${value}</div><div class="fc-lock">${detail}</div></div>${checkpoint}`;
 }
 
-function renderSecondCard(forecastMap, st) {
+function renderSecondCard(forecast, st) {
   const m = currentMatch;
   const firstBat = document.getElementById("sel-first-bat").value;
-  const chasingTeam = (norm(firstBat) === norm(m.team1)) ? m.team2 : m.team1;
+  const chasingTeam = norm(firstBat) === norm(m.team1) ? m.team2 : m.team1;
   document.getElementById("second-team-lbl").innerText = chasingTeam;
-  const fmt = getMatchFmt(m);
-  const keys = getCheckpointKeys(fmt);
   const grid = document.getElementById("second-forecast-grid");
-  const lockedMap = st.secondInnings || {};
-  grid.innerHTML = keys.map(k => {
-    let valHtml = "-", lockHtml = "";
-    if (lockedMap[k]) {
-      valHtml = `${lockedMap[k].runs}/${lockedMap[k].wkts}`;
-      lockHtml = `<div class="fc-lock">LOCKED</div>`;
-    } else if (forecastMap && forecastMap[k] !== undefined) {
-      valHtml = forecastMap[k];
-    }
-    return `<div class="fc-item" onclick="selectCheckpoint('${k}','2nd')">
-      <div class="fc-ov">${k}</div>
-      <div class="fc-val">${valHtml}</div>
-      ${lockHtml}
-    </div>`;
-  }).join("");
+  if (lastCandidateCheckpoint && lastCandidateCheckpoint.innings === 2) {
+    grid.innerHTML = `<div class="fc-item"><div class="fc-ov">Projected chase total</div><div class="fc-val">${lastCandidateCheckpoint.projected_innings_total}</div><div class="fc-lock">Future runs: ${lastCandidateCheckpoint.future_runs} • Future wickets: ${lastCandidateCheckpoint.future_wickets}</div></div>`;
+  } else {
+    grid.innerHTML = '<div class="fc-item"><div class="fc-ov">Manual checkpoint forecast</div><div class="fc-val">—</div><div class="fc-lock">Enter a supported checkpoint below.</div></div>';
+  }
 }
 
 function selectCheckpoint(key, mode) {
@@ -590,39 +621,48 @@ function fmtPct(val) {
 function renderPreMatchPrediction(pred) {
   if (!pred) return;
   const m = currentMatch;
-  const t1 = m.team1, t2 = m.team2;
-  const wp = pred.win_probability_pct || {};
-  updateWinProbBar(t1, Number(wp[t1] ?? 50), t2, Number(wp[t2] ?? 50));
-
-  const fList = document.getElementById("factor-list");
-  const factors = pred.factor_breakdown_pct || [];
-  const baseWp = pred.base_probability_pct || {};
-  const b1 = Number(baseWp[t1] ?? 50).toFixed(2);
-  const b2 = Number(baseWp[t2] ?? 50).toFixed(2);
-  let html = `<div class="base-step"><span>🏁 Starting Base Probability</span>
-    <span><b style="color:#fff">${t1}: ${b1}%</b> vs <b style="color:#fff">${t2}: ${b2}%</b></span></div>`;
-  html += factors.map((f, i) => {
-    const e1 = Number(f.team1_effect_pct) || 0;
-    const e2 = Number(f.team2_effect_pct) || 0;
-    const after1 = Number(f.team1_after_pct ?? 50);
-    const after2 = Number(f.team2_after_pct ?? 50);
-    const pill1 = Math.abs(e1) < 0.05 ? "pill-zero" : (e1 > 0 ? "pill-pos" : "pill-neg");
-    const pill2 = Math.abs(e2) < 0.05 ? "pill-zero" : (e2 > 0 ? "pill-pos" : "pill-neg");
-    const after1Cls = after1 > after2 ? "after-green" : (after1 < after2 ? "after-red" : "");
-    const after2Cls = after2 > after1 ? "after-green" : (after2 < after1 ? "after-red" : "");
-    return `<div class="factor-card">
-      <div class="factor-head"><span class="factor-name">${f.factor}</span><span class="factor-tag">Step ${i+1}</span></div>
-      <div class="factor-deltas">
-        <span class="delta-pill ${pill1}">${t1}: ${fmtPct(e1)}</span>
-        <span class="delta-pill ${pill2}">${t2}: ${fmtPct(e2)}</span>
-      </div>
-      <div class="step-bar-wrap"><div class="step-bar-t1" style="width:${after1}%"></div><div class="step-bar-t2" style="width:${after2}%"></div></div>
-      <div class="factor-after"><span>After step ${i+1}:</span>
-        <span class="after-teams"><span class="${after1Cls}">${t1} ${after1}%</span><span style="color:#64748b">|</span>
-        <span class="${after2Cls}">${t2} ${after2}%</span></span></div>
-    </div>`;
-  }).join("");
-  fList.innerHTML = html;
+  const selectedPost = !!(pred.winner_post_toss && pred.winner_post_toss.available);
+  const winner = selectedPost ? pred.winner_post_toss : pred.winner_pre_toss;
+  const badge = document.getElementById("wp-mode-badge");
+  if (winner && winner.available) {
+    updateWinProbBar(m.team1, winner.team1_win_probability_pct, m.team2, winner.team2_win_probability_pct);
+    badge.style.display = "inline-block";
+    badge.innerText = selectedPost ? "Post-toss candidate"
+      : pred.winner_post_toss ? "Pre-toss fallback" : "Pre-toss candidate";
+    const elo1 = Number(winner.elo_team1_probability_pct);
+    const elo2 = 100 - elo1;
+    document.getElementById("factor-list").innerHTML =
+      `<div class="base-step"><span>Candidate model</span><span><b>${winner.confidence || "low"} confidence</b></span></div>
+      <div class="factor-card"><div class="factor-name">Elo ratings</div>
+      <div class="factor-after">${m.team1}: ${winner.elo_team1_rating == null ? "n/a" : winner.elo_team1_rating} • ${m.team2}: ${winner.elo_team2_rating == null ? "n/a" : winner.elo_team2_rating}</div></div>
+      <div class="factor-card"><div class="factor-name">Elo baseline probability</div>
+      <div class="factor-after">${m.team1}: ${Number.isFinite(elo1) ? elo1.toFixed(1) : "n/a"}% • ${m.team2}: ${Number.isFinite(elo2) ? elo2.toFixed(1) : "n/a"}%</div></div>
+      <div class="factor-card"><div class="factor-name">Chronological holdout</div>
+      <div class="factor-after">Accuracy: ${winner.holdout && winner.holdout.accuracy != null ? (winner.holdout.accuracy * 100).toFixed(1) + "%" : "n/a"} • AUC: ${winner.holdout && winner.holdout.auc != null ? winner.holdout.auc.toFixed(3) : "n/a"} • Log loss: ${winner.holdout && winner.holdout.log_loss != null ? winner.holdout.log_loss.toFixed(3) : "n/a"}</div></div>`;
+  } else if (winner && winner.elo_team1_probability_pct != null) {
+    const elo1 = Number(winner.elo_team1_probability_pct);
+    const elo2 = 100 - elo1;
+    updateWinProbBar(m.team1, elo1, m.team2, elo2);
+    badge.style.display = "inline-block";
+    badge.innerText = "Elo baseline only";
+    document.getElementById("factor-list").innerHTML =
+      `<div class="factor-card"><div class="factor-name">Candidate model withheld</div>
+      <div class="factor-after">${winner.reason || "The candidate did not beat the chronological Elo/prior baseline."}</div></div>
+      <div class="factor-card"><div class="factor-name">Elo ratings</div>
+      <div class="factor-after">${m.team1}: ${winner.elo_team1_rating == null ? "n/a" : winner.elo_team1_rating} • ${m.team2}: ${winner.elo_team2_rating == null ? "n/a" : winner.elo_team2_rating}</div></div>
+      <div class="factor-card"><div class="factor-name">Elo baseline probability</div>
+      <div class="factor-after">${elo1.toFixed(1)}% • ${elo2.toFixed(1)}%</div></div>`;
+  } else {
+    document.getElementById("prob-t1-name").innerText = m.team1;
+    document.getElementById("prob-t2-name").innerText = m.team2;
+    document.getElementById("prob-t1-val").innerText = "N/A";
+    document.getElementById("prob-t2-val").innerText = "N/A";
+    document.getElementById("prob-bar-t1").style.width = "50%";
+    document.getElementById("prob-bar-t2").style.width = "50%";
+    badge.style.display = "none";
+    document.getElementById("factor-list").innerText =
+      (winner && winner.reason) || pred.reason || "No reliable candidate winner prediction for this match.";
+  }
 }
 
 async function applyToss() {
@@ -630,55 +670,41 @@ async function applyToss() {
   const m = currentMatch;
   const tw = document.getElementById("in-toss-winner").value;
   const td = document.getElementById("in-toss-decision").value;
-  let url = `${API_BASE}/predict?team1=${encodeURIComponent(m.team1)}&team2=${encodeURIComponent(m.team2)}&format_type=${encodeURIComponent(m.format || "T20")}&venue=${encodeURIComponent(m.venue || "default")}&toss_winner=${encodeURIComponent(tw)}&toss_decision=${encodeURIComponent(td)}`;
+  const fb = td === "bat" ? tw : (norm(tw) === norm(m.team1) ? m.team2 : m.team1);
+  const st = loadState(String(m.id));
+  st.tossWinner = tw; st.tossDecision = td; st.firstBat = fb;
+  st.firstInnings = {}; st.secondInnings = {}; st.target = ""; st.innings = "1st";
+  saveState(String(m.id), st);
   try {
-    const r = await fetch(url);
-    const pred = await r.json();
-    currentPred = pred;
-    const fb = pred.first_innings_batting_team || m.team1;
+    currentPred = await postCandidate("/candidate/predict", candidatePayload(m, fb, st));
     document.getElementById("sel-first-bat").value = fb;
     document.getElementById("first-team-lbl").innerText = fb;
-
-    const st = loadState(String(m.id));
-    st.tossWinner = tw; st.tossDecision = td; st.firstBat = fb;
-    st.firstInnings = {}; st.secondInnings = {}; st.target = ""; st.innings = "1st";
-    saveState(String(m.id), st);
-
-    const fmt = getMatchFmt(m);
-    populateOversSelect(fmt, "1st", 0);
-    setDefaultInputs(fmt);
-    showSecondCard(false);
-    document.getElementById("in-innings").value = "1st";
     document.getElementById("in-target").value = "";
-    renderPreMatchPrediction(pred);
-    renderFirstCard(pred.score_projection ? pred.score_projection.overs_forecast : {}, fb, st);
-    document.getElementById("wp-mode-badge").style.display = "none";
-  } catch(e) { alert("Toss update failed"); }
+    populateOversSelect(getMatchFmt(m), "1st", 0);
+    setDefaultInputs(getMatchFmt(m));
+    showSecondCard(false);
+    renderPreMatchPrediction(currentPred);
+    renderFirstCard(currentPred.first_innings_score, fb, st);
+  } catch (error) { alert(error.message || "Toss update failed"); }
 }
 
 async function changeFirstBat() {
   if (!currentMatch) return;
   const m = currentMatch;
   const fb = document.getElementById("sel-first-bat").value;
-  const tw = document.getElementById("in-toss-winner").value;
-  const td = document.getElementById("in-toss-decision").value;
-  let url = `${API_BASE}/predict?team1=${encodeURIComponent(m.team1)}&team2=${encodeURIComponent(m.team2)}&format_type=${encodeURIComponent(m.format || "T20")}&venue=${encodeURIComponent(m.venue || "default")}&first_innings_batting_team=${encodeURIComponent(fb)}`;
-  if (tw) url += `&toss_winner=${encodeURIComponent(tw)}&toss_decision=${encodeURIComponent(td)}`;
+  const st = loadState(String(m.id));
+  st.firstBat = fb; st.firstInnings = {}; st.secondInnings = {}; st.target = ""; st.innings = "1st";
+  saveState(String(m.id), st);
   try {
-    const r = await fetch(url);
-    const pred = await r.json();
-    currentPred = pred;
-    const st = loadState(String(m.id));
-    st.firstBat = fb; st.firstInnings = {}; st.secondInnings = {}; st.target = ""; st.innings = "1st";
-    saveState(String(m.id), st);
+    currentPred = await postCandidate("/candidate/predict", candidatePayload(m, fb, st));
+    lastCandidateCheckpoint = null;
     document.getElementById("first-team-lbl").innerText = fb;
-    showSecondCard(false);
     document.getElementById("in-target").value = "";
-    renderPreMatchPrediction(pred);
-    renderFirstCard(pred.score_projection ? pred.score_projection.overs_forecast : {}, fb, st);
+    showSecondCard(false);
+    renderPreMatchPrediction(currentPred);
+    renderFirstCard(currentPred.first_innings_score, fb, st);
     setDefaultInputs(getMatchFmt(m));
-    document.getElementById("in-innings").value = "1st";
-  } catch(e) { alert("First batting team update failed"); }
+  } catch (error) { alert(error.message || "First batting team update failed"); }
 }
 
 async function applyLiveScore(silent) {
@@ -687,90 +713,67 @@ async function applyLiveScore(silent) {
   const fmt = getMatchFmt(m);
   const st = loadState(String(m.id));
   const firstBat = document.getElementById("sel-first-bat").value;
-  const otherTeam = (norm(firstBat) === norm(m.team1)) ? m.team2 : m.team1;
-
-  let innings = document.getElementById("in-innings").value;
-  let oversVal = parseFloat(document.getElementById("in-overs-select").value || "0");
-  let runs = parseInt(document.getElementById("in-runs").value || "0", 10);
-  let wkts = parseInt(document.getElementById("in-wickets").value || "0", 10);
-  let targetVal = document.getElementById("in-target").value.trim();
-
-  if (targetVal !== "" && innings === "1st") {
-    innings = "2nd";
-    document.getElementById("in-innings").value = "2nd";
-    populateOversSelect(fmt, "2nd", 0);
-    oversVal = 0;
+  const otherTeam = norm(firstBat) === norm(m.team1) ? m.team2 : m.team1;
+  const innings = document.getElementById("in-innings").value === "2nd" ? 2 : 1;
+  const checkpointValue = parseFloat(document.getElementById("in-overs-select").value || "0");
+  const runs = parseInt(document.getElementById("in-runs").value || "0", 10);
+  const wickets = parseInt(document.getElementById("in-wickets").value || "0", 10);
+  const targetText = document.getElementById("in-target").value.trim();
+  if (!checkpointValue || runs < 0 || wickets < 0 || wickets > 10) {
+    if (!silent) alert("Supported checkpoint, score aur wickets enter karein.");
+    return;
   }
-
-  if (innings === "1st") {
-    if (targetVal !== "") { if (!silent) alert("Target sirf 2nd innings ke liye hai"); return; }
-    const cpKey = oversVal > 0 ? (fmt === "100BALL" ? `${oversVal} balls` : `${oversVal} overs`) : null;
-    if (cpKey) st.firstInnings[cpKey] = { runs, wkts };
-    st.target = "";
-    st.innings = "1st";
-    saveState(String(m.id), st);
-
-    let url = `${API_BASE}/project?format_type=${encodeURIComponent(m.format || "T20")}&current_runs=${runs}&current_wickets=${wkts}&venue=${encodeURIComponent(m.venue || "default")}&batting_team=${encodeURIComponent(firstBat)}&bowling_team=${encodeURIComponent(otherTeam)}`;
-    if (fmt === "100BALL") {
-      url += `&current_balls=${oversVal}&current_overs=${(oversVal/5).toFixed(1)}`;
-    } else {
-      url += `&current_overs=${oversVal}`;
-    }
-    try {
-      const r = await fetch(url);
-      const data = await r.json();
-      lastForecast = data;
-      const wp = data.win_probability_pct || {};
-      updateWinProbBar(m.team1, wp[m.team1] ?? 50, m.team2, wp[m.team2] ?? 50);
+  if (innings === 2 && (!targetText || parseInt(targetText, 10) <= 0)) {
+    if (!silent) alert("2nd innings ke liye valid target zaroori hai.");
+    return;
+  }
+  const checkpointBalls = fmt === "100BALL" ? checkpointValue : checkpointValue * 6;
+  const battingTeam = innings === 1 ? firstBat : otherTeam;
+  const bowlingTeam = innings === 1 ? otherTeam : firstBat;
+  const cpKey = fmt === "100BALL" ? checkpointValue + " balls" : checkpointValue + " overs";
+  if (innings === 1) st.firstInnings[cpKey] = { runs, wkts: wickets };
+  else st.secondInnings[cpKey] = { runs, wkts: wickets };
+  st.target = innings === 2 ? targetText : "";
+  st.innings = innings === 2 ? "2nd" : "1st";
+  saveState(String(m.id), st);
+  const payload = Object.assign(candidatePayload(m, firstBat, st), {
+    innings, batting_team: battingTeam, bowling_team: bowlingTeam,
+    checkpoint_balls: checkpointBalls, score: runs, wickets,
+    target: innings === 2 ? parseInt(targetText, 10) : null
+  });
+  try {
+    const data = await postCandidate("/candidate/checkpoint", payload);
+    if (!data.available) throw new Error(data.reason || "Is checkpoint ke liye candidate model available nahi.");
+    lastCandidateCheckpoint = data;
+    if (data.win_probability_available) {
+      const battingProbability = Number(data.batting_team_win_probability_pct);
+      const team1Probability = norm(battingTeam) === norm(m.team1) ? battingProbability : 100 - battingProbability;
+      updateWinProbBar(m.team1, Number(team1Probability.toFixed(1)), m.team2, Number((100 - team1Probability).toFixed(1)));
       document.getElementById("wp-mode-badge").style.display = "inline-block";
-      document.getElementById("wp-mode-badge").innerText = "1st Innings Live %";
+      document.getElementById("wp-mode-badge").innerText = innings === 1 ? "Manual 1st-innings checkpoint" : "Manual chase checkpoint";
+    } else {
+      document.getElementById("prob-t1-val").innerText = "N/A";
+      document.getElementById("prob-t2-val").innerText = "N/A";
+      document.getElementById("factor-list").innerText = data.reason || "Win probability withheld: checkpoint holdout reliability is below threshold.";
+      document.getElementById("wp-mode-badge").style.display = "none";
+    }
+    if (innings === 1) {
       showSecondCard(false);
-      renderFirstCard(data.updated_forecasts || {}, firstBat, st);
-    } catch(e) { if (!silent) alert("Live forecast failed"); }
-  } else {
-    if (targetVal === "") { if (!silent) alert("Target enter karein 2nd innings ke liye"); return; }
-    const target = parseInt(targetVal, 10);
-    if (st.target !== String(target)) {
-      st.secondInnings = {};
-    }
-    st.target = String(target);
-    st.innings = "2nd";
-    const chasingTeam = otherTeam;
-    const bowlingTeam = firstBat;
-
-    const cpKey = oversVal > 0 ? (fmt === "100BALL" ? `${oversVal} balls` : `${oversVal} overs`) : null;
-    if (cpKey) {
-      st.secondInnings[cpKey] = { runs, wkts };
-    }
-    saveState(String(m.id), st);
-
-    let url = `${API_BASE}/project?format_type=${encodeURIComponent(m.format || "T20")}&current_runs=${runs}&current_wickets=${wkts}&venue=${encodeURIComponent(m.venue || "default")}&target=${target}&batting_team=${encodeURIComponent(chasingTeam)}&bowling_team=${encodeURIComponent(bowlingTeam)}&chasing_team=${encodeURIComponent(chasingTeam)}`;
-    if (fmt === "100BALL") {
-      url += `&current_balls=${oversVal}&current_overs=${(oversVal/5).toFixed(1)}`;
+      renderFirstCard(currentPred && currentPred.first_innings_score, firstBat, st);
     } else {
-      url += `&current_overs=${oversVal}`;
-    }
-    try {
-      const r = await fetch(url);
-      const data = await r.json();
-      lastForecast = data;
-      const wp = data.win_probability_pct || {};
-      updateWinProbBar(m.team1, wp[m.team1] ?? 50, m.team2, wp[m.team2] ?? 50);
-      document.getElementById("wp-mode-badge").style.display = "inline-block";
-      document.getElementById("wp-mode-badge").innerText = "Chase Live %";
-
       showSecondCard(true);
-      renderFirstCard(currentPred && currentPred.score_projection ? currentPred.score_projection.overs_forecast : {}, firstBat, st);
-      renderSecondCard(data.updated_forecasts || {}, st);
-
-      if (data.mode === "chase") {
-        document.getElementById("ch-target").innerText = data.chase_target ?? "-";
-        document.getElementById("ch-needed").innerText = data.runs_needed ?? "-";
-        document.getElementById("ch-rrr").innerText = data.required_run_rate ?? "-";
-        document.getElementById("ch-summary-line").innerText =
-          `Balls Left: ${data.balls_left} • Par RR: ${data.par_run_rate} • ${chasingTeam} Chase Win: ${data.win_probability_pct[chasingTeam] ?? 0}%`;
-      }
-    } catch(e) { if (!silent) alert("Chase forecast failed"); }
+      renderSecondCard(data, st);
+      document.getElementById("ch-target").innerText = targetText;
+      document.getElementById("ch-needed").innerText = Math.max(0, parseInt(targetText, 10) - runs);
+      const ballsRemaining = (fmt === "ODI" ? 300 : fmt === "100BALL" ? 100 : 120) - checkpointBalls;
+      const runsNeeded = Math.max(0, parseInt(targetText, 10) - runs);
+      const oversRemaining = ballsRemaining / (fmt === "100BALL" ? 5 : 6);
+      document.getElementById("ch-rrr").innerText = oversRemaining > 0 ? (runsNeeded / oversRemaining).toFixed(2) : "0.00";
+      document.getElementById("ch-summary-line").innerText =
+        `Batting win: ${data.batting_team_win_probability_pct}% • Future runs: ${data.future_runs} • Future wickets: ${data.future_wickets}`;
+    }
+  } catch (error) {
+    if (!silent) alert(error.message || "Candidate checkpoint forecast failed");
   }
 }
 
@@ -779,15 +782,15 @@ function resetLiveTracker() {
   const m = currentMatch;
   const st = defaultState();
   saveState(String(m.id), st);
-  const fmt = getMatchFmt(m);
+  lastCandidateCheckpoint = null;
   document.getElementById("in-target").value = "";
   document.getElementById("wp-mode-badge").style.display = "none";
   document.getElementById("auto-live-banner").classList.remove("active");
   document.getElementById("in-innings").value = "1st";
-  setDefaultInputs(fmt);
+  setDefaultInputs(getMatchFmt(m));
   showSecondCard(false);
   if (currentPred) renderPreMatchPrediction(currentPred);
-  renderFirstCard(currentPred && currentPred.score_projection ? currentPred.score_projection.overs_forecast : {}, st.firstBat || m.team1, st);
+  renderFirstCard(currentPred && currentPred.first_innings_score, st.firstBat || document.getElementById("sel-first-bat").value || m.team1, st);
 }
 
 function closeDetail() {

@@ -1,0 +1,57 @@
+{
+  "phase": "Pace-vs-Spin Performance V1",
+  "status": "PASS",
+  "validation_passed": 18,
+  "validation_total": 18,
+  "approved_matches": 10837,
+  "processed_deliveries": 3434806,
+  "missing_json": 0,
+  "gender_mismatches": 0,
+  "batter": {
+    "rows": 163773,
+    "unique_matches": 9829,
+    "styles": {
+      "PACE": 92472,
+      "SPIN": 70345,
+      "MIXED": 956
+    },
+    "scope_gender_format_rows": {
+      "HUNDRED|female|T20": 4184,
+      "HUNDRED|male|T20": 4415,
+      "REGULAR|female|ODI": 10706,
+      "REGULAR|female|T20": 22606,
+      "REGULAR|male|ODI": 27537,
+      "REGULAR|male|T20": 94325
+    }
+  },
+  "bowler": {
+    "rows": 82746,
+    "unique_matches": 10407,
+    "styles": {
+      "PACE": 47875,
+      "SPIN": 34574,
+      "MIXED": 297
+    },
+    "scope_gender_format_rows": {
+      "HUNDRED|female|T20": 1978,
+      "HUNDRED|male|T20": 2164,
+      "REGULAR|female|ODI": 5135,
+      "REGULAR|female|T20": 11170,
+      "REGULAR|male|ODI": 13524,
+      "REGULAR|male|T20": 48775
+    },
+    "hundred_balls_per_over_basis": 5,
+    "regular_balls_per_over_basis": 6
+  },
+  "files": {
+    "batter_vs_pace_spin_match_v1.csv": {
+      "bytes": 33796086,
+      "sha256": "84a80f66226dd788625dfde4eef22837078b46c976107d428ca724315817a2c9"
+    },
+    "bowler_pace_spin_match_v1.csv": {
+      "bytes": 19045843,
+      "sha256": "1596decab0a6ce851e7fafe0a2e5587ebfe422f7b4b87b455b732807f6af732f"
+    }
+  },
+  "finalized_utc": "2026-12-29T08:53:42.636499+00:00"
+}

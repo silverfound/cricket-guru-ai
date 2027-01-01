@@ -1,0 +1,27 @@
+{
+  "version": "pace_spin_features_v1",
+  "reference_date": "2026-12-28",
+  "active_player_count": 2299,
+  "metadata_match_status_counts": {
+    "EXACT_NAME": 1546,
+    "STRONG_ALTERNATE_NAME": 411,
+    "UNMATCHED": 342
+  },
+  "bowling_style_counts": {
+    "PACE": 896,
+    "SPIN": 746,
+    "UNKNOWN": 648,
+    "MIXED": 9
+  },
+  "known_style_count": 1651,
+  "known_style_coverage_pct": 71.81,
+  "validation_checks": {
+    "rows_equal_active_registry": true,
+    "unique_player_gender_identity": true,
+    "all_players_active": true,
+    "unmatched_styles_unknown": true,
+    "valid_style_classes": true,
+    "no_missing_identity": true
+  },
+  "validation_status": "PASS"
+}

@@ -40,6 +40,52 @@ def is_intl_team(name):
     return False
 
 
+
+def candidate_model_identity(team1, team2, fmt, league, title, start_date, city=""):
+    """Return strict model identity without changing the match lifecycle category."""
+    combined = " ".join(str(x or "") for x in (league, title, team1, team2)).casefold()
+    raw_fmt = str(fmt or "").upper().replace(" ", "")
+    women_markers = ("women", "woman", "female", "wpl", "wbbl", "wbb", "women's")
+    gender = "female" if any(marker in combined for marker in women_markers) else "male"
+    international = is_intl_team(team1) and is_intl_team(team2)
+    league_match = any(marker in combined for marker in MAJOR_LEAGUES)
+    if "100" in raw_fmt or "HUNDRED" in raw_fmt or "the hundred" in combined:
+        model_category, model_format = "THE_HUNDRED", "100BALL"
+    elif "ODI" in raw_fmt and international:
+        model_category, model_format = "ODI", "ODI"
+    elif "T20" in raw_fmt or "IT20" in raw_fmt:
+        if league_match:
+            model_category, model_format = "T20_LEAGUE", "T20"
+        elif international:
+            model_category, model_format = "T20I", "T20I"
+        else:
+            model_category, model_format = None, None
+    else:
+        model_category, model_format = None, None
+    match_date = ""
+    try:
+        raw_date = str(start_date or "").strip()
+        if raw_date.isdigit():
+            stamp = int(raw_date)
+            if stamp > 10**11:
+                match_date = time.strftime("%Y-%m-%d", time.gmtime(stamp / 1000))
+            elif stamp > 10**9:
+                match_date = time.strftime("%Y-%m-%d", time.gmtime(stamp))
+        elif raw_date:
+            from datetime import datetime
+            match_date = datetime.fromisoformat(raw_date.replace("Z", "+00:00")).date().isoformat()
+    except Exception:
+        match_date = ""
+    return {
+        "model_category": model_category,
+        "model_gender": gender,
+        "model_format": model_format,
+        "model_match_date": match_date,
+        "competition": str(league or "").strip() or "UNMAPPED",
+        "event_name": str(league or title or "").strip() or "UNMAPPED",
+        "source_city": str(city or "").strip(),
+    }
+
 def is_valid_match(match):
     title = norm(match.get("title"))
     fmt = (match.get("format") or "").upper()
@@ -213,7 +259,8 @@ def parse_next_flight(html):
             "status": status,
             "category": category,
             "startDate": str(start_ts),
-            "live_state": live_state
+            "live_state": live_state,
+            **candidate_model_identity(team1, team2, fmt, series, title, start_ts, city)
         }
         if is_valid_match(item):
             seen.add(mid)
@@ -354,7 +401,8 @@ def fetch_espn_matches():
                     "status": summary or status_code,
                     "category": category,
                     "startDate": str(ts_ms) if ts_ms else "",
-                    "live_state": live_state
+                    "live_state": live_state,
+                    **candidate_model_identity(team1, team2, fmt, league_name, name, date_iso, location)
                 }
                 if is_valid_match(item):
                     out.append(item)
@@ -410,7 +458,6 @@ def _dedup_key(m):
         except Exception:
             date_part = ""
     return (pair[0], pair[1], date_part)
-
 
 
 CRICBUZZ_API_BASE = "https://www.cricbuzz.com/api/mcenter"
@@ -490,7 +537,6 @@ def _extract_recent_commentary(payload):
     return [x for x in result if x["text"]]
 
 
-
 def _extract_full_commentary(payload):
     """Normalise Cricbuzz full-commentary response for all returned innings."""
     groups = (payload or {}).get("commentary") or []
@@ -520,7 +566,7 @@ def _extract_full_commentary(payload):
 
 
 def enrich_cricbuzz_match(match):
-    """Attach public match-centre details without changing prediction model files."""
+    """Attach public Cricbuzz match-centre details without touching candidate artifacts."""
     match_id = str(match.get("id") or "")
     if not match_id.isdigit():
         return match
@@ -548,7 +594,16 @@ def enrich_cricbuzz_match(match):
     }
     match["players_of_match"] = header.get("playersOfTheMatch") or []
     match["match_type"] = header.get("matchType") or match.get("format") or ""
-    match["league"] = header.get("seriesName") or match.get("league") or ""
+    series_name = header.get("seriesName") or match.get("league") or "UNMAPPED"
+    match["league"] = series_name
+    match["competition"] = series_name
+    match["event_name"] = series_name
+    identity = candidate_model_identity(
+        match.get("team1"), match.get("team2"), match.get("format"),
+        series_name, match.get("title"), match.get("startDate"),
+        match.get("source_city") or ""
+    )
+    match.update(identity)
 
     mini = live_payload.get("miniscore") or {}
     bat = mini.get("batTeam") or {}
@@ -581,8 +636,6 @@ def enrich_cricbuzz_match(match):
             pass
 
     match["commentary"] = _extract_recent_commentary(live_payload)
-
-    # Full innings scorecard is fetched only for matches that have started or finished.
     if match.get("category") in ("live", "finished"):
         score_payload = _cricbuzz_json(f"scorecard/{match_id}")
         if isinstance(score_payload, dict):
@@ -592,8 +645,6 @@ def enrich_cricbuzz_match(match):
         else:
             match["scorecards"] = []
 
-        # Completed matches often omit commentary from the live endpoint.
-        # Fetch the public full-commentary resource per innings as a fallback.
         if not match.get("commentary") and match.get("category") == "live":
             full_commentary = []
             for innings in match.get("scorecards") or []:
@@ -603,7 +654,6 @@ def enrich_cricbuzz_match(match):
                 commentary_payload = _cricbuzz_json(f"{match_id}/full-commentary/{innings_id}")
                 full_commentary.extend(_extract_full_commentary(commentary_payload))
             match["commentary"] = full_commentary[:100]
-
     return match
 
 
@@ -656,8 +706,7 @@ def fetch_all_matches(force=False):
 
     all_matches = apply_24h_filter(all_matches)
 
-    # Enrich Cricbuzz matches from its public match-centre JSON endpoints.
-    # ESPN fallback items retain their existing fields and are not sent to Cricbuzz.
+    # Enrich only numeric Cricbuzz IDs; ESPN fallback items are left untouched.
     cricbuzz_items = [(i, m) for i, m in enumerate(all_matches) if str(m.get("id") or "").isdigit()]
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = {i: pool.submit(enrich_cricbuzz_match, m) for i, m in cricbuzz_items}

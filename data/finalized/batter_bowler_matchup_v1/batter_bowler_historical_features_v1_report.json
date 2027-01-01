@@ -1,0 +1,24 @@
+{
+  "phase": "Batter-vs-Bowler Historical Matchup V1",
+  "approved_matches": {
+    "REGULAR": 10474,
+    "HUNDRED": 363
+  },
+  "processed_matches": {
+    "REGULAR": 10474,
+    "HUNDRED": 363
+  },
+  "match_pair_rows": 584172,
+  "unique_match_pair_keys": 584172,
+  "duplicate_match_pair_rows": 0,
+  "matches_missing_from_output": {
+    "REGULAR": 0,
+    "HUNDRED": 0
+  },
+  "failed_matches": 0,
+  "same_date_leakage_prevented": true,
+  "regular_hundred_separated": true,
+  "gender_and_match_type_separated": true,
+  "sha256_csv": "823cf364807adf0c42ba535355b5e76208d0b9815c6479c2bae213d15396ebf6",
+  "status": "PASS"
+}

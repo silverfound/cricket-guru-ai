@@ -1,0 +1,200 @@
+name: Validate Isolated Candidate (Training Requires Manual Approval)
+
+on:
+  push:
+    branches:
+      - main
+      - research/finalized-lightgbm-candidate-2026-12-28
+    paths:
+      - "data/model_ready/**"
+      - "scripts/train_finalized_candidate.py"
+      - "scripts/train_score_forecast_candidate.py"
+      - "scripts/train_checkpoint_candidate.py"
+      - "scripts/prepare_regular_checkpoint_states.py"
+      - "data/finalized/regular_checkpoint_states_final.csv"
+      - "scripts/build_team_pace_spin_history.py"
+      - "data/finalized/pace_spin_performance_v1/**"
+      - "scripts/diagnose_feature_ablation.py"
+      - "tests/test_finalized_candidate_pipeline.py"
+      - "tests/test_score_forecast_pipeline.py"
+      - "tests/test_checkpoint_candidate_pipeline.py"
+      - "tests/test_regular_checkpoint_preparation.py"
+      - "tests/test_candidate_runtime.py"
+      - "tests/test_candidate_scraper_identity.py"
+      - "tests/test_candidate_app_integration.py"
+      - "requirements.txt"
+      - "candidate_runtime.py"
+      - "main.py"
+      - "scraper.py"
+      - "ui.py"
+      - "README.md"
+      - "data/finalized/hundred_checkpoint_states_final.csv"
+      - ".github/workflows/validate-finalized-candidate.yml"
+      - ".candidate-training-approved"
+  workflow_dispatch:
+    inputs:
+      run_training:
+        description: "Explicitly approve isolated candidate training"
+        required: true
+        type: boolean
+        default: false
+
+concurrency:
+  group: isolated-candidate-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  readiness-and-tests:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install test dependencies
+        run: python -m pip install --upgrade pip pandas numpy scikit-learn lightgbm fastapi requests beautifulsoup4
+
+      - name: Run candidate unit tests
+        run: python -m unittest tests/test_finalized_candidate_pipeline.py tests/test_score_forecast_pipeline.py tests/test_checkpoint_candidate_pipeline.py tests/test_regular_checkpoint_preparation.py tests/test_candidate_runtime.py tests/test_candidate_scraper_identity.py tests/test_candidate_app_integration.py -v
+
+      - name: Run winner-model readiness checks only
+        run: python scripts/train_finalized_candidate.py
+
+      - name: Run innings score-model readiness checks only
+        run: python scripts/train_score_forecast_candidate.py
+
+      - name: Run checkpoint-model readiness checks only
+        run: python scripts/train_checkpoint_candidate.py
+
+  train-isolated-candidates:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.run_training == true) ||
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[approved-candidate-training]'))
+    needs: readiness-and-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install training dependencies
+        run: python -m pip install --upgrade pip pandas numpy scikit-learn lightgbm
+
+      - name: Train format/gender-separated winner candidates with pace-spin history
+        run: python scripts/train_finalized_candidate.py --train
+
+      - name: Train isolated innings score forecast candidates
+        run: python scripts/train_score_forecast_candidate.py --train
+
+      - name: Train isolated checkpoint win-probability and remaining-runs candidates
+        run: python scripts/train_checkpoint_candidate.py --train
+
+      - name: Run chronological feature ablation diagnostics
+        run: python scripts/diagnose_feature_ablation.py
+
+      - name: Upload feature ablation diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: finalized-feature-ablation
+          path: artifacts/candidates/feature-ablation/diagnostics.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload score forecast candidates and holdout reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-score-forecast-candidates
+          path: artifacts/candidates/score-forecast/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload checkpoint candidate models and holdout reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint-candidates
+          path: artifacts/candidates/checkpoint-models/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload candidate models and holdout reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: finalized-lightgbm-candidates
+          path: artifacts/candidates/finalized-lightgbm/
+          if-no-files-found: error
+          retention-days: 30
+
+  publish-candidate-artifacts:
+    name: Persist isolated candidate artifacts
+    if: needs.train-isolated-candidates.result == 'success'
+    needs: train-isolated-candidates
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout isolated research branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Download candidate artifacts from this run
+        uses: actions/download-artifact@v4
+        with:
+          pattern: "*"
+          path: /tmp/candidate-artifacts
+          merge-multiple: false
+
+      - name: Persist candidates on isolated research branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin "$BRANCH"
+
+          rm -rf artifacts/candidates/feature-ablation
+          rm -rf artifacts/candidates/score-forecast
+          rm -rf artifacts/candidates/checkpoint-models
+          rm -rf artifacts/candidates/finalized-lightgbm
+          mkdir -p artifacts/candidates/feature-ablation
+          mkdir -p artifacts/candidates/score-forecast
+          mkdir -p artifacts/candidates/checkpoint-models
+          mkdir -p artifacts/candidates/finalized-lightgbm
+
+          cp -a /tmp/candidate-artifacts/finalized-feature-ablation/. artifacts/candidates/feature-ablation/
+          cp -a /tmp/candidate-artifacts/isolated-score-forecast-candidates/. artifacts/candidates/score-forecast/
+          cp -a /tmp/candidate-artifacts/checkpoint-candidates/. artifacts/candidates/checkpoint-models/
+          cp -a /tmp/candidate-artifacts/finalized-lightgbm-candidates/. artifacts/candidates/finalized-lightgbm/
+
+          if git ls-files --error-unmatch .candidate-training-approved >/dev/null 2>&1; then
+            rm -f .candidate-training-approved
+          fi
+          git add -A artifacts/candidates/feature-ablation artifacts/candidates/score-forecast artifacts/candidates/checkpoint-models artifacts/candidates/finalized-lightgbm
+          git add -u -- .candidate-training-approved || true
+          if git diff --cached --quiet; then
+            echo "No candidate artifacts changed."
+            exit 0
+          fi
+          git commit -m "Persist isolated cricket prediction candidates"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:"$BRANCH"; then
+              exit 0
+            fi
+            git pull --rebase origin "$BRANCH"
+          done
+          exit 1

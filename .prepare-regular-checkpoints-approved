@@ -1,0 +1,1 @@
+Run strict-prior checkpoint build; archive is cached and data commit no longer deletes this marker.

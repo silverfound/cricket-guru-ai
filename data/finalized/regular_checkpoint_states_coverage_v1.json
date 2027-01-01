@@ -1,0 +1,170 @@
+{
+  "source": "data/model_ready/regular/match_winner_model_ready_v4.csv",
+  "input_dir": "/tmp/cricsheet",
+  "match_allowlist_rows": 9937,
+  "matches_with_checkpoint_rows": 9566,
+  "checkpoint_rows": 71034,
+  "excluded_unsupported_results": {
+    "dls_or_revised_target": 537,
+    "tied_main_innings": 0
+  },
+  "skipped": {
+    "no_supported_two_innings_checkpoint_states": 345,
+    "scorecard_mismatch": 26
+  },
+  "scorecard_mismatch_samples": [
+    {
+      "match_id": "65266",
+      "reason": "Scorecard mismatch for match 65266 innings 1: Cricsheet=223 finalized=228"
+    },
+    {
+      "match_id": "257470",
+      "reason": "Scorecard mismatch for match 257470 innings 2: Cricsheet=246 finalized=247"
+    },
+    {
+      "match_id": "247493",
+      "reason": "Scorecard mismatch for match 247493 innings 1: Cricsheet=355 finalized=356"
+    },
+    {
+      "match_id": "503363",
+      "reason": "Scorecard mismatch for match 503363 innings 1: Cricsheet=264 finalized=270"
+    },
+    {
+      "match_id": "947121",
+      "reason": "Scorecard mismatch for match 947121 innings 2: Cricsheet=174 finalized=168"
+    },
+    {
+      "match_id": "1022373",
+      "reason": "Scorecard mismatch for match 1022373 innings 1: Cricsheet=263 finalized=264"
+    },
+    {
+      "match_id": "1127532",
+      "reason": "Scorecard mismatch for match 1127532 innings 1: Cricsheet=131 finalized=125"
+    },
+    {
+      "match_id": "1127562",
+      "reason": "Scorecard mismatch for match 1127562 innings 1: Cricsheet=231 finalized=225"
+    },
+    {
+      "match_id": "1150537",
+      "reason": "Scorecard mismatch for match 1150537 innings 2: Cricsheet=137 finalized=127"
+    },
+    {
+      "match_id": "1150538",
+      "reason": "Scorecard mismatch for match 1150538 innings 2: Cricsheet=94 finalized=89"
+    },
+    {
+      "match_id": "1144512",
+      "reason": "Scorecard mismatch for match 1144512 innings 1: Cricsheet=307 finalized=308"
+    },
+    {
+      "match_id": "1207776",
+      "reason": "Scorecard mismatch for match 1207776 innings 1: Cricsheet=157 finalized=152"
+    },
+    {
+      "match_id": "1271627",
+      "reason": "Scorecard mismatch for match 1271627 innings 1: Cricsheet=299 finalized=300"
+    },
+    {
+      "match_id": "1272379",
+      "reason": "Scorecard mismatch for match 1272379 innings 1: Cricsheet=265 finalized=266"
+    },
+    {
+      "match_id": "1269092",
+      "reason": "Scorecard mismatch for match 1269092 innings 1: Cricsheet=170 finalized=176"
+    },
+    {
+      "match_id": "1269656",
+      "reason": "Scorecard mismatch for match 1269656 innings 2: Cricsheet=156 finalized=151"
+    },
+    {
+      "match_id": "1339596",
+      "reason": "Scorecard mismatch for match 1339596 innings 1: Cricsheet=339 finalized=342"
+    },
+    {
+      "match_id": "1377746",
+      "reason": "Scorecard mismatch for match 1377746 innings 1: Cricsheet=289 finalized=290"
+    },
+    {
+      "match_id": "1379758",
+      "reason": "Scorecard mismatch for match 1379758 innings 2: Cricsheet=213 finalized=208"
+    },
+    {
+      "match_id": "1386128",
+      "reason": "Scorecard mismatch for match 1386128 innings 1: Cricsheet=163 finalized=158"
+    }
+  ],
+  "missing_json": 0,
+  "formats": {
+    "ODI": {
+      "matches": 2521,
+      "rows": 20599,
+      "checkpoints": {
+        "60": 5032,
+        "120": 4945,
+        "180": 4699,
+        "240": 4045,
+        "300": 1878
+      },
+      "innings": {
+        "1": 11474,
+        "2": 9125
+      }
+    },
+    "T20I": {
+      "matches": 919,
+      "rows": 6546,
+      "checkpoints": {
+        "36": 1834,
+        "60": 1821,
+        "90": 1731,
+        "120": 1160
+      },
+      "innings": {
+        "1": 3579,
+        "2": 2967
+      }
+    },
+    "T20_LEAGUE": {
+      "matches": 6126,
+      "rows": 43889,
+      "checkpoints": {
+        "36": 12245,
+        "60": 12196,
+        "90": 11735,
+        "120": 7713
+      },
+      "innings": {
+        "1": 23968,
+        "2": 19921
+      }
+    }
+  },
+  "gender_counts": {
+    "female": 1571,
+    "male": 7995
+  },
+  "legal_ball_checkpoints": {
+    "ODI": [
+      60,
+      120,
+      180,
+      240,
+      300
+    ],
+    "T20I": [
+      36,
+      60,
+      90,
+      120
+    ],
+    "T20_LEAGUE": [
+      36,
+      60,
+      90,
+      120
+    ]
+  },
+  "same_match_date_partitioning_required": true,
+  "dls_and_tied_super_over_matches_excluded": true
+}
