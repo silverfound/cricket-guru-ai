@@ -9,8 +9,15 @@ import json
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import sys
 
 import requests
+
+# Make the repository root importable when this script is executed by path
+# (python scripts/probe_cricbuzz_github.py) in GitHub Actions.
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from scraper import (
     CRICBUZZ_HEADERS,
