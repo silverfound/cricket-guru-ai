@@ -2,6 +2,7 @@ import time
 import json
 import re
 import requests
+from concurrent.futures import ThreadPoolExecutor
 
 CACHE_TTL = 600
 _cache = {"timestamp": 0, "matches": [], "debug": {}}
@@ -426,7 +427,7 @@ def _cricbuzz_json(path):
         response = requests.get(
             f"{CRICBUZZ_API_BASE}/{path.lstrip('/')}",
             headers=CRICBUZZ_HEADERS,
-            timeout=12
+            timeout=8
         )
         if response.status_code != 200:
             return None
@@ -616,13 +617,15 @@ def fetch_all_matches(force=False):
 
     # Enrich Cricbuzz matches from its public match-centre JSON endpoints.
     # ESPN fallback items retain their existing fields and are not sent to Cricbuzz.
-    enriched = []
-    for match in all_matches:
-        if str(match.get("id") or "").isdigit():
-            enriched.append(enrich_cricbuzz_match(match))
-        else:
-            enriched.append(match)
-    all_matches = enriched
+    cricbuzz_items = [(i, m) for i, m in enumerate(all_matches) if str(m.get("id") or "").isdigit()]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures = {i: pool.submit(enrich_cricbuzz_match, m) for i, m in cricbuzz_items}
+        for i, future in futures.items():
+            try:
+                all_matches[i] = future.result()
+            except Exception:
+                all_matches[i]["data_source"] = "cricbuzz"
+                all_matches[i]["details_status"] = "unavailable"
 
     _cache["timestamp"] = now
     _cache["matches"] = all_matches
