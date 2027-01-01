@@ -22,7 +22,6 @@ from scripts.train_finalized_candidate import (
     POST_TOSS_FEATURES,
     REGULAR_PATH,
     TEAM_PACE_SPIN_FEATURES,
-    elo_probability_from_diff,
     feature_columns,
     load_and_validate,
     orient_to_first_batting_team,
@@ -388,7 +387,7 @@ def _winner_prediction(row: pd.Series, category: str, gender: str, stage: str) -
     elo_diff = pd.to_numeric(pd.Series([row.get("elo_diff_before")]), errors="coerce").iloc[0]
     if pd.isna(elo_diff):
         elo_diff = 0.0
-    elo_probability = float(elo_probability_from_diff(float(elo_diff)))
+    elo_probability = 1.0 / (1.0 + 10.0 ** (-float(elo_diff) / 400.0))
     model_weight = float(metadata.get("elo_blend_model_weight", 1.0))
     probability = model_weight * raw_probability + (1.0 - model_weight) * elo_probability
     holdout = {
@@ -554,8 +553,7 @@ def predict_checkpoint(payload: dict[str, Any]) -> dict[str, Any]:
     bpo = BALLS_PER_OVER[fmt]
     balls_remaining = max(0, max_balls - checkpoint_balls)
     overs_bowled = checkpoint_balls / bpo
-    state = row.to_dict()
-    state.update({
+    state = {
         "match_id": -1,
         "innings": innings,
         "batting_team": batting_team,
@@ -567,7 +565,7 @@ def predict_checkpoint(payload: dict[str, Any]) -> dict[str, Any]:
         "run_rate": score / overs_bowled if overs_bowled else 0.0,
         "target": target,
         "runs_to_target": max(0, target - score) if innings == 2 else np.nan,
-    })
+    }
     states = pd.DataFrame([state])
     matches = pd.DataFrame([row.to_dict()])
     label = _dataset_label(category)
