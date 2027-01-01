@@ -42,6 +42,7 @@ jobs:
         with:
           path: /tmp/cricsheet
           key: cricsheet-all-json-v1
+          save-always: true
 
       - name: Download full Cricsheet JSON archive once
         if: steps.cricsheet-cache.outputs.cache-hit != 'true'
