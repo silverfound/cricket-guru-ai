@@ -495,7 +495,7 @@ def orient_to_first_batting_team(df: pd.DataFrame) -> pd.DataFrame:
     )
     # Swap every paired team feature, including pace/spin history, so team1 always
     # means the side that batted first in the historical match.
-    pairs = []
+    pairs = [("team1", "team2")]
     for left in list(dict.fromkeys(PRE_TOSS_FEATURES + HUNDRED_HISTORY_FEATURES)):
         if left.startswith("team1_"):
             right = "team2_" + left[len("team1_"):]
