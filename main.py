@@ -50,3 +50,33 @@ def matches():
 def live_only():
     live = [match for match in fetch_all_matches() if match.get("category") == "live"]
     return {"count": len(live), "matches": live}
+
+@app.post("/predict")
+def predict(payload: dict):
+    """Run the existing trained candidate models for a user-requested match refresh."""
+    from candidate_runtime import predict_match
+
+    try:
+        return predict_match(payload)
+    except (ValueError, FileNotFoundError) as exc:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=503, detail="Candidate prediction is temporarily unavailable.") from exc
+
+
+@app.post("/checkpoint")
+def checkpoint(payload: dict):
+    """Run the existing checkpoint models for a manually supplied score state."""
+    from candidate_runtime import predict_checkpoint
+
+    try:
+        return predict_checkpoint(payload)
+    except (ValueError, FileNotFoundError) as exc:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=503, detail="Checkpoint prediction is temporarily unavailable.") from exc
+
