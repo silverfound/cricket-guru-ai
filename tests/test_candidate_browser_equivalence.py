@@ -24,6 +24,7 @@ def main() -> None:
         "toss_winner": "Australia", "toss_decision": "field",
     }
     context = build_browser_feature_context(payload)
+    assert context["chase_checkpoint_profile"]
     py_match = predict_match(payload)
     first_batting = context["scenarios"]["australia|bowl"]["first_innings_batting_team"]
     cp_payload = {
@@ -49,7 +50,9 @@ const model = globalThis.CricketGuruBrowserModel;
 const match = model.inferMatch(bundle, input.context, 'Australia', 'bowl');
 const checkpoint = model.inferCheckpoint(bundle, input.context, match, 1, 36, 52, 2, null);
 const chase = model.inferCheckpoint(bundle, input.context, match, 2, 36, 45, 3, 170);
-process.stdout.write(JSON.stringify({match, checkpoint, chase}));
+const chaseStart = model.inferChaseStart(bundle, input.context, match, 170);
+if (!chaseStart || !Number.isFinite(chaseStart.projected_innings_total)) throw new Error('Second-innings start forecast missing');
+process.stdout.write(JSON.stringify({match, checkpoint, chase, chaseStart}));
 """
     completed = subprocess.run(
         ["node", "-e", node_script],
