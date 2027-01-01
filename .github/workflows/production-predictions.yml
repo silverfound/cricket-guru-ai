@@ -3,7 +3,6 @@ on:
   push:
     branches: [main]
     paths:
-      - "main.py"
       - "scraper.py"
       - "candidate_runtime.py"
       - "scripts/publish_production_snapshot.py"
@@ -71,8 +70,6 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
       - name: Build prediction snapshot (inference runs on GitHub Actions)
-        env:
-          CRICKET_GURU_DATA_URL: ${{ vars.CRICKET_GURU_DATA_URL }}
         run: python scripts/publish_production_snapshot.py
       - name: Commit refreshed JSON to main for branch-based Pages
         run: |

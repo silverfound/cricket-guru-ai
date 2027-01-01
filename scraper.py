@@ -843,18 +843,7 @@ def fetch_all_matches(force=False):
         except Exception as e:
             debug[url] = f"err: {str(e)[:80]}"
 
-    # 2. ESPN fallback
-    espn_matches, espn_debug = fetch_espn_matches()
-    debug.update(espn_debug)
-
-    existing_keys = {_dedup_key(m) for m in all_matches}
-    for m in espn_matches:
-        k = _dedup_key(m)
-        if m["id"] not in seen_ids and k not in existing_keys:
-            seen_ids.add(m["id"])
-            existing_keys.add(k)
-            all_matches.append(m)
-
+    # Cricbuzz is the sole production match-data source.
     all_matches = apply_24h_filter(all_matches)
 
     # Enrich only numeric Cricbuzz IDs; ESPN fallback items are left untouched.
