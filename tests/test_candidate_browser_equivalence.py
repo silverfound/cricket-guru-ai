@@ -33,6 +33,12 @@ def main() -> None:
         "checkpoint_balls": 36, "score": 52, "wickets": 2,
     }
     py_checkpoint = predict_checkpoint(cp_payload)
+    chase_payload = {
+        **cp_payload, "innings": 2, "batting_team": "Australia",
+        "bowling_team": "India", "checkpoint_balls": 36,
+        "score": 45, "wickets": 3, "target": 170,
+    }
+    py_chase = predict_checkpoint(chase_payload)
     node_script = r"""
 const fs = require('fs');
 const zlib = require('zlib');
