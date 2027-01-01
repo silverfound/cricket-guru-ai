@@ -846,7 +846,7 @@ def fetch_all_matches(force=False):
     # Cricbuzz is the sole production match-data source.
     all_matches = apply_24h_filter(all_matches)
 
-    # Enrich only numeric Cricbuzz IDs; ESPN fallback items are left untouched.
+    # Enrich only numeric Cricbuzz match IDs.
     cricbuzz_items = [(i, m) for i, m in enumerate(all_matches) if str(m.get("id") or "").isdigit()]
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = {i: pool.submit(enrich_cricbuzz_match, m) for i, m in cricbuzz_items}
