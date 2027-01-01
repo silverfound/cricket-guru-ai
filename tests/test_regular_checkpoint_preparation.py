@@ -41,6 +41,9 @@ class RegularCheckpointPreparationTests(unittest.TestCase):
             "team1": "A",
             "team2": "B",
             "winner": "A",
+            "team1_batted_first": True,
+            "first_innings_runs": 38,
+            "second_innings_runs": 1,
         }
         rows = extract_match_checkpoint_rows(metadata, raw)
         self.assertEqual(len(rows), 2)
