@@ -1,0 +1,60 @@
+name: Validate production prediction runtime
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "main.py"
+      - "candidate_runtime.py"
+      - "scraper.py"
+      - "scripts/**"
+      - "artifacts/candidates/**"
+      - "data/model_ready/**"
+      - ".github/workflows/production-predictions.yml"
+      - ".github/workflows/validate-production-predictions.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install existing runtime dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Compile data service and production publisher
+        run: |
+          python -m py_compile main.py scraper.py candidate_runtime.py scripts/publish_production_snapshot.py
+      - name: Smoke-test the existing trained inference runtime (no training)
+        run: |
+          python - <<'PY'
+          from candidate_runtime import predict_match
+
+          result = predict_match({
+              "team1": "India",
+              "team2": "Australia",
+              "category": "ODI",
+              "gender": "male",
+              "format_type": "ODI",
+              "venue": "Melbourne Cricket Ground, Melbourne",
+              "match_date": "2027-01-02",
+              "competition": "International",
+              "event_name": "ODI",
+              "toss_winner": "Australia",
+              "toss_decision": "field",
+          })
+          assert result.get("status") == "ok", result
+          assert "winner_pre_toss" in result, result
+          assert "winner_post_toss" in result, result
+          assert "first_innings_score" in result, result
+          print("Existing trained candidate runtime smoke test passed; no training was run.")
+          PY
