@@ -15,6 +15,10 @@ from typing import Iterable
 import numpy as np
 import pandas as pd
 
+from scripts.build_team_pace_spin_history import (
+    TEAM_PACE_SPIN_FEATURES, add_team_pace_spin_history,
+)
+
 REGULAR_PATH = Path("data/model_ready/regular/match_winner_model_ready_v4.csv")
 HUNDRED_PATH = Path("data/model_ready/hundred/hundred_match_model_ready_v2.csv")
 OUTPUT_ROOT = Path("artifacts/candidates/finalized-lightgbm")
@@ -29,7 +33,8 @@ QUARANTINED_V4_HISTORY_FEATURES = (
 )
 
 PRE_TOSS_FEATURES = [
-    "format", "gender", "competition", "event_name", "team1", "team2",
+    "format", "gender", "category", "event_category", "league_category",
+    "competition", "event_name", "team1", "team2",
     "venue", "source_city", "team1_strength_before", "team2_strength_before",
     "team1_recent_form_5_before", "team2_recent_form_5_before",
     "h2h_team1_win_pct_before", "h2h_matches_before",
@@ -47,7 +52,7 @@ PRE_TOSS_FEATURES = [
     "team2_prior_team_bowling_avg_before",
     "team2_prior_team_bowling_economy_before",
     "team2_prior_team_bowling_strike_rate_before",
-]
+] + TEAM_PACE_SPIN_FEATURES
 # These are rebuilt from completed Hundred matches in strict prior-date order.
 # Existing unversioned Hundred columns are not trusted as leakage-safe history.
 HUNDRED_HISTORY_FEATURES = [
@@ -72,8 +77,9 @@ FORBIDDEN_FEATURES = {
     "outcome_by_runs", "outcome_by_wickets", "outcome_method", "player_of_match",
 }
 CATEGORICAL_FEATURES = {
-    "format", "gender", "competition", "event_name", "team1", "team2",
-    "venue", "source_city", "toss_decision",
+    "format", "gender", "category", "event_category", "league_category",
+    "competition", "event_name", "team1", "team2", "venue", "source_city",
+    "toss_decision",
 }
 
 
@@ -189,6 +195,7 @@ def load_and_validate(path: Path, label: str) -> pd.DataFrame:
     df = df.sort_values(["_parsed_date", "match_id"], kind="mergesort").reset_index(drop=True)
     if label == "hundred":
         df = add_hundred_prior_history_features(df)
+    df = add_team_pace_spin_history(df, label)
     return df
 
 
@@ -473,8 +480,17 @@ def main():
         return
 
     for label, df in loaded.items():
-        evaluate_and_save(df, label, "pre_toss", feature_columns(df, False, label))
-        evaluate_and_save(df, label, "post_toss", feature_columns(df, True, label))
+        for gender, gender_df in df.groupby("gender", sort=True):
+            # Train men's and women's candidates independently.
+            for stage, post_toss in (("pre_toss", False), ("post_toss", True)):
+                columns = [
+                    c for c in feature_columns(df, post_toss, label)
+                    if c != "gender"
+                ]
+                evaluate_and_save(
+                    gender_df.copy(), f"{label}_{str(gender).lower()}",
+                    stage, columns,
+                )
     print("\nALL FOUR ISOLATED CANDIDATES TRAINED. PRODUCTION FILES WERE NOT TOUCHED.")
 
 
