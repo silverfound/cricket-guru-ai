@@ -1,4 +1,5 @@
 name: Prepare regular ODI and T20 checkpoint states
+# One-time data build; later runs require the explicit marker file or manual dispatch.
 
 on:
   push:
@@ -6,7 +7,6 @@ on:
       - research/finalized-lightgbm-candidate-2026-12-28
     paths:
       - ".prepare-regular-checkpoints-approved"
-      - ".github/workflows/prepare-regular-checkpoint-data.yml"
   workflow_dispatch:
 
 permissions:
