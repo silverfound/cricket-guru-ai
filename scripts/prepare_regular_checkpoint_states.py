@@ -320,6 +320,7 @@ def build_checkpoint_dataset(matches_path: Path, input_dir: Path, output_path: P
     if result.duplicated(["match_id", "innings", "checkpoint_balls"]).any():
         raise ValueError("Generated duplicate match/innings/checkpoint rows.")
     for fmt, expected in CHECKPOINTS.items():
+        expected = set(expected)
         subset = result.loc[result["format"].eq(fmt)]
         actual = set(subset["checkpoint_balls"].astype(int))
         if subset.empty or not expected.issubset(actual):
