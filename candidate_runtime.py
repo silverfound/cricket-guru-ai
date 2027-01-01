@@ -30,6 +30,8 @@ from scripts.train_finalized_candidate import (
 from scripts.train_checkpoint_candidate import (
     CATEGORICAL as CHECKPOINT_CATEGORICAL,
     orient_checkpoint_context,
+    REGULAR_PATH as REGULAR_CHECKPOINT_PATH,
+    HUNDRED_PATH as HUNDRED_CHECKPOINT_PATH,
 )
 
 ROOT = Path(__file__).resolve().parent
@@ -43,7 +45,7 @@ CATEGORY_FORMAT = {
 BALLS_PER_OVER = {"ODI": 6, "T20I": 6, "T20": 6, "100BALL": 5}
 MAX_BALLS = {"ODI": 300, "T20I": 120, "T20": 120, "100BALL": 100}
 CHECKPOINTS = {
-    "ODI": (60, 120, 180, 240, 300),
+    "ODI": (60, 120, 180, 210, 240, 300),
     "T20I": (36, 60, 90, 120),
     "T20": (36, 60, 90, 120),
     "100BALL": (25, 50, 75, 100),
@@ -542,6 +544,171 @@ def _score_prediction(
         "holdout_improvement_pct": round(improvement * 100.0, 1) if improvement is not None else None,
     }
 
+
+
+@lru_cache(maxsize=2)
+def _browser_checkpoint_history(label: str) -> pd.DataFrame:
+    path = ROOT / (HUNDRED_CHECKPOINT_PATH if label == "hundred" else REGULAR_CHECKPOINT_PATH)
+    if not path.is_file():
+        return pd.DataFrame()
+    return pd.read_csv(path)
+
+
+def _browser_checkpoint_progression(payload: dict[str, Any]) -> dict[str, Any]:
+    label = _dataset_label(payload["category"])
+    history = _browser_checkpoint_history(label)
+    required = {"format", "gender", "venue", "innings", "checkpoint_balls", "score", "innings_final_score", "date"}
+    if history.empty or not required.issubset(history.columns):
+        return {}
+    dates = pd.to_datetime(history["date"], errors="coerce")
+    scoped = history.loc[
+        history["format"].astype(str).str.upper().eq(payload["category"])
+        & history["gender"].astype(str).str.lower().eq(payload["gender"])
+        & pd.to_numeric(history["innings"], errors="coerce").eq(1)
+        & dates.lt(payload["match_date"])
+    ].copy()
+    scoped["_date"] = dates.loc[scoped.index]
+    scoped["score"] = pd.to_numeric(scoped["score"], errors="coerce")
+    scoped["final"] = pd.to_numeric(scoped["innings_final_score"], errors="coerce")
+    scoped = scoped.loc[scoped["final"].gt(0) & scoped["score"].ge(0)]
+    venue = _norm(payload["venue"])
+    venue_rows = scoped.loc[scoped["venue"].astype(str).map(_norm).eq(venue)]
+    checkpoints = CHECKPOINTS[payload["format_type"]]
+    result = {}
+    for balls in checkpoints:
+        selected = venue_rows.loc[pd.to_numeric(venue_rows["checkpoint_balls"], errors="coerce").eq(balls)]
+        source = "venue"
+        if len(selected) < 6:
+            selected = scoped.loc[pd.to_numeric(scoped["checkpoint_balls"], errors="coerce").eq(balls)]
+            source = "format_gender"
+        ratios = (selected["score"] / selected["final"]).replace([np.inf, -np.inf], np.nan).dropna()
+        if len(ratios) >= 6:
+            result[str(balls)] = {
+                "fraction": float(np.clip(ratios.median(), 0.05, 0.98)),
+                "sample_count": int(len(ratios)),
+                "source": source,
+            }
+    if "180" in result and "240" in result:
+        result["210"] = {
+            "fraction": (result["180"]["fraction"] + result["240"]["fraction"]) / 2.0,
+            "sample_count": min(result["180"]["sample_count"], result["240"]["sample_count"]),
+            "source": "interpolated_30_to_40_overs",
+        }
+    return result
+
+
+def _browser_chase_checkpoint_profile(payload: dict[str, Any]) -> dict[str, Any]:
+    label = _dataset_label(payload["category"])
+    history = _browser_checkpoint_history(label)
+    required = {"format", "gender", "venue", "innings", "checkpoint_balls", "score", "wickets", "date"}
+    if history.empty or not required.issubset(history.columns):
+        return {}
+    dates = pd.to_datetime(history["date"], errors="coerce")
+    scoped = history.loc[
+        history["format"].astype(str).str.upper().eq(payload["category"])
+        & history["gender"].astype(str).str.lower().eq(payload["gender"])
+        & pd.to_numeric(history["innings"], errors="coerce").eq(2)
+        & dates.lt(payload["match_date"])
+    ].copy()
+    scoped["score"] = pd.to_numeric(scoped["score"], errors="coerce")
+    scoped["wickets"] = pd.to_numeric(scoped["wickets"], errors="coerce")
+    scoped = scoped.loc[scoped["score"].ge(0) & scoped["wickets"].between(0, 10)]
+    venue = _norm(payload["venue"])
+    venue_rows = scoped.loc[scoped["venue"].astype(str).map(_norm).eq(venue)]
+    result = {}
+    for balls in CHECKPOINTS[payload["format_type"]]:
+        selected = venue_rows.loc[pd.to_numeric(venue_rows["checkpoint_balls"], errors="coerce").eq(balls)]
+        source = "venue"
+        if len(selected) < 6:
+            selected = scoped.loc[pd.to_numeric(scoped["checkpoint_balls"], errors="coerce").eq(balls)]
+            source = "format_gender"
+        if len(selected) >= 6:
+            result[str(balls)] = {
+                "median_score": float(selected["score"].median()),
+                "median_wickets": float(selected["wickets"].median()),
+                "sample_count": int(len(selected)),
+                "source": source,
+            }
+    return result
+
+
+def _browser_json_clean(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {str(key): _browser_json_clean(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_browser_json_clean(item) for item in value]
+    if value is None:
+        return None
+    if isinstance(value, (np.integer, np.floating, np.bool_)):
+        value = value.item()
+    if isinstance(value, float) and not np.isfinite(value):
+        return None
+    if pd.isna(value):
+        return None
+    if isinstance(value, (str, int, float, bool)):
+        return value
+    return str(value)
+
+
+def build_browser_feature_context(payload: dict[str, Any]) -> dict[str, Any]:
+    """Build inference-ready feature rows for client-side use of the same trained models.
+
+    Historical features are computed here by the existing strict-prior pipeline.
+    The browser receives only the resulting match/context rows, never raw history.
+    """
+    p = _validate_identity(payload)
+    label = _dataset_label(p["category"])
+    raw = _raw_history(label)
+    pre_row = build_prediction_row({**p, "toss_winner": None, "toss_decision": None,
+                                    "first_innings_batting_team": None})
+    scenarios: dict[str, Any] = {}
+    teams = [p["team1"], p["team2"]]
+    for toss_winner in teams:
+        for decision in ("bat", "bowl"):
+            first = toss_winner if decision == "bat" else (
+                teams[1] if _norm(toss_winner) == _norm(teams[0]) else teams[0]
+            )
+            row = pre_row.copy()
+            team1_wins_toss = _norm(toss_winner) == _norm(teams[0])
+            team1_bats_first = _norm(first) == _norm(teams[0])
+            row["toss_win_team1"] = float(team1_wins_toss)
+            row["toss_decision"] = decision
+            row["team1_batted_first"] = float(team1_bats_first)
+            row["toss_winner_batted_first"] = float(decision == "bat")
+            row["toss_bat_team1"] = float(team1_wins_toss and decision == "bat")
+            match_frame = pd.DataFrame([row.to_dict()])
+            selected = feature_columns(match_frame, post_toss=True, dataset=label)
+            oriented_rows = {}
+            for innings, batting in ((1, first), (2, teams[1] if _norm(first) == _norm(teams[0]) else teams[0])):
+                bowling = teams[1] if _norm(batting) == _norm(teams[0]) else teams[0]
+                states = pd.DataFrame([{
+                    "match_id": -1, "innings": innings,
+                    "batting_team": batting, "bowling_team": bowling,
+                    "checkpoint_balls": 1, "score": 0, "wickets": 0,
+                    "balls_remaining": MAX_BALLS[p["format_type"]] - 1,
+                    "run_rate": 0.0, "target": np.nan, "runs_to_target": np.nan,
+                }])
+                enriched, _, _, _ = orient_checkpoint_context(
+                    states, match_frame, selected, CHECKPOINT_CATEGORICAL
+                )
+                oriented_rows[str(innings)] = enriched.iloc[0].to_dict()
+            scenarios[f"{_norm(toss_winner)}|{decision}"] = {
+                "match_row": row.to_dict(),
+                "checkpoint_context": oriented_rows,
+                "first_innings_batting_team": first,
+            }
+    return {
+        "schema_version": 1,
+        "team1": p["team1"],
+        "team2": p["team2"],
+        "category": p["category"],
+        "gender": p["gender"],
+        "format_type": p["format_type"],
+        "pre_toss_row": _browser_json_clean(pre_row.to_dict()),
+        "checkpoint_progression": _browser_json_clean(_browser_checkpoint_progression(p)),
+        "chase_checkpoint_profile": _browser_json_clean(_browser_chase_checkpoint_profile(p)),
+        "scenarios": _browser_json_clean(scenarios),
+    }
 
 def predict_match(payload: dict[str, Any]) -> dict[str, Any]:
     p = _validate_identity(payload)

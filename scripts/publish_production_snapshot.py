@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from candidate_runtime import predict_match
+from candidate_runtime import build_browser_feature_context, predict_match
 from scraper import fetch_all_matches, get_debug
 
 OUTPUT = ROOT / "data" / "matches.json"
@@ -129,6 +129,7 @@ def _enrich_group(matches: list[dict[str, Any]], predict: bool) -> list[dict[str
         else:
             try:
                 item["candidate_prediction"] = predict_match(payload)
+                item["candidate_browser_context"] = build_browser_feature_context(payload)
             except (ValueError, FileNotFoundError) as exc:
                 item["candidate_prediction"] = {"status": "unavailable", "reason": str(exc)}
             except Exception as exc:

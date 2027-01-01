@@ -3,11 +3,13 @@ on:
   push:
     branches: [main]
     paths:
+      - "index.html"
       - "candidate_runtime.py"
       - "scraper.py"
       - "scripts/**"
       - "artifacts/candidates/**"
       - "data/model_ready/**"
+      - "tests/test_candidate_browser_equivalence.py"
       - "tests/test_cricbuzz_squad_parser.py"
       - "tests/test_cricbuzz_timeline_parser.py"
       - ".github/workflows/production-predictions.yml"
@@ -15,17 +17,20 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "main.py"
+      - "index.html"
       - "candidate_runtime.py"
       - "scraper.py"
       - "scripts/**"
       - "artifacts/candidates/**"
       - "data/model_ready/**"
-      - "tests/test_candidate_app_integration.py"
+      - "tests/test_candidate_browser_equivalence.py"
       - "tests/test_cricbuzz_squad_parser.py"
       - "tests/test_cricbuzz_timeline_parser.py"
       - ".github/workflows/production-predictions.yml"
       - ".github/workflows/validate-production-predictions.yml"
+concurrency:
+  group: cricket-guru-ai-browser-inference-validation
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -43,10 +48,26 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-      - name: Compile Cricbuzz scraper and production publisher
-        run: python -m py_compile scraper.py candidate_runtime.py scripts/publish_production_snapshot.py scripts/probe_cricbuzz_github.py
-      - name: Run data-only service integration tests (Render fallback retained)
-        run: python -m unittest tests/test_candidate_app_integration.py -v
+      - name: Compile GitHub-only inference and publisher
+        run: python -m py_compile scraper.py candidate_runtime.py scripts/publish_production_snapshot.py scripts/probe_cricbuzz_github.py scripts/export_candidate_browser_models.py
+      - name: Validate browser inference runtime syntax
+        run: node --check scripts/candidate_browser_runtime.js
+      - name: Export existing trained models for browser inference (no training)
+        run: python scripts/export_candidate_browser_models.py
+      - name: Validate dashboard inline JavaScript syntax
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = [value for value in re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, re.S) if value.strip()]
+          if not scripts:
+              raise SystemExit("No inline dashboard script found")
+          Path("/tmp/cricket-guru-index.js").write_text(scripts[-1], encoding="utf-8")
+          PY
+          node --check /tmp/cricket-guru-index.js
+      - name: Verify browser and Python model predictions match
+        run: python tests/test_candidate_browser_equivalence.py
       - name: Test direct Cricbuzz publisher (no Render)
         run: python -m unittest tests/test_direct_cricbuzz_publisher.py -v
       - name: Test Cricbuzz confirmed Playing XI extraction
@@ -56,7 +77,7 @@ jobs:
       - name: Smoke-test existing trained inference runtime (no training)
         run: |
           python - <<'PY'
-          from candidate_runtime import predict_match
+          from candidate_runtime import build_browser_feature_context, predict_match
           result = predict_match({
               "team1": "India", "team2": "Australia", "category": "ODI",
               "gender": "male", "format_type": "ODI",
@@ -67,5 +88,14 @@ jobs:
           assert result.get("status") == "ok", result
           assert "winner_pre_toss" in result and "winner_post_toss" in result
           assert "first_innings_score" in result
-          print("Existing trained runtime smoke test passed; no training was run.")
+          context = build_browser_feature_context({
+              "team1": "India", "team2": "Australia", "category": "ODI",
+              "gender": "male", "format_type": "ODI",
+              "venue": "Melbourne Cricket Ground, Melbourne",
+              "match_date": "2027-01-02", "competition": "International",
+              "event_name": "ODI",
+          })
+          assert len(context["scenarios"]) == 4
+          assert context["pre_toss_row"]
+          print("Existing trained runtime and browser feature-context smoke tests passed; no training was run.")
           PY

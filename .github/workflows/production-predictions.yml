@@ -5,6 +5,8 @@ on:
     paths:
       - "scraper.py"
       - "candidate_runtime.py"
+      - "scripts/export_candidate_browser_models.py"
+      - "scripts/candidate_browser_runtime.js"
       - "scripts/publish_production_snapshot.py"
       - "scripts/probe_cricbuzz_github.py"
       - "index.html"
@@ -67,14 +69,16 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-      - name: Build prediction snapshot (inference runs on GitHub Actions)
+      - name: Export existing trained models for browser inference (no training)
+        run: python scripts/export_candidate_browser_models.py
+      - name: Build prediction snapshot and browser feature contexts
         run: python scripts/publish_production_snapshot.py
       - name: Commit refreshed JSON to main for branch-based Pages
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/matches.json
+          git add data/matches.json data/candidate_browser_models.json.gz
           if git diff --cached --quiet; then
             echo "Production snapshot is unchanged; no commit is needed."
             exit 0
