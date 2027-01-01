@@ -633,16 +633,19 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
     print(json.dumps(metrics, indent=2))
 
 
-def orient_to_first_batting_team(df: pd.DataFrame) -> pd.DataFrame:
-    """Orient every historical row so team1 is the actual first-innings batting side."""
+def orient_to_first_batting_team(df: pd.DataFrame, target_innings: int = 1) -> pd.DataFrame:
+    """Orient historical rows so team1 is the batting side for target_innings."""
+    if target_innings not in (1, 2):
+        raise ValueError("target_innings must be 1 or 2.")
     out = df.copy()
     if "team1_batted_first" not in out.columns:
         raise ValueError("Score training requires team1_batted_first.")
-    mask = ~out["team1_batted_first"].astype("string").str.strip().str.lower().isin(
+    team1_first = out["team1_batted_first"].astype("string").str.strip().str.lower().isin(
         {"true", "1", "yes"}
     )
-    # Swap every paired team feature, including pace/spin history, so team1 always
-    # means the side that batted first in the historical match.
+    # If predicting innings 1, team1 must be the first-innings batting side.
+    # If predicting innings 2, team1 must be the chasing/second-innings side.
+    mask = ~team1_first if target_innings == 1 else team1_first
     pairs = [("team1", "team2")]
     for left in list(dict.fromkeys(PRE_TOSS_FEATURES + HUNDRED_HISTORY_FEATURES)):
         if left.startswith("team1_"):
@@ -664,7 +667,7 @@ def orient_to_first_batting_team(df: pd.DataFrame) -> pd.DataFrame:
             out.loc[mask, column] = (
                 1.0 - pd.to_numeric(out.loc[mask, column], errors="coerce")
             )
-    out["team1_batted_first"] = True
+    out["team1_batted_first"] = bool(target_innings == 1)
     return out
 
 
