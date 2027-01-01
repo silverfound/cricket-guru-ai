@@ -1,1 +1,1 @@
-Run strict-prior regular checkpoint generation with corrected commit/cache workflow.
+Retry committing the completed regular checkpoint dataset after staging the marker deletion correctly.
