@@ -857,6 +857,9 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
         "selected_feature_variant": selected_variant,
         "selected_hyperparameter_config": selected_config,
         "selected_hyperparameters": final_params,
+        "selected_validation_log_loss": float(selected_result["log_loss"]),
+        "selected_validation_brier": float(selected_result["brier"]),
+        "selected_validation_accuracy": float(selected_result["accuracy"]),
         "validation_variant_metrics": [
             {k: v for k, v in item.items() if k not in {"features", "_val_probability"}}
             for item in validation_results
