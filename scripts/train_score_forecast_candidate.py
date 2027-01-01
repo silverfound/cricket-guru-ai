@@ -140,40 +140,82 @@ def evaluate_score_candidate(df, dataset, group_label, target, stage, columns):
     ]
     if history_columns and history_columns != columns:
         variants["history_without_team_venue_labels"] = history_columns
+
+    baseline_feature = (
+        "venue_first_innings_avg_backoff_strict_before"
+        if target == "first_innings_runs"
+        else "venue_second_innings_avg_backoff_strict_before"
+    )
     validation_results = []
     for variant_name, selected in variants.items():
         if not selected:
             continue
-        x_train, x_validation, cat_cols = prepare_matrix(train, validation, selected)
-        model = lgb.LGBMRegressor(
-            objective="regression_l1", n_estimators=350, learning_rate=0.04,
-            max_depth=6, num_leaves=31, subsample=0.8, colsample_bytree=0.8,
-            random_state=42, n_jobs=1, verbose=-1,
-        )
-        model.fit(
-            x_train, train[target].astype(float),
-            sample_weight=recency_weight(train["_parsed_date"]),
-            eval_set=[(x_validation, validation[target].astype(float))],
-            eval_metric="l1",
-            callbacks=[lgb.early_stopping(30), lgb.log_evaluation(0)],
-            categorical_feature=cat_cols,
-        )
-        val_pred = np.maximum(0.0, model.predict(x_validation))
-        validation_results.append({
-            "variant": variant_name,
-            "features": selected,
-            "best_iteration": int(model.best_iteration_ or 350),
-            "validation_mae": float(mean_absolute_error(validation[target], val_pred)),
-        })
+        modes = [("direct", False)]
+        if baseline_feature in train.columns and train[baseline_feature].notna().any():
+            modes.append(("venue_residual", True))
+        for mode_name, residual_mode in modes:
+            x_train, x_validation, cat_cols = prepare_matrix(train, validation, selected)
+            train_mean = float(train[target].mean())
+            if residual_mode:
+                baseline_train = pd.to_numeric(train[baseline_feature], errors="coerce").fillna(train_mean)
+                baseline_validation = pd.to_numeric(
+                    validation[baseline_feature], errors="coerce"
+                ).fillna(train_mean)
+                y_train = train[target].astype(float) - baseline_train
+                y_validation = validation[target].astype(float) - baseline_validation
+            else:
+                baseline_validation = None
+                y_train = train[target].astype(float)
+                y_validation = validation[target].astype(float)
+
+            model = lgb.LGBMRegressor(
+                objective="regression_l1", n_estimators=350, learning_rate=0.04,
+                max_depth=6, num_leaves=31, subsample=0.8, colsample_bytree=0.8,
+                random_state=42, n_jobs=1, verbose=-1,
+            )
+            model.fit(
+                x_train, y_train,
+                sample_weight=recency_weight(train["_parsed_date"]),
+                eval_set=[(x_validation, y_validation)],
+                eval_metric="l1",
+                callbacks=[lgb.early_stopping(30), lgb.log_evaluation(0)],
+                categorical_feature=cat_cols,
+            )
+            raw_val_pred = model.predict(x_validation)
+            val_pred = (
+                baseline_validation.to_numpy() + raw_val_pred
+                if residual_mode else raw_val_pred
+            )
+            val_pred = np.maximum(0.0, val_pred)
+            validation_results.append({
+                "variant": variant_name,
+                "mode": mode_name,
+                "residual_mode": residual_mode,
+                "baseline_feature": baseline_feature if residual_mode else None,
+                "features": selected,
+                "best_iteration": int(model.best_iteration_ or 350),
+                "validation_mae": float(mean_absolute_error(validation[target], val_pred)),
+            })
+
     if not validation_results:
         raise ValueError(f"{group_label}/{target}: no eligible score feature variant.")
     selected_result = min(validation_results, key=lambda x: x["validation_mae"])
     columns = selected_result["features"]
     best_iteration = selected_result["best_iteration"]
+    residual_mode = bool(selected_result["residual_mode"])
 
     development = pd.concat([train, validation]).sort_values(
         ["_parsed_date", "match_id"], kind="mergesort"
     )
+    development_mean = float(development[target].mean())
+    if residual_mode:
+        baseline_development = pd.to_numeric(
+            development[baseline_feature], errors="coerce"
+        ).fillna(development_mean)
+        y_development = development[target].astype(float) - baseline_development
+    else:
+        y_development = development[target].astype(float)
+
     x_development, _, development_cat_cols = prepare_matrix(
         development, development, columns
     )
@@ -184,14 +226,26 @@ def evaluate_score_candidate(df, dataset, group_label, target, stage, columns):
         n_jobs=1, verbose=-1,
     )
     final_model.fit(
-        x_development, development[target].astype(float),
+        x_development, y_development,
         sample_weight=recency_weight(development["_parsed_date"]),
         categorical_feature=development_cat_cols,
     )
 
     x_test = prepare_holdout_matrix(development, test, columns)
-    predictions = np.maximum(0.0, final_model.predict(x_test))
-    baseline_value = float(development[target].mean())
+    raw_predictions = final_model.predict(x_test)
+    if residual_mode:
+        baseline_test = pd.to_numeric(test[baseline_feature], errors="coerce").fillna(development_mean)
+        predictions = baseline_test.to_numpy() + raw_predictions
+        venue_baseline_predictions = baseline_test.to_numpy()
+        venue_baseline_metrics = _metrics(
+            test[target], np.maximum(0.0, venue_baseline_predictions),
+            np.full(len(test), development_mean, dtype=float),
+        )
+    else:
+        predictions = raw_predictions
+        venue_baseline_metrics = None
+    predictions = np.maximum(0.0, predictions)
+    baseline_value = development_mean
     baseline = np.full(len(test), baseline_value, dtype=float)
     metrics = {
         "dataset": dataset,
@@ -211,6 +265,10 @@ def evaluate_score_candidate(df, dataset, group_label, target, stage, columns):
         "best_iteration": best_iteration,
         "saved_estimators": int(final_model.n_estimators),
         "selected_feature_variant": selected_result["variant"],
+        "selected_prediction_mode": selected_result["mode"],
+        "residual_mode": residual_mode,
+        "baseline_feature": baseline_feature if residual_mode else None,
+        "baseline_fallback_value": development_mean if residual_mode else None,
         "validation_variant_metrics": [
             {k: v for k, v in item.items() if k != "features"}
             for item in validation_results
@@ -218,8 +276,12 @@ def evaluate_score_candidate(df, dataset, group_label, target, stage, columns):
         "features": columns,
         "categorical_features": development_cat_cols,
         "holdout": _metrics(test[target], predictions, baseline),
+        "venue_baseline_holdout": venue_baseline_metrics,
         "baseline_mean_runs": baseline_value,
-        "evaluation_protocol": "feature variant selected on validation MAE; final refit on train+validation; untouched chronological test",
+        "evaluation_protocol": (
+            "feature and direct-vs-residual mode selected on validation MAE; "
+            "final refit on train+validation; chronological holdout scored once"
+        ),
         "team_orientation": (
             "team1 is target-innings batting side"
             if stage == "post_toss"
@@ -230,6 +292,10 @@ def evaluate_score_candidate(df, dataset, group_label, target, stage, columns):
             if target == "second_innings_runs"
             else "score target only; current match result not used as a feature"
         ),
+        "prediction_contract": (
+            "venue baseline + predicted residual"
+            if residual_mode else "direct score prediction"
+        ),
     }
     out_dir = SCORE_OUTPUT_ROOT / group_label / stage
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -239,7 +305,7 @@ def evaluate_score_candidate(df, dataset, group_label, target, stage, columns):
     print(
         f"{group_label}/{stage}/{target}: MAE={metrics['holdout']['mae']:.3f}; "
         f"baseline_MAE={metrics['holdout']['baseline_mae']:.3f}; "
-        f"variant={selected_result['variant']}; "
+        f"variant={selected_result['variant']}; mode={selected_result['mode']}; "
         f"validation_MAE={selected_result['validation_mae']:.3f}; "
         f"RMSE={metrics['holdout']['rmse']:.3f}; trees={best_iteration}"
     )
