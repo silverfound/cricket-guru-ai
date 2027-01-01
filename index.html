@@ -31,7 +31,7 @@ footer{text-align:center;color:#71877c;font-size:11px;padding:24px 0}
 (()=>{
 const $=id=>document.getElementById(id), esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const STORE="cricketGuruMatchStateV2",FEED="cricketGuruFeedV1";
-let browserBundle=null; async function ensureBrowserBundle(){if(browserBundle)return browserBundle;const r=await fetch("./data/candidate_browser_models.json",{cache:"no-store"});if(!r.ok)throw Error("Browser model bundle unavailable; refresh the GitHub snapshot.");browserBundle=await r.json();return browserBundle;}
+let browserBundle=null; async function ensureBrowserBundle(){if(browserBundle)return browserBundle;const r=await fetch("./data/candidate_browser_models.json.gz",{cache:"no-store"});if(!r.ok)throw Error("Browser model bundle unavailable; refresh the GitHub snapshot.");if(typeof DecompressionStream==="undefined")throw Error("This browser cannot decompress the model bundle.");const packed=await r.arrayBuffer();const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"));browserBundle=await new Response(stream).json();return browserBundle;}
 let data=null,tab="live",selected=null,states=readStore();
 function readStore(){try{return JSON.parse(localStorage.getItem(STORE)||"{}")}catch{return {}}}
 function saveStore(){localStorage.setItem(STORE,JSON.stringify(states))}
