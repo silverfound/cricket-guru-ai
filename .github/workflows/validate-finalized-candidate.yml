@@ -110,7 +110,7 @@ jobs:
       - name: Upload checkpoint candidate models and holdout reports
         uses: actions/upload-artifact@v4
         with:
-          name: hundred-checkpoint-candidates
+          name: checkpoint-candidates
           path: artifacts/candidates/checkpoint-models/
           if-no-files-found: error
           retention-days: 30
@@ -122,3 +122,65 @@ jobs:
           path: artifacts/candidates/finalized-lightgbm/
           if-no-files-found: error
           retention-days: 30
+
+  publish-candidate-artifacts:
+    name: Persist isolated candidate artifacts
+    if: needs.train-isolated-candidates.result == 'success'
+    needs: train-isolated-candidates
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout isolated research branch
+        uses: actions/checkout@v4
+        with:
+          ref: research/finalized-lightgbm-candidate-2026-12-28
+          fetch-depth: 0
+
+      - name: Download candidate artifacts from this run
+        uses: actions/download-artifact@v4
+        with:
+          pattern: "*"
+          path: /tmp/candidate-artifacts
+          merge-multiple: false
+
+      - name: Persist candidates on isolated research branch
+        env:
+          BRANCH: research/finalized-lightgbm-candidate-2026-12-28
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin "$BRANCH"
+
+          rm -rf artifacts/candidates/feature-ablation
+          rm -rf artifacts/candidates/score-forecast
+          rm -rf artifacts/candidates/checkpoint-models
+          rm -rf artifacts/candidates/finalized-lightgbm
+          mkdir -p artifacts/candidates/feature-ablation
+          mkdir -p artifacts/candidates/score-forecast
+          mkdir -p artifacts/candidates/checkpoint-models
+          mkdir -p artifacts/candidates/finalized-lightgbm
+
+          cp -a /tmp/candidate-artifacts/finalized-feature-ablation/. artifacts/candidates/feature-ablation/
+          cp -a /tmp/candidate-artifacts/isolated-score-forecast-candidates/. artifacts/candidates/score-forecast/
+          cp -a /tmp/candidate-artifacts/checkpoint-candidates/. artifacts/candidates/checkpoint-models/
+          cp -a /tmp/candidate-artifacts/finalized-lightgbm-candidates/. artifacts/candidates/finalized-lightgbm/
+
+          if git ls-files --error-unmatch .candidate-training-approved >/dev/null 2>&1; then
+            rm -f .candidate-training-approved
+          fi
+          git add -A artifacts/candidates/feature-ablation artifacts/candidates/score-forecast artifacts/candidates/checkpoint-models artifacts/candidates/finalized-lightgbm
+          git add -u -- .candidate-training-approved || true
+          if git diff --cached --quiet; then
+            echo "No candidate artifacts changed."
+            exit 0
+          fi
+          git commit -m "Persist isolated cricket prediction candidates"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:"$BRANCH"; then
+              exit 0
+            fi
+            git pull --rebase origin "$BRANCH"
+          done
+          exit 1
