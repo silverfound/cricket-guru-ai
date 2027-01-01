@@ -1,1 +1,1 @@
-Re-run isolated regular checkpoint extraction after scorecard-mismatch quarantine fix.
+Retry regular checkpoint extraction after correcting checkpoint coverage validation.
