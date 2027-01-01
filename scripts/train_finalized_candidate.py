@@ -922,11 +922,29 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
             reverse=True,
         )[:15],
         "metrics_by_format": {},
+        "validation_metrics_by_format": {},
         "evaluation_protocol": (
             "feature variant and hyperparameters selected on chronological validation; "
             "final refit on train+validation; chronological holdout scored once"
         ),
     }
+    if dataset.startswith("regular_pooled") and "category" in validation.columns:
+        validation_blended = np.clip(
+            elo_blend_weight * selected_validation_probability
+            + (1.0 - elo_blend_weight) * elo_validation_probabilities,
+            1e-6, 1.0 - 1e-6,
+        )
+        validation_probability_series = pd.Series(validation_blended, index=validation.index)
+        for category, category_rows in validation.groupby("category", sort=True):
+            y = category_rows["target_team1_won"]
+            p = validation_probability_series.loc[category_rows.index]
+            metrics["validation_metrics_by_format"][str(category)] = {
+                "rows": int(len(category_rows)),
+                "accuracy": float(accuracy_score(y, p >= 0.5)),
+                "log_loss": float(log_loss(y, p, labels=[0, 1])),
+                "brier": float(brier_score_loss(y, p)),
+                "auc": float(roc_auc_score(y, p)) if y.nunique() == 2 else None,
+            }
     if dataset.startswith("regular_pooled") and "category" in test.columns:
         probability_series = pd.Series(probabilities, index=test.index)
         for category, category_rows in test.groupby("category", sort=True):
