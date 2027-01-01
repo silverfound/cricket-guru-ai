@@ -565,6 +565,107 @@ def _extract_full_commentary(payload):
     return result
 
 
+def _first_json_url(urls):
+    """Try known Cricbuzz match-centre resources and return the first JSON payload."""
+    for url in urls:
+        try:
+            response = requests.get(url, headers=CRICBUZZ_HEADERS, timeout=8)
+            if response.status_code == 200:
+                payload = response.json()
+                if isinstance(payload, (dict, list)) and payload:
+                    return payload, url, response.status_code
+        except (requests.RequestException, ValueError):
+            continue
+    return None, "", None
+
+
+def _walk_dicts(value):
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            yield from _walk_dicts(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _walk_dicts(child)
+
+
+def _extract_playing_xi(payload):
+    """Extract confirmed playing XI only; never promote the full squad/bench to XI."""
+    if not isinstance(payload, (dict, list)):
+        return []
+    found = []
+    seen = set()
+    xi_keys = {"playingxi", "playing11", "playingeleven", "playing_xi", "playing_11"}
+    for obj in _walk_dicts(payload):
+        for key, value in obj.items():
+            if re.sub(r"[^a-z]", "", str(key).lower()) not in xi_keys:
+                continue
+            candidates = value if isinstance(value, list) else _dict_values(value)
+            for player in candidates:
+                if isinstance(player, str):
+                    name = player.strip()
+                    item = {"name": name} if name else None
+                elif isinstance(player, dict):
+                    name = (player.get("name") or player.get("fullName") or
+                            player.get("playerName") or player.get("longName") or "").strip()
+                    item = {
+                        "name": name,
+                        "role": player.get("role") or player.get("specialist") or "",
+                        "captain": bool(player.get("captain") or player.get("isCaptain")),
+                        "keeper": bool(player.get("keeper") or player.get("isKeeper")),
+                    } if name else None
+                else:
+                    item = None
+                if item and item["name"].casefold() not in seen:
+                    seen.add(item["name"].casefold())
+                    found.append(item)
+    return found
+
+
+def _extract_pitch_report(payload):
+    """Return explicit pitch/conditions text only; do not infer a report from venue metadata."""
+    if not isinstance(payload, (dict, list)):
+        return ""
+    preferred = {"pitchreport", "pitchdescription", "pitchcondition", "pitch"}
+    for obj in _walk_dicts(payload):
+        for key, value in obj.items():
+            normal_key = re.sub(r"[^a-z]", "", str(key).lower())
+            if normal_key in preferred and isinstance(value, str) and value.strip():
+                return value.strip()
+            if normal_key in preferred and isinstance(value, dict):
+                for subkey in ("report", "description", "content", "text", "pitchReport"):
+                    text = value.get(subkey)
+                    if isinstance(text, str) and text.strip():
+                        return text.strip()
+    return ""
+
+
+def _cricbuzz_extra_match_data(match_id):
+    """Probe Cricbuzz's match squads and pitch/venue forecast resources."""
+    base = "https://www.cricbuzz.com"
+    squad_payload, squad_url, squad_status = _first_json_url([
+        f"{CRICBUZZ_API_BASE}/teams/{match_id}",
+        f"{CRICBUZZ_API_BASE}/team/{match_id}",
+        f"{base}/api/mcenter/v1/{match_id}/teams",
+    ])
+    pitch_payload, pitch_url, pitch_status = _first_json_url([
+        f"{base}/api/forecast/v1/venueInfo/{match_id}",
+        f"{base}/api/mcenter/forecast/{match_id}",
+    ])
+    xi = _extract_playing_xi(squad_payload)
+    pitch = _extract_pitch_report(pitch_payload)
+    return {
+        "playing_xi": xi,
+        "playing_xi_available": bool(xi),
+        "playing_xi_source": squad_url,
+        "playing_xi_http_status": squad_status,
+        "pitch_report": pitch,
+        "pitch_report_available": bool(pitch),
+        "pitch_report_source": pitch_url,
+        "pitch_report_http_status": pitch_status,
+    }
+
+
 def enrich_cricbuzz_match(match):
     """Attach public Cricbuzz match-centre details without touching candidate artifacts."""
     match_id = str(match.get("id") or "")
@@ -578,6 +679,7 @@ def enrich_cricbuzz_match(match):
         return match
 
     header = live_payload.get("matchHeader") or {}
+    match.update(_cricbuzz_extra_match_data(match_id))
     toss = header.get("tossResults") or {}
     match["data_source"] = "cricbuzz"
     match["details_status"] = "available"
