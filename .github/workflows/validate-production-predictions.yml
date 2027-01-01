@@ -1,6 +1,8 @@
 name: Validate production prediction runtime
 
 on:
+  push:
+    branches: [production/github-actions-pages-predictions]
   pull_request:
     branches: [main]
     paths:
