@@ -25,6 +25,10 @@ DEFAULT_INPUT = Path("data/cricsheet")
 DEFAULT_OUTPUT = Path("data/finalized/regular_checkpoint_states_final.csv")
 DEFAULT_REPORT = Path("data/finalized/regular_checkpoint_states_coverage_v1.json")
 
+class ScorecardMismatch(ValueError):
+    """Cricsheet delivery total differs from the finalized scorecard."""
+
+
 CHECKPOINTS = {
     "ODI": (60, 120, 180, 240, 300),
     "T20I": (36, 60, 90, 120),
@@ -133,7 +137,7 @@ def extract_match_checkpoint_rows(metadata: dict, raw_match: dict) -> list[dict]
     for index, expected_column in enumerate(("first_innings_runs", "second_innings_runs")):
         expected_score = pd.to_numeric(metadata.get(expected_column), errors="coerce")
         if pd.notna(expected_score) and int(expected_score) != innings_results[index]["final_score"]:
-            raise ValueError(
+            raise ScorecardMismatch(
                 f"Scorecard mismatch for match {metadata['match_id']} innings {index + 1}: "
                 f"Cricsheet={innings_results[index]['final_score']} "
                 f"finalized={int(expected_score)}"
@@ -227,6 +231,7 @@ def build_checkpoint_dataset(matches_path: Path, input_dir: Path, output_path: P
     rows = []
     missing_json = []
     skipped = Counter()
+    scorecard_mismatch_samples = []
     for _, row in matches.iterrows():
         match_id = normalize_match_id(row["match_id"])
         raw_path = raw_files.get(match_id)
@@ -236,6 +241,11 @@ def build_checkpoint_dataset(matches_path: Path, input_dir: Path, output_path: P
         try:
             raw_match = json.loads(raw_path.read_text(encoding="utf-8"))
             match_rows = extract_match_checkpoint_rows(row.to_dict(), raw_match)
+        except ScorecardMismatch as exc:
+            skipped["scorecard_mismatch"] += 1
+            if len(scorecard_mismatch_samples) < 20:
+                scorecard_mismatch_samples.append({"match_id": match_id, "reason": str(exc)})
+            continue
         except Exception as exc:
             raise ValueError(f"Failed checkpoint extraction for match {match_id}: {exc}") from exc
         if not match_rows:
@@ -247,6 +257,12 @@ def build_checkpoint_dataset(matches_path: Path, input_dir: Path, output_path: P
         raise FileNotFoundError(
             f"{len(missing_json)} allow-listed matches have no Cricsheet JSON; "
             f"sample={missing_json[:12]}"
+        )
+    mismatch_fraction = skipped["scorecard_mismatch"] / max(1, len(matches))
+    if mismatch_fraction > 0.05:
+        raise ValueError(
+            f"Too many scorecard mismatches for safe checkpoint training: "
+            f"{skipped['scorecard_mismatch']}/{len(matches)} ({mismatch_fraction:.1%})."
         )
     if not rows:
         raise ValueError("No regular checkpoint states were generated.")
@@ -274,6 +290,7 @@ def build_checkpoint_dataset(matches_path: Path, input_dir: Path, output_path: P
         "checkpoint_rows": int(len(result)),
         "excluded_unsupported_results": excluded,
         "skipped": dict(skipped),
+        "scorecard_mismatch_samples": scorecard_mismatch_samples,
         "missing_json": 0,
         "formats": {},
         "gender_counts": result.groupby("gender")["match_id"].nunique().to_dict(),
