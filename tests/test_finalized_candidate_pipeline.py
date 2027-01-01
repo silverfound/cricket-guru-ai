@@ -11,6 +11,7 @@ from scripts.train_finalized_candidate import (
     HUNDRED_REGULAR_ONLY_FIELDS,
     add_hundred_prior_history_features,
     chronological_split,
+    exclude_unsupported_results,
     chronological_train_validation_test_split,
     feature_columns,
     prepare_matrix,
@@ -53,6 +54,18 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         # Same team history cannot cross gender or format boundaries.
         self.assertEqual(by_id.loc["m4", "team1_bat_matches_vs_pace_before"], 0)
         self.assertEqual(by_id.loc["m5", "team1_bat_matches_vs_pace_before"], 0)
+
+    def test_dls_and_tied_super_over_results_are_excluded(self):
+        frame = pd.DataFrame({
+            "match_id": ["dls", "tie", "normal", "super"],
+            "outcome_method": ["D/L", "", "", "Super Over"],
+            "first_innings_runs": [100, 150, 140, 150],
+            "second_innings_runs": [80, 150, 135, 150],
+        })
+        cleaned, report = exclude_unsupported_results(frame)
+        self.assertEqual(cleaned["match_id"].tolist(), ["normal"])
+        self.assertEqual(report["dls_or_revised_target"], 2)
+        self.assertEqual(report["tied_main_innings"], 1)
 
     def test_match_identity_rejects_missing_format_gender_or_ground(self):
         valid = pd.DataFrame({
