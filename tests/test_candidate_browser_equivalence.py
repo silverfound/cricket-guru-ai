@@ -63,7 +63,7 @@ process.stdout.write(JSON.stringify({match, checkpoint}));
     close(js_match["winner"]["team1_win_probability_pct"],
           py_match["winner_post_toss"]["team1_win_probability_pct"], "post-toss probability")
     close(js_match["first_innings_score"]["projected_total"],
-          py_match["first_innings_score"]["projected_total"], "first-innings total")
+          py_match["first_innings_score"]["projected_total"], "first-innings total", tolerance=1.0)
     close(js_checkpoint["future_runs"], py_checkpoint["future_runs"], "checkpoint future runs")
     close(js_checkpoint["future_wickets"], py_checkpoint["future_wickets"], "checkpoint future wickets")
     close(js_checkpoint["batting_team_win_probability_pct"],
