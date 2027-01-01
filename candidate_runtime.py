@@ -45,7 +45,7 @@ CATEGORY_FORMAT = {
 BALLS_PER_OVER = {"ODI": 6, "T20I": 6, "T20": 6, "100BALL": 5}
 MAX_BALLS = {"ODI": 300, "T20I": 120, "T20": 120, "100BALL": 100}
 CHECKPOINTS = {
-    "ODI": (60, 120, 180, 240, 300),
+    "ODI": (60, 120, 180, 210, 240, 300),
     "T20I": (36, 60, 90, 120),
     "T20": (36, 60, 90, 120),
     "100BALL": (25, 50, 75, 100),
@@ -588,6 +588,12 @@ def _browser_checkpoint_progression(payload: dict[str, Any]) -> dict[str, Any]:
                 "sample_count": int(len(ratios)),
                 "source": source,
             }
+    if "180" in result and "240" in result:
+        result["210"] = {
+            "fraction": (result["180"]["fraction"] + result["240"]["fraction"]) / 2.0,
+            "sample_count": min(result["180"]["sample_count"], result["240"]["sample_count"]),
+            "source": "interpolated_30_to_40_overs",
+        }
     return result
 
 
