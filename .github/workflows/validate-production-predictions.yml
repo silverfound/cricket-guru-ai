@@ -56,7 +56,7 @@ jobs:
       - name: Smoke-test existing trained inference runtime (no training)
         run: |
           python - <<'PY'
-          from candidate_runtime import predict_match
+          from candidate_runtime import build_browser_feature_context, predict_match
           result = predict_match({
               "team1": "India", "team2": "Australia", "category": "ODI",
               "gender": "male", "format_type": "ODI",
@@ -67,5 +67,14 @@ jobs:
           assert result.get("status") == "ok", result
           assert "winner_pre_toss" in result and "winner_post_toss" in result
           assert "first_innings_score" in result
-          print("Existing trained runtime smoke test passed; no training was run.")
+          context = build_browser_feature_context({
+              "team1": "India", "team2": "Australia", "category": "ODI",
+              "gender": "male", "format_type": "ODI",
+              "venue": "Melbourne Cricket Ground, Melbourne",
+              "match_date": "2027-01-02", "competition": "International",
+              "event_name": "ODI",
+          })
+          assert len(context["scenarios"]) == 4
+          assert context["pre_toss_row"]
+          print("Existing trained runtime and browser feature-context smoke tests passed; no training was run.")
           PY
