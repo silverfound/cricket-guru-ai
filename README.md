@@ -85,3 +85,12 @@ Production inference is separated from the Render data service:
 - The workflow publishes a static snapshot to GitHub Pages at `data/matches.json`. Live matches receive current predictions; upcoming matches are limited to the next 24 hours; finished matches are retained without predictions.
 - No training command is run by this workflow. It only loads the already-trained candidate artifacts.
 - The app's static Pages integration and browser-side manual checkpoint prediction are a separate app-integration step; this workflow does not change model artifacts or train new models.
+
+
+### Google Apps Script trigger
+
+- Create a standalone Google Apps Script project and paste `google-apps-script/production-trigger.gs`.
+- Add a fine-grained GitHub token as Script Property `GITHUB_TOKEN` (repository Actions read/write permission; never commit the token).
+- Run `installOneMinuteProductionTrigger()` once. The trigger checks for an active run before dispatching, so it does not intentionally queue duplicate work.
+- Apps Script time triggers are best-effort, not an exact real-time clock. GitHub Actions queue time and execution time also apply.
+- The workflow's five-minute schedule remains a fallback until the one-minute external trigger is configured and verified.
