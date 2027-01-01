@@ -18,6 +18,9 @@ class CandidateRuntimeTests(unittest.TestCase):
         sample = rows.iloc[-1]
         max_date = pd.to_datetime(rows["date"], errors="coerce").max()
         match_date = (max_date + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+        def clean(value, default="UNMAPPED"):
+            return default if pd.isna(value) or not str(value).strip() else str(value).strip()
+
         return {
             "team1": str(sample["team1"]),
             "team2": str(sample["team2"]),
@@ -25,9 +28,9 @@ class CandidateRuntimeTests(unittest.TestCase):
             "gender": gender,
             "format_type": str(sample["format"]),
             "venue": str(sample["venue"]),
-            "competition": str(sample.get("competition") or "UNMAPPED"),
-            "event_name": str(sample.get("event_name") or "UNMAPPED"),
-            "source_city": str(sample.get("source_city") or ""),
+            "competition": clean(sample.get("competition")),
+            "event_name": clean(sample.get("event_name")),
+            "source_city": clean(sample.get("source_city"), ""),
             "match_date": match_date,
             "first_innings_batting_team": str(sample["team1"]),
         }

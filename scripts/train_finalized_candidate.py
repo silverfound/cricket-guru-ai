@@ -650,11 +650,9 @@ def feature_columns(
     # Regular V4 history fields remain quarantined until their provenance is
     # verified. Hundred may use only the separately rebuilt strict-prior fields.
     if dataset is None:
-        dataset = (
-            "hundred"
-            if "team1_prior_matches_before" in df.columns
-            else "regular"
-        )
+        # Default to regular. Hundred must be explicitly identified; a shared
+        # column name alone is not reliable evidence of dataset identity.
+        dataset = "regular"
     active_pre = [
         c for c in PRE_TOSS_FEATURES
         if c not in QUARANTINED_V4_HISTORY_FEATURES

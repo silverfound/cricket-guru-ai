@@ -1,5 +1,6 @@
 import unittest
 
+import numpy as np
 import pandas as pd
 
 from scripts.build_team_pace_spin_history import build_team_pace_spin_history

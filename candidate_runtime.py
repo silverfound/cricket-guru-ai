@@ -52,7 +52,16 @@ CHECKPOINTS = {
 
 
 def _norm(value: Any) -> str:
-    return str(value or "").strip().casefold()
+    if value is None or pd.isna(value):
+        return ""
+    return str(value).strip().casefold()
+
+
+def _clean_text(value: Any, default: str = "UNMAPPED") -> str:
+    if value is None or pd.isna(value):
+        return default
+    text = str(value).strip()
+    return default if not text or text.casefold() in {"nan", "none", "null"} else text
 
 
 def _dataset_label(category: str) -> str:
@@ -66,12 +75,12 @@ def _group_label(category: str, gender: str) -> str:
 
 
 def _validate_identity(payload: dict[str, Any]) -> dict[str, Any]:
-    category = str(payload.get("category") or "").strip().upper()
-    gender = str(payload.get("gender") or "").strip().lower()
-    format_type = str(payload.get("format_type") or "").strip().upper()
-    team1 = str(payload.get("team1") or "").strip()
-    team2 = str(payload.get("team2") or "").strip()
-    venue = str(payload.get("venue") or "").strip()
+    category = _clean_text(payload.get("category"), "").upper()
+    gender = _clean_text(payload.get("gender"), "").lower()
+    format_type = _clean_text(payload.get("format_type"), "").upper()
+    team1 = _clean_text(payload.get("team1"), "")
+    team2 = _clean_text(payload.get("team2"), "")
+    venue = _clean_text(payload.get("venue"), "")
     match_date = pd.to_datetime(payload.get("match_date"), errors="coerce")
 
     if category not in CATEGORY_FORMAT:
@@ -97,8 +106,9 @@ def _validate_identity(payload: dict[str, Any]) -> dict[str, Any]:
         "team2": team2,
         "venue": venue,
         "match_date": match_date.normalize(),
-        "competition": str(payload.get("competition") or "UNMAPPED").strip() or "UNMAPPED",
-        "event_name": str(payload.get("event_name") or "UNMAPPED").strip() or "UNMAPPED",
+        "competition": _clean_text(payload.get("competition")),
+        "event_name": _clean_text(payload.get("event_name")),
+        "source_city": _clean_text(payload.get("source_city"), ""),
     }
 
 
@@ -394,7 +404,10 @@ def _winner_prediction(row: pd.Series, category: str, gender: str, stage: str) -
     model, metadata = _load_model(str(model_path), str(metadata_path))
     x = _model_input(model, metadata, row.to_dict())
     raw_probability = float(model.predict_proba(x)[0, 1])
-    elo_probability = float(elo_probability_from_diff(float(row.get("elo_diff_before", 0.0) or 0.0)))
+    elo_diff = pd.to_numeric(pd.Series([row.get("elo_diff_before")]), errors="coerce").iloc[0]
+    if pd.isna(elo_diff):
+        elo_diff = 0.0
+    elo_probability = float(elo_probability_from_diff(float(elo_diff)))
     model_weight = float(metadata.get("elo_blend_model_weight", 1.0))
     probability = model_weight * raw_probability + (1.0 - model_weight) * elo_probability
     holdout = {
