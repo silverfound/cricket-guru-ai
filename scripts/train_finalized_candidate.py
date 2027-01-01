@@ -230,7 +230,14 @@ def add_strict_prior_scoring_history(df: pd.DataFrame) -> pd.DataFrame:
         return [entry for entry in rows if cutoff <= entry[0] < current_date]
 
     def is_true(value):
-        return str(value).strip().lower() in {"true", "1", "yes", "y"}
+        if isinstance(value, (bool, np.bool_)):
+            return bool(value)
+        if pd.isna(value):
+            return False
+        try:
+            return float(value) == 1.0
+        except (TypeError, ValueError):
+            return str(value).strip().lower() in {"true", "yes", "y"}
 
     for match_date, day in out.groupby("_parsed_date", sort=True):
         # Freeze every same-day feature before updating any historical state.
@@ -647,9 +654,17 @@ def orient_to_first_batting_team(df: pd.DataFrame, target_innings: int = 1) -> p
     out = df.copy()
     if "team1_batted_first" not in out.columns:
         raise ValueError("Score training requires team1_batted_first.")
-    team1_first = out["team1_batted_first"].astype("string").str.strip().str.lower().isin(
-        {"true", "1", "yes"}
-    )
+    def _bool_flag(value):
+        if isinstance(value, (bool, np.bool_)):
+            return bool(value)
+        if pd.isna(value):
+            return False
+        try:
+            return float(value) == 1.0
+        except (TypeError, ValueError):
+            return str(value).strip().lower() in {"true", "yes", "y"}
+
+    team1_first = out["team1_batted_first"].map(_bool_flag)
     # If predicting innings 1, team1 must be the first-innings batting side.
     # If predicting innings 2, team1 must be the chasing/second-innings side.
     mask = ~team1_first if target_innings == 1 else team1_first
