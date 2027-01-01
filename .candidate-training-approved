@@ -1,1 +1,2 @@
-User explicitly authorized isolated Cricket Guru AI candidate training on 2027-01-01. Train only on the research branch; do not modify production models or main.
+User-approved isolated candidate training gate for the new Cricket Guru AI prediction engine.
+Training must remain on this research branch; do not modify main or production model files.
