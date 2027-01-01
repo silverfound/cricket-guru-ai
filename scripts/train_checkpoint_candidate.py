@@ -99,6 +99,7 @@ def load_checkpoint_states(path, expected_format=None):
     if df.columns.duplicated().any():
         raise ValueError(f"{path}: duplicate columns.")
     df = df.copy()
+    df["match_id"] = df["match_id"].astype(str).str.strip()
     df["_parsed_date"] = pd.to_datetime(df["date"], errors="coerce")
     if df["_parsed_date"].isna().any():
         raise ValueError(f"{path}: invalid checkpoint dates.")
