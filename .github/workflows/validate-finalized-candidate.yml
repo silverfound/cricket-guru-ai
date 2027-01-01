@@ -1,4 +1,4 @@
-name: Validate and Train Isolated Candidate
+name: Validate Isolated Candidate (Training Requires Manual Approval)
 
 on:
   push:
@@ -10,12 +10,20 @@ on:
       - "scripts/diagnose_feature_ablation.py"
       - "tests/test_finalized_candidate_pipeline.py"
       - ".github/workflows/validate-finalized-candidate.yml"
+  workflow_dispatch:
+    inputs:
+      run_training:
+        description: "Explicitly approve isolated candidate training"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   readiness-and-tests:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,6 +44,7 @@ jobs:
         run: python scripts/train_finalized_candidate.py
 
   train-isolated-candidates:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_training == true
     needs: readiness-and-tests
     runs-on: ubuntu-latest
     timeout-minutes: 60
