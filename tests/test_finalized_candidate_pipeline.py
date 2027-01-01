@@ -98,6 +98,26 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         self.assertEqual(result.loc[1, "team1"], "B")
         self.assertEqual(result.loc[1, "h2h_team1_win_pct_before"], 0.75)
 
+    def test_score_training_orientation_supports_second_innings_batting_side(self):
+        frame = pd.DataFrame({
+            "team1": ["A", "B"],
+            "team2": ["B", "A"],
+            "team1_batted_first": [True, False],
+            "team1_strength_before": [0.4, 0.7],
+            "team2_strength_before": [0.8, 0.3],
+            "h2h_team1_win_pct_before": [0.25, 0.75],
+            "toss_win_team1": [1, 0],
+            "toss_bat_team1": [1, 0],
+        })
+        result = orient_to_first_batting_team(frame, target_innings=2)
+        self.assertEqual(result.loc[0, "team1"], "B")
+        self.assertEqual(result.loc[0, "team2"], "A")
+        self.assertEqual(result.loc[0, "team1_strength_before"], 0.8)
+        self.assertEqual(result.loc[0, "h2h_team1_win_pct_before"], 0.75)
+        self.assertFalse(result["team1_batted_first"].any())
+        self.assertEqual(result.loc[1, "team1"], "B")
+        self.assertEqual(result.loc[1, "h2h_team1_win_pct_before"], 0.75)
+
     def test_match_identity_rejects_missing_format_gender_or_ground(self):
         valid = pd.DataFrame({
             "team1": ["India"], "team2": ["Australia"],
