@@ -25,7 +25,34 @@ jobs:
           python - <<'PY'
           import json
           import sys
-          from scraper import enrich_cricbuzz_match
+          from scraper import enrich_cricbuzz_match, _cricbuzz_json, fetch_all_matches
+
+          score_payload = _cricbuzz_json("scorecard/148382") or {}
+          innings_ids = [
+              item.get("inningsId") for item in (score_payload.get("scoreCard") or [])
+              if item.get("inningsId") is not None
+          ]
+          commentary_checks = []
+          for innings_id in innings_ids:
+              payload = _cricbuzz_json(f"148382/full-commentary/{innings_id}")
+              commentary_checks.append({
+                  "innings_id": innings_id,
+                  "keys": sorted(payload.keys()) if isinstance(payload, dict) else [],
+                  "top_level_lists": {
+                      key: len(value) for key, value in (payload or {}).items()
+                      if isinstance(value, list)
+                  } if isinstance(payload, dict) else {}
+              })
+          print("FULL_COMMENTARY_ENDPOINTS", json.dumps(commentary_checks))
+
+          current_matches = fetch_all_matches(force=True)
+          print("CURRENT_FEED", json.dumps({
+              "total": len(current_matches),
+              "live": sum(1 for item in current_matches if item.get("category") == "live"),
+              "upcoming": sum(1 for item in current_matches if item.get("category") == "upcoming"),
+              "finished": sum(1 for item in current_matches if item.get("category") == "finished"),
+              "cricbuzz_enriched": sum(1 for item in current_matches if item.get("data_source") == "cricbuzz" and item.get("details_status") == "available")
+          }))
 
           match = {
               "id": "148382",
