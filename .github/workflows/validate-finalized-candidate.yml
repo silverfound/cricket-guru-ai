@@ -10,6 +10,7 @@ on:
       - "scripts/diagnose_feature_ablation.py"
       - "tests/test_finalized_candidate_pipeline.py"
       - ".github/workflows/validate-finalized-candidate.yml"
+      - ".candidate-training-approved"
   workflow_dispatch:
     inputs:
       run_training:
@@ -44,7 +45,9 @@ jobs:
         run: python scripts/train_finalized_candidate.py
 
   train-isolated-candidates:
-    if: github.event_name == 'workflow_dispatch' && inputs.run_training == true
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.run_training == true) ||
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[approved-candidate-training]'))
     needs: readiness-and-tests
     runs-on: ubuntu-latest
     timeout-minutes: 60
