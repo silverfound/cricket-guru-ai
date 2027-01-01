@@ -29,6 +29,10 @@ on:
         type: boolean
         default: false
 
+concurrency:
+  group: isolated-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
