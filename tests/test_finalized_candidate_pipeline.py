@@ -11,6 +11,7 @@ from scripts.train_finalized_candidate import (
     HUNDRED_REGULAR_ONLY_FIELDS,
     add_hundred_prior_history_features,
     add_strict_prior_scoring_history,
+    add_strict_prior_team_history_features,
     chronological_split,
     exclude_unsupported_results,
     orient_to_first_batting_team,
@@ -257,6 +258,45 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         self.assertEqual(result.loc[2, "team1_bat_first_avg_strict_before"], 160.0)
         self.assertEqual(result.loc[2, "team2_bat_first_avg_strict_before"], 180.0)
         self.assertTrue(pd.isna(result.loc[2, "team1_bat_second_avg_strict_before"]))
+
+    def test_strict_team_form_h2h_venue_and_elo_use_prior_dates_only(self):
+        raw = pd.DataFrame({
+            "_parsed_date": pd.to_datetime([
+                "2024-01-01", "2024-01-01", "2024-01-02"
+            ]),
+            "category": ["T20_LEAGUE"] * 3,
+            "format": ["T20"] * 3,
+            "gender": ["male"] * 3,
+            "team1": ["A", "A", "A"],
+            "team2": ["B", "C", "B"],
+            "winner": ["A", "A", "B"],
+            "venue": ["Ground X", "Ground Y", "Ground X"],
+            "competition": ["League A"] * 3,
+            "team1_batted_first": [True, True, False],
+            "first_innings_runs": [160, 150, 170],
+            "second_innings_runs": [140, 145, 155],
+        })
+        result = add_strict_prior_team_history_features(raw)
+
+        # The second fixture on Jan 1 cannot see the first Jan 1 fixture.
+        self.assertTrue(pd.isna(result.loc[1, "team1_recent_win_pct_5_strict_before"]))
+        self.assertEqual(result.loc[1, "team1_elo_before"], 1500.0)
+        self.assertEqual(result.loc[1, "h2h_matches_5_strict_before"], 0.0)
+
+        # Jan 2 sees both prior wins for A, but only one prior head-to-head vs B.
+        self.assertEqual(result.loc[2, "team1_recent_win_pct_5_strict_before"], 1.0)
+        self.assertEqual(result.loc[2, "team1_win_pct_3m_strict_before"], 1.0)
+        self.assertEqual(result.loc[2, "team1_matches_3m_strict_before"], 2.0)
+        self.assertEqual(result.loc[2, "team1_venue_win_pct_strict_before"], 1.0)
+        self.assertEqual(result.loc[2, "team1_venue_matches_strict_before"], 1.0)
+        self.assertEqual(result.loc[2, "team1_competition_win_pct_strict_before"], 1.0)
+        self.assertEqual(result.loc[2, "team1_runs_for_avg_5_strict_before"], 155.0)
+        self.assertEqual(result.loc[2, "team1_bat_first_win_pct_strict_before"], 1.0)
+        self.assertEqual(result.loc[2, "h2h_team1_win_pct_5_strict_before"], 1.0)
+        self.assertEqual(result.loc[2, "h2h_matches_5_strict_before"], 1.0)
+        self.assertGreater(result.loc[2, "team1_elo_before"], 1500.0)
+        self.assertLess(result.loc[2, "team2_elo_before"], 1500.0)
+
 
     def test_regular_schema_requires_all_audited_features(self):
         frame = pd.DataFrame(columns=PRE_TOSS_FEATURES + POST_TOSS_FEATURES)
