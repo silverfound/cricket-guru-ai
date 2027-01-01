@@ -2,7 +2,17 @@ name: Validate production prediction runtime
 
 on:
   push:
-    branches: [production/github-actions-pages-predictions]
+    branches: [main, production/github-actions-pages-predictions]
+    paths:
+      - "main.py"
+      - "candidate_runtime.py"
+      - "scraper.py"
+      - "scripts/**"
+      - "artifacts/candidates/**"
+      - "data/model_ready/**"
+      - "tests/test_candidate_app_integration.py"
+      - ".github/workflows/production-predictions.yml"
+      - ".github/workflows/validate-production-predictions.yml"
   pull_request:
     branches: [main]
     paths:
@@ -12,6 +22,7 @@ on:
       - "scripts/**"
       - "artifacts/candidates/**"
       - "data/model_ready/**"
+      - "tests/test_candidate_app_integration.py"
       - ".github/workflows/production-predictions.yml"
       - ".github/workflows/validate-production-predictions.yml"
 
@@ -36,6 +47,8 @@ jobs:
       - name: Compile data service and production publisher
         run: |
           python -m py_compile main.py scraper.py candidate_runtime.py scripts/publish_production_snapshot.py
+      - name: Run data-only service integration tests
+        run: python -m unittest tests/test_candidate_app_integration.py -v
       - name: Smoke-test the existing trained inference runtime (no training)
         run: |
           python - <<'PY'
