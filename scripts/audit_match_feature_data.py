@@ -155,8 +155,6 @@ def main():
     out.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))
 
-if __name__ == "__main__":
-    main()
 
 
 PLAYER_DATASETS = {
@@ -255,3 +253,6 @@ def player_coverage_audit():
             "identity_policy": "Name+gender keys remain provisional; no automatic merges."
         }
     return output
+
+if __name__ == "__main__":
+    main()
