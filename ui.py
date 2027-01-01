@@ -417,6 +417,7 @@ async function openDetail(idx) {
   const m = currentMatch;
   document.getElementById("d-title").innerText = `${m.team1} vs ${m.team2}`;
   document.getElementById("d-sub").innerText = `${m.format} • ${m.venue || "Venue TBA"} • ${formatLocalTime(m)}`;
+  renderCricbuzzMatchData(m);
 
   if (m.category === "finished") {
     clearState(String(m.id));
