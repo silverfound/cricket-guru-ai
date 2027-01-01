@@ -1,6 +1,6 @@
 import unittest
 
-from main import app, _candidate_payload
+from main import app, CandidateMatchRequest, _candidate_payload
 from ui import UI_HTML
 
 
@@ -30,6 +30,15 @@ class CandidateAppIntegrationTests(unittest.TestCase):
         payload = _candidate_payload(match)
         self.assertNotIn("toss_winner", payload)
         self.assertNotIn("first_innings_batting_team", payload)
+
+    def test_match_status_fields_are_preserved_for_runtime_safety(self):
+        request = CandidateMatchRequest(
+            team1="India", team2="Australia", category="T20I", gender="male",
+            format_type="T20I", venue="Melbourne", match_date="2025-01-01",
+            status="DLS revised target", state="In Progress",
+        )
+        self.assertEqual(request.status, "DLS revised target")
+        self.assertEqual(request.state, "In Progress")
 
     def test_homepage_uses_candidate_endpoints(self):
         self.assertIn("/candidate/predict", UI_HTML)
