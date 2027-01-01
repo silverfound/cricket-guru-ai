@@ -133,11 +133,21 @@ def enrich(matches):
     for m in matches:
         fmt = m["format"] or "T20"
         venue = m["venue"] or "default"
+        toss_winner = m.get("toss_winner") or None
+        toss_decision = m.get("toss_decision") or None
+        first_bat = None
+        if toss_winner in (m["team1"], m["team2"]) and toss_decision in ("bat", "bowl"):
+            other_team = m["team2"] if toss_winner == m["team1"] else m["team1"]
+            first_bat = toss_winner if toss_decision == "bat" else other_team
+
         pred = calculate_prediction(
             team1=m["team1"],
             team2=m["team2"],
             format_type=fmt,
-            venue=venue
+            venue=venue,
+            toss_winner=toss_winner,
+            toss_decision=toss_decision,
+            first_innings_batting_team=first_bat
         )
         mc = dict(m)
         mc["auto_prediction"] = pred
