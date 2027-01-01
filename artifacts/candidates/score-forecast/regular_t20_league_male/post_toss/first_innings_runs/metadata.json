@@ -13,45 +13,45 @@
   "test_first_date": "2024-10-06",
   "validation_cutoff_date": "2023-05-26",
   "test_cutoff_date": "2024-10-06",
-  "best_iteration": 32,
-  "saved_estimators": 32,
+  "best_iteration": 41,
+  "saved_estimators": 41,
   "selected_feature_variant": "history_without_team_venue_labels",
-  "selected_prediction_mode": "venue_residual",
-  "residual_mode": true,
-  "baseline_feature": "venue_first_innings_avg_backoff_strict_before",
-  "baseline_fallback_value": 164.5099747764274,
+  "selected_prediction_mode": "direct",
+  "residual_mode": false,
+  "baseline_feature": null,
+  "baseline_fallback_value": null,
   "validation_variant_metrics": [
     {
       "variant": "full_audited",
       "mode": "direct",
       "residual_mode": false,
       "baseline_feature": null,
-      "best_iteration": 27,
-      "validation_mae": 26.53809986057105
+      "best_iteration": 45,
+      "validation_mae": 26.34507180671762
     },
     {
       "variant": "full_audited",
       "mode": "venue_residual",
       "residual_mode": true,
       "baseline_feature": "venue_first_innings_avg_backoff_strict_before",
-      "best_iteration": 11,
-      "validation_mae": 26.686620301908544
+      "best_iteration": 8,
+      "validation_mae": 26.701367449953985
     },
     {
       "variant": "history_without_team_venue_labels",
       "mode": "direct",
       "residual_mode": false,
       "baseline_feature": null,
-      "best_iteration": 64,
-      "validation_mae": 26.337545430902843
+      "best_iteration": 41,
+      "validation_mae": 26.17358831804776
     },
     {
       "variant": "history_without_team_venue_labels",
       "mode": "venue_residual",
       "residual_mode": true,
       "baseline_feature": "venue_first_innings_avg_backoff_strict_before",
-      "best_iteration": 32,
-      "validation_mae": 26.280039094720248
+      "best_iteration": 48,
+      "validation_mae": 26.340866257199956
     }
   ],
   "features": [
@@ -64,26 +64,6 @@
     "team2_strength_before",
     "team1_recent_form_5_before",
     "team2_recent_form_5_before",
-    "team1_bat_first_avg_before",
-    "team1_bat_second_avg_before",
-    "team2_bat_first_avg_before",
-    "team2_bat_second_avg_before",
-    "team1_bat_first_win_pct_before",
-    "team1_bat_second_win_pct_before",
-    "team2_bat_first_win_pct_before",
-    "team2_bat_second_win_pct_before",
-    "team1_venue_win_pct_before",
-    "team2_venue_win_pct_before",
-    "team1_prior_bowl_matches_before",
-    "team1_prior_bowl_wickets_before",
-    "team1_prior_team_bowling_avg_before",
-    "team1_prior_team_bowling_economy_before",
-    "team1_prior_team_bowling_strike_rate_before",
-    "team2_prior_bowl_matches_before",
-    "team2_prior_bowl_wickets_before",
-    "team2_prior_team_bowling_avg_before",
-    "team2_prior_team_bowling_economy_before",
-    "team2_prior_team_bowling_strike_rate_before",
     "venue_first_innings_avg_strict_before",
     "venue_second_innings_avg_strict_before",
     "venue_first_innings_avg_3m_strict_before",
@@ -140,6 +120,8 @@
     "team2_bowl_avg_vs_spin_before",
     "team2_bowl_strike_rate_vs_spin_before",
     "team2_bowl_matches_vs_spin_before",
+    "team1_prior_matches_before",
+    "team2_prior_matches_before",
     "team1_recent_win_pct_5_strict_before",
     "team2_recent_win_pct_5_strict_before",
     "team1_recent_win_pct_10_strict_before",
@@ -185,6 +167,16 @@
     "team1_elo_before",
     "team2_elo_before",
     "elo_diff_before",
+    "team1_bowling_matches_strict_before",
+    "team2_bowling_matches_strict_before",
+    "team1_bowling_wickets_strict_before",
+    "team2_bowling_wickets_strict_before",
+    "team1_bowling_average_strict_before",
+    "team2_bowling_average_strict_before",
+    "team1_bowling_economy_strict_before",
+    "team2_bowling_economy_strict_before",
+    "team1_bowling_strike_rate_strict_before",
+    "team2_bowling_strike_rate_strict_before",
     "toss_win_team1",
     "toss_decision",
     "team1_batted_first",
@@ -200,22 +192,16 @@
     "toss_decision"
   ],
   "holdout": {
-    "mae": 27.492057055126775,
-    "rmse": 34.39971641042742,
-    "r2": 0.07923520329964384,
+    "mae": 27.797119282827563,
+    "rmse": 34.679097722944974,
+    "r2": 0.06421827148154535,
     "baseline_mae": 29.350554693705206,
     "baseline_rmse": 36.692674158949956
   },
-  "venue_baseline_holdout": {
-    "mae": 28.171091011056905,
-    "rmse": 35.08354237197887,
-    "r2": 0.04226390125225821,
-    "baseline_mae": 29.350554693705206,
-    "baseline_rmse": 36.692674158949956
-  },
+  "venue_baseline_holdout": null,
   "baseline_mean_runs": 164.5099747764274,
   "evaluation_protocol": "feature and direct-vs-residual mode selected on validation MAE; final refit on train+validation; chronological holdout scored once",
   "team_orientation": "team1 is target-innings batting side; toss features used only in post-toss stage",
   "target_availability": "score target only; current match result not used as a feature",
-  "prediction_contract": "venue baseline + predicted residual"
+  "prediction_contract": "direct score prediction"
 }

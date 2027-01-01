@@ -1,10 +1,10 @@
 {
   "dataset": "hundred_female",
   "stage": "pre_toss",
-  "selected_feature_variant": "history_without_team_venue_labels",
+  "selected_feature_variant": "full_audited",
   "selected_hyperparameter_config": "regularized",
   "selected_hyperparameters": {
-    "n_estimators": 15,
+    "n_estimators": 42,
     "learning_rate": 0.025,
     "max_depth": 3,
     "num_leaves": 7,
@@ -14,41 +14,41 @@
     "subsample": 0.8,
     "colsample_bytree": 0.8
   },
-  "selected_validation_log_loss": 0.6882256434192073,
-  "selected_validation_brier": 0.24754909796093325,
-  "selected_validation_accuracy": 0.5714285714285714,
+  "selected_validation_log_loss": 0.6781802609994515,
+  "selected_validation_brier": 0.2425578188980482,
+  "selected_validation_accuracy": 0.6190476190476191,
   "validation_variant_metrics": [
     {
       "variant": "full_audited",
       "config": "standard",
-      "best_iteration": 5,
-      "log_loss": 0.6979683823338532,
-      "brier": 0.25238933812250935,
+      "best_iteration": 2,
+      "log_loss": 0.6848305563443864,
+      "brier": 0.24585716418997286,
       "accuracy": 0.5238095238095238
     },
     {
       "variant": "full_audited",
       "config": "regularized",
-      "best_iteration": 41,
-      "log_loss": 0.6887014611343625,
-      "brier": 0.24779232736530682,
-      "accuracy": 0.5714285714285714
+      "best_iteration": 42,
+      "log_loss": 0.6781802609994515,
+      "brier": 0.2425578188980482,
+      "accuracy": 0.6190476190476191
     },
     {
       "variant": "history_without_team_venue_labels",
       "config": "standard",
-      "best_iteration": 6,
-      "log_loss": 0.6957762922185995,
-      "brier": 0.2513001114400163,
-      "accuracy": 0.5714285714285714
+      "best_iteration": 2,
+      "log_loss": 0.6896766510014951,
+      "brier": 0.24826861709414513,
+      "accuracy": 0.5238095238095238
     },
     {
       "variant": "history_without_team_venue_labels",
       "config": "regularized",
-      "best_iteration": 15,
-      "log_loss": 0.6882256434192073,
-      "brier": 0.24754909796093325,
-      "accuracy": 0.5714285714285714
+      "best_iteration": 38,
+      "log_loss": 0.6790429860731858,
+      "brier": 0.24298698772333244,
+      "accuracy": 0.6666666666666666
     }
   ],
   "rows_total": 176,
@@ -67,9 +67,9 @@
   "auc": 0.6493055555555556,
   "raw_model_holdout": {
     "accuracy": 0.6666666666666666,
-    "log_loss": 0.6564715761430349,
-    "brier": 0.23175876081639812,
-    "auc": 0.65625
+    "log_loss": 0.6437276248433355,
+    "brier": 0.22564426642883173,
+    "auc": 0.6631944444444444
   },
   "elo_baseline_holdout": {
     "accuracy": 0.5833333333333334,
@@ -84,33 +84,17 @@
   "baseline_accuracy": 0.6666666666666666,
   "baseline_log_loss": 0.6757141131310491,
   "baseline_brier": 0.24129251700680276,
-  "best_iteration": 15,
-  "final_refit_n_estimators": 15,
+  "best_iteration": 42,
+  "final_refit_n_estimators": 42,
   "features": [
+    "team1",
+    "team2",
+    "venue",
+    "source_city",
     "team1_strength_before",
     "team2_strength_before",
     "team1_recent_form_5_before",
     "team2_recent_form_5_before",
-    "team1_bat_first_avg_before",
-    "team1_bat_second_avg_before",
-    "team2_bat_first_avg_before",
-    "team2_bat_second_avg_before",
-    "team1_bat_first_win_pct_before",
-    "team1_bat_second_win_pct_before",
-    "team2_bat_first_win_pct_before",
-    "team2_bat_second_win_pct_before",
-    "team1_venue_win_pct_before",
-    "team2_venue_win_pct_before",
-    "team1_prior_bowl_matches_before",
-    "team1_prior_bowl_wickets_before",
-    "team1_prior_team_bowling_avg_before",
-    "team1_prior_team_bowling_economy_before",
-    "team1_prior_team_bowling_strike_rate_before",
-    "team2_prior_bowl_matches_before",
-    "team2_prior_bowl_wickets_before",
-    "team2_prior_team_bowling_avg_before",
-    "team2_prior_team_bowling_economy_before",
-    "team2_prior_team_bowling_strike_rate_before",
     "venue_first_innings_avg_strict_before",
     "venue_second_innings_avg_strict_before",
     "venue_first_innings_avg_3m_strict_before",
@@ -167,6 +151,8 @@
     "team2_bowl_avg_vs_spin_before",
     "team2_bowl_strike_rate_vs_spin_before",
     "team2_bowl_matches_vs_spin_before",
+    "team1_prior_matches_before",
+    "team2_prior_matches_before",
     "team1_recent_win_pct_5_strict_before",
     "team2_recent_win_pct_5_strict_before",
     "team1_recent_win_pct_10_strict_before",
@@ -212,72 +198,85 @@
     "team1_elo_before",
     "team2_elo_before",
     "elo_diff_before",
+    "team1_bowling_matches_strict_before",
+    "team2_bowling_matches_strict_before",
+    "team1_bowling_wickets_strict_before",
+    "team2_bowling_wickets_strict_before",
+    "team1_bowling_average_strict_before",
+    "team2_bowling_average_strict_before",
+    "team1_bowling_economy_strict_before",
+    "team2_bowling_economy_strict_before",
+    "team1_bowling_strike_rate_strict_before",
+    "team2_bowling_strike_rate_strict_before",
     "h2h_team1_win_pct_before",
     "h2h_matches_before",
-    "venue_matches_before",
-    "team1_prior_matches_before",
-    "team2_prior_matches_before"
+    "venue_matches_before"
   ],
-  "categorical_features": [],
+  "categorical_features": [
+    "team1",
+    "team2",
+    "venue",
+    "source_city"
+  ],
   "top_feature_importance": [
     {
       "feature": "team1_bat_sr_vs_spin_before",
-      "importance": 10
-    },
-    {
-      "feature": "team1_bat_second_win_pct_before",
-      "importance": 9
+      "importance": 18
     },
     {
       "feature": "team2_bat_second_avg_strict_before",
-      "importance": 3
+      "importance": 12
     },
     {
       "feature": "team1_win_pct_3m_strict_before",
-      "importance": 3
+      "importance": 11
     },
     {
       "feature": "competition_first_innings_avg_strict_before",
-      "importance": 2
+      "importance": 10
+    },
+    {
+      "feature": "team2_bat_sr_vs_spin_before",
+      "importance": 10
     },
     {
       "feature": "team1_bat_first_avg_strict_before",
-      "importance": 2
+      "importance": 7
+    },
+    {
+      "feature": "team2_bowl_strike_rate_vs_spin_before",
+      "importance": 3
+    },
+    {
+      "feature": "team2_bowling_average_strict_before",
+      "importance": 3
     },
     {
       "feature": "format_first_innings_avg_strict_before",
+      "importance": 2
+    },
+    {
+      "feature": "team1_bowl_strike_rate_vs_spin_before",
+      "importance": 2
+    },
+    {
+      "feature": "competition_second_innings_avg_strict_before",
       "importance": 1
     },
     {
-      "feature": "team1_strength_before",
+      "feature": "team1_bowling_average_strict_before",
+      "importance": 1
+    },
+    {
+      "feature": "team1",
       "importance": 0
     },
     {
-      "feature": "team2_strength_before",
+      "feature": "team2",
       "importance": 0
     },
     {
-      "feature": "team1_recent_form_5_before",
-      "importance": 0
-    },
-    {
-      "feature": "team2_recent_form_5_before",
-      "importance": 0
-    },
-    {
-      "feature": "team1_bat_first_avg_before",
-      "importance": 0
-    },
-    {
-      "feature": "team1_bat_second_avg_before",
-      "importance": 0
-    },
-    {
-      "feature": "team2_bat_first_avg_before",
-      "importance": 0
-    },
-    {
-      "feature": "team2_bat_second_avg_before",
+      "feature": "venue",
       "importance": 0
     }
   ],
