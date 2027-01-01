@@ -242,6 +242,17 @@ def player_feature_coverage(label, train_path):
                 "matched_matches": int(hit),
                 "coverage_pct": round(100 * hit / len(rows), 2) if len(rows) else 0,
             }
+        if "venue" in source.columns:
+            venue_report = {}
+            for venue, rows in train.groupby("venue", dropna=False):
+                ids = set(rows.match_id)
+                hit = len(ids.intersection(source_ids))
+                venue_report[str(venue)] = {
+                    "training_matches": int(len(rows)),
+                    "matched_matches": int(hit),
+                    "coverage_pct": round(100 * hit / len(rows), 2) if len(rows) else 0,
+                }
+            result.setdefault("by_venue", {})[name] = venue_report
     return result
 
 def player_coverage_audit():
