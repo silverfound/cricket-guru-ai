@@ -1,13 +1,17 @@
 """Check browser LightGBM evaluator against the canonical Python runtime."""
 from __future__ import annotations
 
+import gzip
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 from candidate_runtime import build_browser_feature_context, predict_checkpoint, predict_match
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 
 def main() -> None:
@@ -29,8 +33,9 @@ def main() -> None:
         "checkpoint_balls": 36, "score": 52, "wickets": 2,
     }
     py_checkpoint = predict_checkpoint(cp_payload)
-    bundle_path = ROOT / "data" / "candidate_browser_models.json"
-    bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+    bundle_path = ROOT / "data" / "candidate_browser_models.json.gz"
+    with gzip.open(bundle_path, "rt", encoding="utf-8") as handle:
+        bundle = json.load(handle)
     node_script = r"""
 const fs = require('fs');
 require('./scripts/candidate_browser_runtime.js');
