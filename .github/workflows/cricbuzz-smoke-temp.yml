@@ -82,3 +82,5 @@ jobs:
           if not result.get("scorecards"):
               sys.exit("Cricbuzz full scorecard endpoint returned no innings")
           PY
+
+# Trigger smoke test for latest scraper changes.
