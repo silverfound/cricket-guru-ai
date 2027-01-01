@@ -573,30 +573,35 @@ def add_strict_prior_team_history_features(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def load_and_validate(path: Path, label: str) -> pd.DataFrame:
-    if not path.is_file():
-        raise FileNotFoundError(f"{label} dataset missing: {path}")
-    df = pd.read_csv(path)
+def prepare_history_frame(
+    frame: pd.DataFrame, label: str, include_pace_spin: bool = True
+) -> pd.DataFrame:
+    """Apply the exact strict-prior feature pipeline to an in-memory match frame."""
     required = {"match_id", "date", "team1", "team2", "format", "gender", "venue", "winner"}
-    missing = sorted(required - set(df.columns))
+    missing = sorted(required - set(frame.columns))
     if missing:
         raise ValueError(f"{label}: required columns missing: {missing}")
-    if df.columns.duplicated().any():
+    if frame.columns.duplicated().any():
         raise ValueError(f"{label}: duplicate column names.")
-    if df["match_id"].isna().any() or df["match_id"].astype("string").str.strip().eq("").any() or df["match_id"].duplicated().any():
+    if (
+        frame["match_id"].isna().any()
+        or frame["match_id"].astype("string").str.strip().eq("").any()
+        or frame["match_id"].duplicated().any()
+    ):
         raise ValueError(f"{label}: match_id is missing, blank, or duplicated.")
-    validate_match_identity(df, label)
-    dates = pd.to_datetime(df["date"], errors="coerce")
+    validate_match_identity(frame, label)
+    dates = pd.to_datetime(frame["date"], errors="coerce")
     if dates.isna().any():
         raise ValueError(f"{label}: date contains invalid/missing values.")
-    if df["team1"].eq(df["team2"]).any():
+    if frame["team1"].eq(frame["team2"]).any():
         raise ValueError(f"{label}: team1 and team2 are identical in a row.")
-    valid_winner = df["winner"].notna() & (
-        df["winner"].eq(df["team1"]) | df["winner"].eq(df["team2"])
+    valid_winner = frame["winner"].notna() & (
+        frame["winner"].eq(frame["team1"]) | frame["winner"].eq(frame["team2"])
     )
     if not valid_winner.all():
         raise ValueError(f"{label}: winner is missing or outside team1/team2.")
-    df = df.copy()
+
+    df = frame.copy()
     df, unsupported_report = exclude_unsupported_results(df)
     df["_parsed_date"] = pd.to_datetime(df["date"], errors="coerce")
     if df["_parsed_date"].isna().any():
@@ -605,10 +610,21 @@ def load_and_validate(path: Path, label: str) -> pd.DataFrame:
     df = df.sort_values(["_parsed_date", "match_id"], kind="mergesort").reset_index(drop=True)
     if label == "hundred":
         df = add_hundred_prior_history_features(df)
-    df = add_team_pace_spin_history(df, label)
+    if include_pace_spin:
+        df = add_team_pace_spin_history(df, label)
+    else:
+        for column in TEAM_PACE_SPIN_FEATURES:
+            if column not in df.columns:
+                df[column] = np.nan
     df = add_strict_prior_scoring_history(df)
     df = add_strict_prior_team_history_features(df)
     return df
+
+
+def load_and_validate(path: Path, label: str) -> pd.DataFrame:
+    if not path.is_file():
+        raise FileNotFoundError(f"{label} dataset missing: {path}")
+    return prepare_history_frame(pd.read_csv(path), label, include_pace_spin=True)
 
 
 def validate_feature_schema(df: pd.DataFrame, dataset: str) -> None:
