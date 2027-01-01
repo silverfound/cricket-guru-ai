@@ -543,6 +543,64 @@ def _score_prediction(
     }
 
 
+
+def build_browser_feature_context(payload: dict[str, Any]) -> dict[str, Any]:
+    """Build inference-ready feature rows for client-side use of the same trained models.
+
+    Historical features are computed here by the existing strict-prior pipeline.
+    The browser receives only the resulting match/context rows, never raw history.
+    """
+    p = _validate_identity(payload)
+    label = _dataset_label(p["category"])
+    raw = _raw_history(label)
+    scenarios: dict[str, Any] = {}
+    teams = [p["team1"], p["team2"]]
+    for toss_winner in teams:
+        for decision in ("bat", "bowl"):
+            first = toss_winner if decision == "bat" else (
+                teams[1] if _norm(toss_winner) == _norm(teams[0]) else teams[0]
+            )
+            scenario = {
+                **p,
+                "toss_winner": toss_winner,
+                "toss_decision": decision,
+                "first_innings_batting_team": first,
+            }
+            row = build_prediction_row(scenario)
+            match_frame = pd.DataFrame([row.to_dict()])
+            selected = feature_columns(match_frame, post_toss=True, dataset=label)
+            oriented_rows = {}
+            for innings, batting in ((1, first), (2, teams[1] if _norm(first) == _norm(teams[0]) else teams[0])):
+                bowling = teams[1] if _norm(batting) == _norm(teams[0]) else teams[0]
+                states = pd.DataFrame([{
+                    "match_id": -1, "innings": innings,
+                    "batting_team": batting, "bowling_team": bowling,
+                    "checkpoint_balls": 1, "score": 0, "wickets": 0,
+                    "balls_remaining": MAX_BALLS[p["format_type"]] - 1,
+                    "run_rate": 0.0, "target": np.nan, "runs_to_target": np.nan,
+                }])
+                enriched, _, _, _ = orient_checkpoint_context(
+                    states, match_frame, selected, CHECKPOINT_CATEGORICAL
+                )
+                oriented_rows[str(innings)] = enriched.iloc[0].to_dict()
+            scenarios[f"{_norm(toss_winner)}|{decision}"] = {
+                "match_row": row.to_dict(),
+                "checkpoint_context": oriented_rows,
+                "first_innings_batting_team": first,
+            }
+    pre_row = build_prediction_row({**p, "toss_winner": None, "toss_decision": None,
+                                    "first_innings_batting_team": None})
+    return {
+        "schema_version": 1,
+        "team1": p["team1"],
+        "team2": p["team2"],
+        "category": p["category"],
+        "gender": p["gender"],
+        "format_type": p["format_type"],
+        "pre_toss_row": pre_row.to_dict(),
+        "scenarios": scenarios,
+    }
+
 def predict_match(payload: dict[str, Any]) -> dict[str, Any]:
     p = _validate_identity(payload)
     row = build_prediction_row(p)
