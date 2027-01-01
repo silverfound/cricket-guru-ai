@@ -181,7 +181,7 @@ def exclude_unsupported_results(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     report = {"dls_or_revised_target": 0, "tied_main_innings": 0}
     if "outcome_method" in df.columns:
         dls = df["outcome_method"].astype("string").fillna("").str.contains(
-            r"d\\s*/\\s*l|dls|duckworth|lewis|stern|super.?over|bowl.?out",
+            r"d\s*/\s*l|dls|duckworth|lewis|stern|super.?over|bowl.?out",
             case=False, regex=True,
         )
         report["dls_or_revised_target"] = int(dls.sum())
