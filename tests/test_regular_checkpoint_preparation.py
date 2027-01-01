@@ -1,0 +1,76 @@
+import unittest
+
+from scripts.prepare_regular_checkpoint_states import extract_match_checkpoint_rows
+
+
+def _delivery(total=1, extras=None, wickets=None):
+    return {
+        "runs": {"batter": total, "extras": 0, "total": total},
+        "extras": extras or {},
+        "wickets": wickets or [],
+    }
+
+
+class RegularCheckpointPreparationTests(unittest.TestCase):
+    def test_t20_checkpoint_counts_legal_balls_not_wides_or_noballs(self):
+        first = [_delivery(1) for _ in range(35)]
+        first.append(_delivery(1, {"wides": 1}))
+        first.append(_delivery(2))
+        second = [_delivery(0) for _ in range(35)]
+        second.append(_delivery(1, {"noballs": 1}))
+        second.append(_delivery(0, wickets=[{"kind": "bowled"}]))
+        raw = {
+            "info": {
+                "match_type": "T20",
+                "gender": "male",
+                "teams": ["A", "B"],
+            },
+            "innings": [
+                {"team": "A", "overs": [{"over": 0, "deliveries": first}]},
+                {"team": "B", "overs": [{"over": 0, "deliveries": second}]},
+            ],
+        }
+        metadata = {
+            "match_id": "12345",
+            "date": "2024-01-01",
+            "category": "T20I",
+            "gender": "male",
+            "venue": "Ground A",
+            "competition": "International",
+            "event_name": "Series",
+            "team1": "A",
+            "team2": "B",
+            "winner": "A",
+        }
+        rows = extract_match_checkpoint_rows(metadata, raw)
+        self.assertEqual(len(rows), 2)
+        first_state, second_state = rows
+        self.assertEqual(first_state["checkpoint_balls"], 36)
+        self.assertEqual(first_state["score"], 38)
+        self.assertEqual(first_state["balls_remaining"], 84)
+        self.assertEqual(first_state["batting_team_won"], 1)
+        self.assertEqual(second_state["checkpoint_balls"], 36)
+        self.assertEqual(second_state["score"], 1)
+        self.assertEqual(second_state["wickets"], 1)
+        self.assertEqual(second_state["target"], 39)
+        self.assertEqual(second_state["runs_to_target"], 38)
+        self.assertEqual(second_state["batting_team_won"], 0)
+
+    def test_super_over_innings_are_not_used(self):
+        raw = {
+            "info": {"match_type": "T20", "gender": "male", "teams": ["A", "B"]},
+            "innings": [
+                {"team": "A", "overs": [], "super_over": False},
+                {"team": "B", "overs": [], "super_over": True},
+            ],
+        }
+        metadata = {
+            "match_id": "12345", "date": "2024-01-01", "category": "T20I",
+            "gender": "male", "venue": "Ground A", "competition": "Cup",
+            "event_name": "Final", "team1": "A", "team2": "B", "winner": "A",
+        }
+        self.assertEqual(extract_match_checkpoint_rows(metadata, raw), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
