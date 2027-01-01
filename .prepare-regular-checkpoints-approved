@@ -1,1 +1,1 @@
-Retry regular checkpoint extraction after correcting checkpoint coverage validation.
+Run strict-prior regular checkpoint generation with corrected commit/cache workflow.
