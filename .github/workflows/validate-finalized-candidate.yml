@@ -55,7 +55,7 @@ jobs:
       - name: Run innings score-model readiness checks only
         run: python scripts/train_score_forecast_candidate.py
 
-      - name: Run Hundred checkpoint-model readiness checks only
+      - name: Run checkpoint-model readiness checks only
         run: python scripts/train_checkpoint_candidate.py
 
   train-isolated-candidates:
@@ -105,7 +105,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Upload Hundred checkpoint candidate models and holdout reports
+      - name: Upload checkpoint candidate models and holdout reports
         uses: actions/upload-artifact@v4
         with:
           name: hundred-checkpoint-candidates
