@@ -149,6 +149,20 @@ class CandidateRuntimeTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "DLS/revised-target"):
                     predict_match(payload)
 
+    def test_dls_and_super_over_states_are_rejected(self):
+        payload = self._sample_payload("ODI", "male")
+        payload["status"] = "DLS revised target"
+        with self.assertRaisesRegex(ValueError, "DLS/revised-target"):
+            predict_match(payload)
+        payload["status"] = ""
+        payload["state"] = "Match tied - Super Over"
+        with self.assertRaisesRegex(ValueError, "DLS/revised-target"):
+            predict_checkpoint({
+                **payload, "innings": 1, "batting_team": payload["team1"],
+                "bowling_team": payload["team2"], "checkpoint_balls": 60,
+                "score": 55, "wickets": 2,
+            })
+
     def test_missing_ground_is_rejected(self):
         payload = self._sample_payload("ODI", "male")
         payload["venue"] = ""

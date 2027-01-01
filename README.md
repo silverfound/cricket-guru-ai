@@ -18,8 +18,7 @@ A prediction requires known teams, format, gender, and ground. Unknown or missin
 1. **Pre-toss winner probability** — team and format history, strict-prior Elo, recent form, head-to-head, venue and competition context.
 2. **Post-toss winner probability** — the pre-toss context plus verified toss winner and decision.
 3. **First-innings score forecast** — pre-toss and post-toss variants. The selected first batting team is oriented as team1; toss fields are excluded from the pre-toss variant.
-4. **Second-innings score forecast** — uses the completed first-innings total available at chase start.
-5. **Manual checkpoint forecast** — winning probability, future runs and future wickets from the current score, wickets, innings, target and legal-ball checkpoint.
+4. **Manual checkpoint forecast** — winning probability, future runs and future wickets from the current score, wickets, innings, target and legal-ball checkpoint.
 
 Checkpoint schedule:
 
