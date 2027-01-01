@@ -121,11 +121,14 @@ def add_hundred_prior_history_features(df: pd.DataFrame) -> pd.DataFrame:
     if missing:
         raise ValueError(f"Hundred history source columns missing: {missing}")
 
-    out = df.copy()
-    for column in HUNDRED_HISTORY_FEATURES:
-        # Replace exported values with a guaranteed float64 buffer.
-        # Explicit ndarray assignment avoids integer-dtype retention in pandas.
-        out[column] = np.full(len(out), 0.0, dtype=np.float64)
+    # Work with positional float64 buffers rather than per-cell DataFrame writes.
+    # This avoids pandas retaining an imported int64 column dtype for fractional
+    # priors (0.5) on newer pandas releases.
+    out = df.copy().reset_index(drop=True)
+    history_values = {
+        column: np.full(len(out), 0.0, dtype=np.float64)
+        for column in HUNDRED_HISTORY_FEATURES
+    }
     team_history: dict[tuple[str, str, str], list[int]] = {}
     h2h_history: dict[tuple[str, str, str, str], list[str]] = {}
     venue_history: dict[tuple[str, str, str], int] = {}
@@ -141,18 +144,18 @@ def add_hundred_prior_history_features(df: pd.DataFrame) -> pd.DataFrame:
             h2 = team_history.get((fmt, gender, t2), [])
             h2h_key = (fmt, gender, *sorted((t1, t2)))
             meetings = h2h_history.get(h2h_key, [])[-10:]
-            out.at[idx, "team1_strength_before"] = float(np.mean(h1)) if h1 else 0.5
-            out.at[idx, "team2_strength_before"] = float(np.mean(h2)) if h2 else 0.5
-            out.at[idx, "team1_recent_form_5_before"] = float(np.mean(h1[-5:])) if h1 else 0.5
-            out.at[idx, "team2_recent_form_5_before"] = float(np.mean(h2[-5:])) if h2 else 0.5
-            out.at[idx, "h2h_team1_win_pct_before"] = (
+            history_values["team1_strength_before"][idx] = float(np.mean(h1)) if h1 else 0.5
+            history_values["team2_strength_before"][idx] = float(np.mean(h2)) if h2 else 0.5
+            history_values["team1_recent_form_5_before"][idx] = float(np.mean(h1[-5:])) if h1 else 0.5
+            history_values["team2_recent_form_5_before"][idx] = float(np.mean(h2[-5:])) if h2 else 0.5
+            history_values["h2h_team1_win_pct_before"][idx] = (
                 sum(winner == t1 for winner in meetings) / len(meetings)
                 if meetings else 0.5
             )
-            out.at[idx, "h2h_matches_before"] = len(meetings)
-            out.at[idx, "venue_matches_before"] = venue_history.get((fmt, gender, venue), 0)
-            out.at[idx, "team1_prior_matches_before"] = len(h1)
-            out.at[idx, "team2_prior_matches_before"] = len(h2)
+            history_values["h2h_matches_before"][idx] = len(meetings)
+            history_values["venue_matches_before"][idx] = venue_history.get((fmt, gender, venue), 0)
+            history_values["team1_prior_matches_before"][idx] = len(h1)
+            history_values["team2_prior_matches_before"][idx] = len(h2)
 
         # Only after all same-day features are frozen do those results enter history.
         for _, row in day.iterrows():
@@ -169,6 +172,8 @@ def add_hundred_prior_history_features(df: pd.DataFrame) -> pd.DataFrame:
             venue_key = (fmt, gender, venue)
             venue_history[venue_key] = venue_history.get(venue_key, 0) + 1
 
+    for column, values in history_values.items():
+        out[column] = pd.Series(values, index=out.index, dtype="float64")
     return out
 
 
