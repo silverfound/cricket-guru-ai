@@ -112,7 +112,8 @@ def add_hundred_prior_history_features(df: pd.DataFrame) -> pd.DataFrame:
 
     out = df.copy()
     for column in HUNDRED_HISTORY_FEATURES:
-        out[column] = 0
+        # Several history rates are fractional (e.g. 0.5); initialize as float.
+        out[column] = 0.0
     team_history: dict[tuple[str, str, str], list[int]] = {}
     h2h_history: dict[tuple[str, str, str, str], list[str]] = {}
     venue_history: dict[tuple[str, str, str], int] = {}
