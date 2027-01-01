@@ -123,8 +123,9 @@ def add_hundred_prior_history_features(df: pd.DataFrame) -> pd.DataFrame:
 
     out = df.copy()
     for column in HUNDRED_HISTORY_FEATURES:
-        # Several history rates are fractional (e.g. 0.5); initialize as float.
-        out[column] = 0.0
+        # Replace exported values with a guaranteed float64 buffer.
+        # Explicit ndarray assignment avoids integer-dtype retention in pandas.
+        out[column] = np.full(len(out), 0.0, dtype=np.float64)
     team_history: dict[tuple[str, str, str], list[int]] = {}
     h2h_history: dict[tuple[str, str, str, str], list[str]] = {}
     venue_history: dict[tuple[str, str, str], int] = {}
