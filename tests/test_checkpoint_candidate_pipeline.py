@@ -59,9 +59,13 @@ class CheckpointCandidatePipelineTests(unittest.TestCase):
                 "2024-01-03", "2024-01-03", "2024-01-04",
             ]),
         })
-        earlier, later, _ = chronological_checkpoint_split(frame)
-        self.assertFalse(set(earlier.match_id) & set(later.match_id))
-        self.assertLess(earlier._parsed_date.max(), later._parsed_date.min())
+        train, validation, test, _, _ = chronological_checkpoint_split(frame)
+        partitions = [set(x.match_id) for x in (train, validation, test)]
+        self.assertFalse(partitions[0] & partitions[1])
+        self.assertFalse(partitions[0] & partitions[2])
+        self.assertFalse(partitions[1] & partitions[2])
+        self.assertLess(train._parsed_date.max(), validation._parsed_date.min())
+        self.assertLess(validation._parsed_date.max(), test._parsed_date.min())
 
     def test_checkpoint_matrix_uses_training_categories_only(self):
         train = pd.DataFrame({
