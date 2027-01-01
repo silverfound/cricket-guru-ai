@@ -141,7 +141,7 @@ jobs:
                   settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
                   webView.setWebViewClient(new WebViewClient());
-                  webView.loadUrl("https://cricket-guru-ai.onrender.com/");
+                  webView.loadUrl("https://silverfound.github.io/cricket-guru-ai/");
               }
 
               @Override
