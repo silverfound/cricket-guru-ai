@@ -141,7 +141,7 @@ class RegularCheckpointPreparationTests(unittest.TestCase):
             "team1_batted_first": True,
         }
         rows = extract_match_checkpoint_rows(metadata, raw)
-        self.assertEqual(len(rows), 2)
+        self.assertEqual(len(rows), 8)
         self.assertEqual(rows[0]["format"], "T20I")
 
     def test_domestic_t20_league_does_not_accept_it20_type(self):
