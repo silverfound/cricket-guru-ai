@@ -10,6 +10,7 @@ on:
       - "artifacts/candidates/**"
       - "data/model_ready/**"
       - "tests/test_candidate_app_integration.py"
+      - "tests/test_cricbuzz_squad_parser.py"
       - ".github/workflows/production-predictions.yml"
       - ".github/workflows/validate-production-predictions.yml"
   pull_request:
@@ -22,6 +23,7 @@ on:
       - "artifacts/candidates/**"
       - "data/model_ready/**"
       - "tests/test_candidate_app_integration.py"
+      - "tests/test_cricbuzz_squad_parser.py"
       - ".github/workflows/production-predictions.yml"
       - ".github/workflows/validate-production-predictions.yml"
 permissions:
@@ -45,6 +47,8 @@ jobs:
         run: python -m py_compile main.py scraper.py candidate_runtime.py scripts/publish_production_snapshot.py scripts/probe_cricbuzz_github.py
       - name: Run data-only service integration tests
         run: python -m unittest tests/test_candidate_app_integration.py -v
+      - name: Test Cricbuzz confirmed Playing XI extraction
+        run: python -m unittest tests/test_cricbuzz_squad_parser.py -v
       - name: Smoke-test existing trained inference runtime (no training)
         run: |
           python - <<'PY'
