@@ -3,6 +3,16 @@
  */
 (function (root) {
   "use strict";
+  function roundEven(value, digits) {
+    const scale = Math.pow(10, digits || 0);
+    const scaled = value * scale;
+    const floor = Math.floor(scaled);
+    const fraction = scaled - floor;
+    let rounded;
+    if (Math.abs(fraction - 0.5) < 1e-10) rounded = floor % 2 === 0 ? floor : floor + 1;
+    else rounded = Math.round(scaled);
+    return rounded / scale;
+  }
   function sigmoid(x) {
     if (x >= 0) { const z = Math.exp(-x); return 1 / (1 + z); }
     const z = Math.exp(x); return z / (1 + z);
@@ -131,13 +141,13 @@
       if (improvement != null && improvement >= 0.03) {
         const residual = !!meta.residual_mode;
         const base = meta.baseline_feature ? Number(oriented[meta.baseline_feature]) : Number(meta.baseline_fallback_value || 0);
-        score = { available: true, batting_team: batting, projected_total: Math.round(Math.max(0, pred + (residual ? (Number.isFinite(base) ? base : 0) : 0))), confidence: improvement >= 0.1 ? "high" : "moderate" };
+        score = { available: true, batting_team: batting, projected_total: roundEven(Math.max(0, pred + (residual ? (Number.isFinite(base) ? base : 0) : 0)), 0), confidence: improvement >= 0.1 ? "high" : "moderate" };
       }
     }
     const checkpointForecasts = score && score.available
       ? Object.entries(context.checkpoint_progression || {}).map(([balls, profile]) => ({
           checkpoint_balls: Number(balls),
-          projected_score: Math.round(score.projected_total * Number(profile.fraction)),
+          projected_score: roundEven(score.projected_total * Number(profile.fraction), 0),
           sample_count: profile.sample_count,
           source: profile.source
         }))
@@ -145,8 +155,8 @@
     return {
       checkpoint_forecasts: checkpointForecasts,
       winner: { available: !!reliableWinner, team1: context.team1, team2: context.team2,
-        team1_win_probability_pct: reliableWinner ? Math.round(team1p * 1000) / 10 : null,
-        team2_win_probability_pct: reliableWinner ? Math.round((1-team1p) * 1000) / 10 : null,
+        team1_win_probability_pct: reliableWinner ? roundEven(team1p * 100, 1) : null,
+        team2_win_probability_pct: reliableWinner ? roundEven((1-team1p) * 100, 1) : null,
         confidence: reliableWinner && winnerMeta.auc >= 0.75 ? "high" : reliableWinner ? "moderate" : "low" },
       first_innings_batting_team: batting, first_innings_score: score,
       scenario, group
@@ -180,10 +190,10 @@
     const reliable = holdout.auc != null && holdout.accuracy != null && Number(holdout.auc) >= 0.60 && Number(holdout.accuracy) >= 0.55;
     return { available: true, win_probability_available: !!reliable, innings,
       checkpoint_balls: checkpointBalls, batting_team: batting, bowling_team: bowling,
-      batting_team_win_probability_pct: reliable ? Math.round(win*1000)/10 : null,
-      bowling_team_win_probability_pct: reliable ? Math.round((1-win)*1000)/10 : null,
-      future_runs: Math.round(futureRuns*10)/10, future_wickets: Math.round(futureWickets*10)/10,
-      projected_innings_total: Math.round((score+futureRuns)*10)/10 };
+      batting_team_win_probability_pct: reliable ? roundEven(win*100, 1) : null,
+      bowling_team_win_probability_pct: reliable ? roundEven((1-win)*100, 1) : null,
+      future_runs: roundEven(futureRuns, 1), future_wickets: roundEven(futureWickets, 1),
+      projected_innings_total: roundEven(score+futureRuns, 1) };
   }
   root.CricketGuruBrowserModel = Object.freeze({ predict, getModel, inferMatch, inferCheckpoint });
 })(typeof window !== "undefined" ? window : globalThis);
