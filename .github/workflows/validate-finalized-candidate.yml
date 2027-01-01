@@ -31,7 +31,7 @@ on:
 
 concurrency:
   group: isolated-candidate-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
