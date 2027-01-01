@@ -9,6 +9,7 @@ on:
       - "scripts/train_finalized_candidate.py"
       - "scripts/train_score_forecast_candidate.py"
       - "scripts/train_checkpoint_candidate.py"
+      - "scripts/prepare_regular_checkpoint_states.py"
       - "data/finalized/regular_checkpoint_states_final.csv"
       - "scripts/build_team_pace_spin_history.py"
       - "data/finalized/pace_spin_performance_v1/**"
@@ -16,6 +17,7 @@ on:
       - "tests/test_finalized_candidate_pipeline.py"
       - "tests/test_score_forecast_pipeline.py"
       - "tests/test_checkpoint_candidate_pipeline.py"
+      - "tests/test_regular_checkpoint_preparation.py"
       - "data/finalized/hundred_checkpoint_states_final.csv"
       - ".github/workflows/validate-finalized-candidate.yml"
       - ".candidate-training-approved"
@@ -47,7 +49,7 @@ jobs:
         run: python -m pip install --upgrade pip pandas numpy scikit-learn lightgbm
 
       - name: Run candidate unit tests
-        run: python -m unittest tests/test_finalized_candidate_pipeline.py tests/test_score_forecast_pipeline.py tests/test_checkpoint_candidate_pipeline.py -v
+        run: python -m unittest tests/test_finalized_candidate_pipeline.py tests/test_score_forecast_pipeline.py tests/test_checkpoint_candidate_pipeline.py tests/test_regular_checkpoint_preparation.py -v
 
       - name: Run winner-model readiness checks only
         run: python scripts/train_finalized_candidate.py
