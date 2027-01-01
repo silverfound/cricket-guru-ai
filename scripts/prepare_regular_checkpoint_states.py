@@ -10,8 +10,13 @@ import argparse
 import json
 from collections import Counter
 from pathlib import Path
+import sys
 
 import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from scripts.train_finalized_candidate import exclude_unsupported_results
 
@@ -30,6 +35,13 @@ MAX_BALLS = {"ODI": 300, "T20I": 120, "T20_LEAGUE": 120}
 
 def _norm(value) -> str:
     return str(value or "").strip().casefold()
+
+
+def _safe_text(value, default="Unknown") -> str:
+    if pd.isna(value):
+        return default
+    text = str(value).strip()
+    return text if text else default
 
 
 def normalize_match_id(value) -> str:
@@ -61,6 +73,17 @@ def extract_match_checkpoint_rows(metadata: dict, raw_match: dict) -> list[dict]
         return []
     max_balls = MAX_BALLS[category]
     checkpoints = set(CHECKPOINTS[category])
+    info = raw_match.get("info", {}) or {}
+    raw_match_type = str(info.get("match_type") or "").upper()
+    expected_match_type = "ODI" if category == "ODI" else "T20"
+    if raw_match_type and raw_match_type != expected_match_type:
+        raise ValueError(f"Raw match type {raw_match_type} does not match {category}.")
+    raw_gender = _norm(info.get("gender"))
+    if raw_gender and raw_gender != _norm(metadata["gender"]):
+        raise ValueError("Raw match gender does not match finalized match identity.")
+    raw_teams = {_norm(x) for x in info.get("teams", [])}
+    if raw_teams and raw_teams != {_norm(metadata["team1"]), _norm(metadata["team2"])}:
+        raise ValueError("Raw Cricsheet teams do not match finalized match identity.")
     innings_list = raw_match.get("innings", []) or []
     if len(innings_list) != 2 or any(bool(x.get("super_over")) for x in innings_list):
         return []
@@ -119,9 +142,9 @@ def extract_match_checkpoint_rows(metadata: dict, raw_match: dict) -> list[dict]
                 # Category values keep ODI, T20I and verified leagues separate.
                 "format": category,
                 "gender": str(metadata["gender"]).strip().lower(),
-                "venue": str(metadata.get("venue") or "Unknown").strip() or "Unknown",
-                "competition": str(metadata.get("competition") or "Unknown").strip() or "Unknown",
-                "event_name": str(metadata.get("event_name") or "Unknown").strip() or "Unknown",
+                "venue": _safe_text(metadata.get("venue")),
+                "competition": _safe_text(metadata.get("competition")),
+                "event_name": _safe_text(metadata.get("event_name")),
                 "innings": innings_number,
                 "batting_team": result["batting_team"],
                 "bowling_team": result["bowling_team"],
