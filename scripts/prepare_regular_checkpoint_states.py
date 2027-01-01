@@ -175,6 +175,22 @@ def build_checkpoint_dataset(matches_path: Path, input_dir: Path, output_path: P
     if missing:
         raise ValueError(f"Match-ready allow-list missing columns: {missing}")
     matches = matches.loc[matches["category"].astype(str).str.upper().isin(CHECKPOINTS)].copy()
+    for column in ("match_id", "date", "gender", "team1", "team2", "winner"):
+        if matches[column].isna().any() or matches[column].astype("string").str.strip().eq("").any():
+            raise ValueError(f"Match-ready allow-list has missing {column} identity.")
+    matches["category"] = matches["category"].astype(str).str.upper()
+    matches["gender"] = matches["gender"].astype(str).str.strip().str.lower()
+    if not matches["gender"].isin(["male", "female"]).all():
+        raise ValueError("Only explicitly identified male/female matches are supported.")
+    if matches["team1"].eq(matches["team2"]).any():
+        raise ValueError("Match-ready allow-list contains identical team1/team2.")
+    if not (matches["winner"].eq(matches["team1"]) | matches["winner"].eq(matches["team2"])).all():
+        raise ValueError("Match-ready allow-list contains a winner outside the two teams.")
+    matches["venue"] = matches["venue"].map(_safe_text)
+    matches["competition"] = matches["competition"].map(_safe_text)
+    matches["event_name"] = matches["event_name"].map(_safe_text)
+    if pd.to_datetime(matches["date"], errors="coerce").isna().any():
+        raise ValueError("Match-ready allow-list contains invalid dates.")
     if matches.empty:
         raise ValueError("No ODI/T20I/T20_LEAGUE matches remain in the allow-list.")
     matches["match_id"] = matches["match_id"].map(normalize_match_id)
