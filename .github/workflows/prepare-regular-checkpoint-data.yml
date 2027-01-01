@@ -79,7 +79,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -f .prepare-regular-checkpoints-approved
-          git add data/finalized/regular_checkpoint_states_final.csv \
+          git add -A .prepare-regular-checkpoints-approved \
+            data/finalized/regular_checkpoint_states_final.csv \
             data/finalized/regular_checkpoint_states_coverage_v1.json
           if git diff --cached --quiet; then
             echo "No checkpoint data changes to commit."
