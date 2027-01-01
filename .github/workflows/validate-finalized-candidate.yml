@@ -7,6 +7,8 @@ on:
     paths:
       - "data/model_ready/**"
       - "scripts/train_finalized_candidate.py"
+      - "scripts/build_team_pace_spin_history.py"
+      - "data/finalized/pace_spin_performance_v1/**"
       - "scripts/diagnose_feature_ablation.py"
       - "tests/test_finalized_candidate_pipeline.py"
       - ".github/workflows/validate-finalized-candidate.yml"
