@@ -61,12 +61,49 @@ def _metrics(actual, predicted, baseline):
     }
 
 
+def add_symmetric_team_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Create order-invariant team-pair features for pre-toss innings scoring."""
+    out = df.copy()
+    created = []
+    for left in list(out.columns):
+        if not left.startswith("team1_"):
+            continue
+        right = "team2_" + left[len("team1_"):]
+        if right not in out.columns:
+            continue
+        a = pd.to_numeric(out[left], errors="coerce")
+        b = pd.to_numeric(out[right], errors="coerce")
+        suffix = left[len("team1_"):]
+        mean_name = f"team_pair_{suffix}_mean"
+        diff_name = f"team_pair_{suffix}_absdiff"
+        out[mean_name] = (a + b) / 2.0
+        out[diff_name] = (a - b).abs()
+        created.extend([mean_name, diff_name])
+    if "h2h_team1_win_pct_before" in out.columns:
+        out["h2h_imbalance_before"] = (
+            pd.to_numeric(out["h2h_team1_win_pct_before"], errors="coerce") - 0.5
+        ).abs()
+        created.append("h2h_imbalance_before")
+    out.attrs["symmetric_score_features"] = created
+    return out
+
+
 def _feature_list(df, dataset, stage, target):
     post_toss = stage == "post_toss"
     columns = feature_columns(df, post_toss, dataset)
-    # First-innings runs are already known when the second innings begins.
+    if stage == "pre_toss" and target == "first_innings_runs":
+        columns = [
+            c for c in columns
+            if not c.startswith(("team1_", "team2_"))
+            and c not in {
+                "team1", "team2", "venue", "source_city",
+                "competition", "event_name", "h2h_team1_win_pct_before",
+            }
+        ]
+        columns.extend(df.attrs.get("symmetric_score_features", []))
     if target == "second_innings_runs":
         columns = list(dict.fromkeys(columns + ["first_innings_runs"]))
+    columns = list(dict.fromkeys(columns))
     if target in columns:
         raise ValueError(f"Score target leaked into features: {target}")
     return columns
@@ -74,40 +111,61 @@ def _feature_list(df, dataset, stage, target):
 
 def evaluate_score_candidate(df, dataset, group_label, target, stage, columns):
     import lightgbm as lgb
+    from sklearn.metrics import mean_absolute_error
 
     work = df.copy()
+    if stage == "post_toss":
+        target_innings = 1 if target == "first_innings_runs" else 2
+        work = orient_to_first_batting_team(work, target_innings=target_innings)
     work[target] = pd.to_numeric(work[target], errors="coerce")
     work = work.loc[work[target].notna() & work[target].gt(0)].copy()
+    if target == "second_innings_runs":
+        first = pd.to_numeric(work["first_innings_runs"], errors="coerce")
+        work = work.loc[first.notna() & first.gt(0)].copy()
     if len(work) < 80:
         raise ValueError(
             f"{group_label}/{target}: only {len(work)} usable rows; "
             "minimum 80 required for a separate chronological evaluation."
         )
-    if target == "second_innings_runs":
-        first = pd.to_numeric(work["first_innings_runs"], errors="coerce")
-        work = work.loc[first.notna() & first.gt(0)].copy()
-    if len(work) < 80:
-        raise ValueError(f"{group_label}/{target}: fewer than 80 rows after target validation.")
 
     train, validation, test, validation_cutoff, test_cutoff = chronological_regression_split(work)
-    x_train, x_validation, cat_cols = prepare_matrix(train, validation, columns)
-    y_train = train[target].astype(float)
-    y_validation = validation[target].astype(float)
-
-    model = lgb.LGBMRegressor(
-        objective="regression_l1", n_estimators=350, learning_rate=0.04,
-        max_depth=6, num_leaves=31, subsample=0.8, colsample_bytree=0.8,
-        random_state=42, n_jobs=1, verbose=-1,
-    )
-    model.fit(
-        x_train, y_train,
-        sample_weight=recency_weight(train["_parsed_date"]),
-        eval_set=[(x_validation, y_validation)],
-        eval_metric="l1",
-        callbacks=[lgb.early_stopping(30), lgb.log_evaluation(0)],
-        categorical_feature=cat_cols,
-    )
-    best_iteration = int(model.best_iteration_ or 350)
+    variants = {
+        "full_audited": list(columns),
+        "history_without_team_venue_labels": [
+            c for c in columns
+            if c not in {"event_name", "source_city", "competition", "team1", "team2", "venue"}
+        ],
+    }
+    validation_results = []
+    for variant_name, selected in variants.items():
+        if not selected:
+            continue
+        x_train, x_validation, cat_cols = prepare_matrix(train, validation, selected)
+        model = lgb.LGBMRegressor(
+            objective="regression_l1", n_estimators=350, learning_rate=0.04,
+            max_depth=6, num_leaves=31, subsample=0.8, colsample_bytree=0.8,
+            random_state=42, n_jobs=1, verbose=-1,
+        )
+        model.fit(
+            x_train, train[target].astype(float),
+            sample_weight=recency_weight(train["_parsed_date"]),
+            eval_set=[(x_validation, validation[target].astype(float))],
+            eval_metric="l1",
+            callbacks=[lgb.early_stopping(30), lgb.log_evaluation(0)],
+            categorical_feature=cat_cols,
+        )
+        val_pred = np.maximum(0.0, model.predict(x_validation))
+        validation_results.append({
+            "variant": variant_name,
+            "features": selected,
+            "best_iteration": int(model.best_iteration_ or 350),
+            "validation_mae": float(mean_absolute_error(validation[target], val_pred)),
+        })
+    if not validation_results:
+        raise ValueError(f"{group_label}/{target}: no eligible score feature variant.")
+    selected_result = min(validation_results, key=lambda x: x["validation_mae"])
+    columns = selected_result["features"]
+    best_iteration = selected_result["best_iteration"]
 
     development = pd.concat([train, validation]).sort_values(
         ["_parsed_date", "match_id"], kind="mergesort"
@@ -148,16 +206,25 @@ def evaluate_score_candidate(df, dataset, group_label, target, stage, columns):
         "test_cutoff_date": str(pd.Timestamp(test_cutoff).date()),
         "best_iteration": best_iteration,
         "saved_estimators": int(final_model.n_estimators),
+        "selected_feature_variant": selected_result["variant"],
+        "validation_variant_metrics": [
+            {k: v for k, v in item.items() if k != "features"}
+            for item in validation_results
+        ],
         "features": columns,
         "categorical_features": development_cat_cols,
         "holdout": _metrics(test[target], predictions, baseline),
         "baseline_mean_runs": baseline_value,
-        "evaluation_protocol": "validation-selected iteration; final refit on train+validation; untouched chronological test",
-        "team_orientation": "team1 is first-innings batting side; team2 is opponent",
+        "evaluation_protocol": "feature variant selected on validation MAE; final refit on train+validation; untouched chronological test",
+        "team_orientation": (
+            "team1 is target-innings batting side"
+            if stage == "post_toss"
+            else "order-invariant paired team features; toss not used"
+        ),
         "target_availability": (
             "first innings complete; target available at chase start"
             if target == "second_innings_runs"
-            else "match outcome only; not used as a feature"
+            else "score target only; current match result not used as a feature"
         ),
     }
     out_dir = SCORE_OUTPUT_ROOT / group_label / stage
@@ -168,6 +235,8 @@ def evaluate_score_candidate(df, dataset, group_label, target, stage, columns):
     print(
         f"{group_label}/{stage}/{target}: MAE={metrics['holdout']['mae']:.3f}; "
         f"baseline_MAE={metrics['holdout']['baseline_mae']:.3f}; "
+        f"variant={selected_result['variant']}; "
+        f"validation_MAE={selected_result['validation_mae']:.3f}; "
         f"RMSE={metrics['holdout']['rmse']:.3f}; trees={best_iteration}"
     )
     return metrics
@@ -183,15 +252,14 @@ def main():
     reports = []
     for dataset, path in (("regular", args.regular_csv), ("hundred", args.hundred_csv)):
         df = load_and_validate(path, dataset)
+        df = add_symmetric_team_features(df)
         groups = (
             df.groupby(["category", "gender"], sort=True)
             if dataset == "regular"
             else df.groupby(["gender"], sort=True)
         )
         for key, group in groups:
-            # Consistent inference contract: team1 is the selected/actual first-innings
-            # batting side; team2 is the opponent (and the chase side in innings two).
-            group = orient_to_first_batting_team(group.copy())
+            # Orientation is applied only to post-toss score models, by target innings.
             parts = key if isinstance(key, tuple) else (key,)
             group_label = dataset + "_" + "_".join(str(x).lower() for x in parts)
             for name, (target, stage) in TARGETS.items():
