@@ -103,7 +103,7 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         frame = pd.DataFrame({
             "team1": ["A", "B"],
             "team2": ["B", "A"],
-            "team1_batted_first": [True, False],
+            "team1_batted_first": [1.0, 0.0],
             "team1_strength_before": [0.4, 0.7],
             "team2_strength_before": [0.8, 0.3],
             "h2h_team1_win_pct_before": [0.25, 0.75],
