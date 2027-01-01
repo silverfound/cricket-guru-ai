@@ -11,9 +11,14 @@ import argparse
 import json
 import pickle
 from pathlib import Path
+import sys
 
 import numpy as np
 import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from scripts.train_finalized_candidate import (
     REGULAR_PATH, HUNDRED_PATH, OUTPUT_ROOT,
