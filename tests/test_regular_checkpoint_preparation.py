@@ -66,9 +66,9 @@ class RegularCheckpointPreparationTests(unittest.TestCase):
 
 
     def test_pre_and_post_penalty_runs_are_applied_at_the_correct_time(self):
-        first = [_delivery(1) for _ in range(120)]
+        first = [_delivery(1) for _ in range(36)]
         first.extend([_delivery(0, wickets=[{"kind": "bowled"}]) for _ in range(10)])
-        second = [_delivery(0) for _ in range(120)]
+        second = [_delivery(0) for _ in range(36)]
         second.extend([_delivery(0, wickets=[{"kind": "bowled"}]) for _ in range(10)])
         raw = {
             "info": {
