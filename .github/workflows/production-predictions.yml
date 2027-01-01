@@ -8,12 +8,21 @@ on:
       - "scraper.py"
       - "candidate_runtime.py"
       - "scripts/publish_production_snapshot.py"
+      - "scripts/probe_cricbuzz_github.py"
       - "docs/**"
       - "artifacts/candidates/**"
       - ".github/workflows/production-predictions.yml"
   workflow_dispatch:
+    inputs:
+      run_mode:
+        description: "Run the normal production publisher or a read-only direct Cricbuzz probe"
+        required: true
+        type: choice
+        options:
+          - production
+          - cricbuzz_probe
+        default: production
   schedule:
-    # GitHub's minimum supported scheduled interval is five minutes.
     - cron: "*/5 * * * *"
 
 permissions:
@@ -26,43 +35,63 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  cricbuzz-source-probe:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_mode == 'cricbuzz_probe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install scraper dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Probe direct Cricbuzz access (read-only; no model or Render)
+        run: python scripts/probe_cricbuzz_github.py
+      - name: Save diagnostic report
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricbuzz-github-probe
+          path: cricbuzz_probe_report.json
+          if-no-files-found: error
+          retention-days: 7
+
   build-and-publish:
+    if: github.event_name != 'workflow_dispatch' || inputs.run_mode != 'cricbuzz_probe'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout production branch
+      - name: Checkout main production branch
         uses: actions/checkout@v4
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: requirements.txt
-
       - name: Install runtime dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-
-      - name: Build prediction snapshot (inference runs here, not on Render)
+      - name: Build prediction snapshot (inference runs on GitHub Actions)
         env:
           CRICKET_GURU_DATA_URL: ${{ vars.CRICKET_GURU_DATA_URL }}
         run: python scripts/publish_production_snapshot.py
-
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
-
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
           path: docs
-
       - name: Deploy GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
