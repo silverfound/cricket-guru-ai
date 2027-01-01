@@ -164,6 +164,9 @@ def _resolve_historical_venue(raw: pd.DataFrame, requested: str, source_city: st
         unique_city_venues = city_matches["venue"].dropna().astype(str).str.strip().unique()
         if len(unique_city_venues) == 1:
             return unique_city_venues[0]
+        known_cities = matches["source_city"].dropna().astype(str).str.strip().str.casefold().unique()
+        if len(known_cities) > 1:
+            return requested
 
     unique_venues = matches["venue"].dropna().astype(str).str.strip().unique()
     return unique_venues[0] if len(unique_venues) == 1 else requested
