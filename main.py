@@ -21,6 +21,8 @@ class CandidateMatchRequest(BaseModel):
     competition: str = "UNMAPPED"
     event_name: str = "UNMAPPED"
     source_city: str | None = None
+    status: str | None = None
+    state: str | None = None
     first_innings_batting_team: str | None = None
     toss_winner: str | None = None
     toss_decision: str | None = None
@@ -169,6 +171,8 @@ def _candidate_payload(match, first_batting=None, toss_winner=None, toss_decisio
         "competition": match.get("competition") or match.get("league") or "UNMAPPED",
         "event_name": match.get("event_name") or match.get("title") or "UNMAPPED",
         "source_city": match.get("source_city") or None,
+        "status": match.get("status") or "",
+        "state": match.get("state") or "",
     }
     if first_batting:
         payload["first_innings_batting_team"] = first_batting

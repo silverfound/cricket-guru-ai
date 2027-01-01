@@ -59,18 +59,19 @@ Ordinary pushes run tests and readiness checks only. Candidate training requires
 
 Training uses chronological train/validation/final-holdout partitions. Feature variants, model configurations, Elo blend weights and venue-residual modes are selected on validation data. The final chronological holdout is reserved for final evaluation.
 
-## Candidate runtime integration
+## App integration and production model
 
-On this isolated research branch, the homepage and backend now call the candidate runtime directly:
+The app homepage and match cards use the candidate runtime only:
 
-- `POST /candidate/predict` serves pre-toss and post-toss winner probabilities plus the selected first-innings total estimate.
-- `POST /candidate/checkpoint` serves manual checkpoint win probability, future runs, and future wickets.
-- Cricbuzz remains the primary match feed; ESPN remains the fallback. Feed metadata is mapped to explicit model category, gender, format, ground, competition, and match date. Unsupported or incomplete identity is not guessed.
-- Checkpoint updates are manual and restricted to the supported legal-ball checkpoints. No ball-by-ball model predictions are made.
-- Chronological holdout reliability gates can withhold weak winner or score estimates instead of presenting them as reliable.
+- `POST /candidate/predict` serves pre-toss and post-toss winner probabilities plus first-innings score forecasts.
+- `POST /candidate/checkpoint` serves manual checkpoint forecasts from the entered score, wickets, innings, target and legal balls.
+- Legacy `/predict` and `/project` routes are retired. The old `model.py`, `train_model.py`, `models/` artifacts and legacy training workflow are removed from the active system.
+- Cricbuzz is the primary match-data source; ESPN is only a fallback. Match status is passed through so DLS/revised-target, rain-affected and Super Over matches are withheld.
+- Winner probabilities are shown only when the candidate beats both the chronological prior baseline and Elo on the untouched holdout. Elo ratings and baseline probability remain visible separately.
+- Score forecasts are shown only when they beat the strongest available chronological mean/venue baseline by at least 3%. Unreliable checkpoint win probabilities are withheld while independently validated future-runs/wickets outputs may still be shown.
 
-Prediction accuracy tracking uses a separate `candidate_predictions_log.json` so records from the previous prediction engine are not mixed into candidate results.
+## Training and cutover
 
-## Production separation
+The isolated GitHub Actions workflow is the sole model-training path. Normal pushes run tests and readiness checks only; training requires an explicit `workflow_dispatch` approval or the approved marker commit. The same workflow supports both the research branch and `main`, and persists new artifacts only to the branch on which it ran.
 
-This research branch is isolated. The candidate runtime is connected to the app only on this branch; `main` and the existing production files remain untouched until the complete integration and test suite pass. No deployment is performed from this work.
+Production deployment is not performed by this workflow.

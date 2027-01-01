@@ -279,7 +279,8 @@ function candidatePayload(m, firstBat, st) {
     match_date: m.model_match_date,
     competition: m.competition || m.league || "UNMAPPED",
     event_name: m.event_name || m.title || "UNMAPPED",
-    source_city: m.source_city || null
+    source_city: m.source_city || null,
+    status: m.status || "", state: m.state || ""
   };
   if (firstBat) payload.first_innings_batting_team = firstBat;
   if (st && st.tossWinner && st.tossDecision) {
@@ -569,16 +570,37 @@ function fmtPct(val) {
 function renderPreMatchPrediction(pred) {
   if (!pred) return;
   const m = currentMatch;
-  const winner = (pred.winner_post_toss && pred.winner_post_toss.available)
-    ? pred.winner_post_toss : pred.winner_pre_toss;
+  const selectedPost = !!(pred.winner_post_toss && pred.winner_post_toss.available);
+  const winner = selectedPost ? pred.winner_post_toss : pred.winner_pre_toss;
+  const badge = document.getElementById("wp-mode-badge");
   if (winner && winner.available) {
     updateWinProbBar(m.team1, winner.team1_win_probability_pct, m.team2, winner.team2_win_probability_pct);
-    document.getElementById("wp-mode-badge").style.display = pred.winner_post_toss ? "inline-block" : "none";
-    document.getElementById("wp-mode-badge").innerText = pred.winner_post_toss ? "Post-toss candidate" : "Pre-toss candidate";
+    badge.style.display = "inline-block";
+    badge.innerText = selectedPost ? "Post-toss candidate"
+      : pred.winner_post_toss ? "Pre-toss fallback" : "Pre-toss candidate";
+    const elo1 = Number(winner.elo_team1_probability_pct);
+    const elo2 = 100 - elo1;
     document.getElementById("factor-list").innerHTML =
       `<div class="base-step"><span>Candidate model</span><span><b>${winner.confidence || "low"} confidence</b></span></div>
+      <div class="factor-card"><div class="factor-name">Elo ratings</div>
+      <div class="factor-after">${m.team1}: ${winner.elo_team1_rating == null ? "n/a" : winner.elo_team1_rating} • ${m.team2}: ${winner.elo_team2_rating == null ? "n/a" : winner.elo_team2_rating}</div></div>
+      <div class="factor-card"><div class="factor-name">Elo baseline probability</div>
+      <div class="factor-after">${m.team1}: ${Number.isFinite(elo1) ? elo1.toFixed(1) : "n/a"}% • ${m.team2}: ${Number.isFinite(elo2) ? elo2.toFixed(1) : "n/a"}%</div></div>
       <div class="factor-card"><div class="factor-name">Chronological holdout</div>
       <div class="factor-after">Accuracy: ${winner.holdout && winner.holdout.accuracy != null ? (winner.holdout.accuracy * 100).toFixed(1) + "%" : "n/a"} • AUC: ${winner.holdout && winner.holdout.auc != null ? winner.holdout.auc.toFixed(3) : "n/a"} • Log loss: ${winner.holdout && winner.holdout.log_loss != null ? winner.holdout.log_loss.toFixed(3) : "n/a"}</div></div>`;
+  } else if (winner && winner.elo_team1_probability_pct != null) {
+    const elo1 = Number(winner.elo_team1_probability_pct);
+    const elo2 = 100 - elo1;
+    updateWinProbBar(m.team1, elo1, m.team2, elo2);
+    badge.style.display = "inline-block";
+    badge.innerText = "Elo baseline only";
+    document.getElementById("factor-list").innerHTML =
+      `<div class="factor-card"><div class="factor-name">Candidate model withheld</div>
+      <div class="factor-after">${winner.reason || "The candidate did not beat the chronological Elo/prior baseline."}</div></div>
+      <div class="factor-card"><div class="factor-name">Elo ratings</div>
+      <div class="factor-after">${m.team1}: ${winner.elo_team1_rating == null ? "n/a" : winner.elo_team1_rating} • ${m.team2}: ${winner.elo_team2_rating == null ? "n/a" : winner.elo_team2_rating}</div></div>
+      <div class="factor-card"><div class="factor-name">Elo baseline probability</div>
+      <div class="factor-after">${elo1.toFixed(1)}% • ${elo2.toFixed(1)}%</div></div>`;
   } else {
     document.getElementById("prob-t1-name").innerText = m.team1;
     document.getElementById("prob-t2-name").innerText = m.team2;
@@ -586,7 +608,7 @@ function renderPreMatchPrediction(pred) {
     document.getElementById("prob-t2-val").innerText = "N/A";
     document.getElementById("prob-bar-t1").style.width = "50%";
     document.getElementById("prob-bar-t2").style.width = "50%";
-    document.getElementById("wp-mode-badge").style.display = "none";
+    badge.style.display = "none";
     document.getElementById("factor-list").innerText =
       (winner && winner.reason) || pred.reason || "No reliable candidate winner prediction for this match.";
   }

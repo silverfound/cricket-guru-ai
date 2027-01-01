@@ -74,6 +74,15 @@ def _group_label(category: str, gender: str) -> str:
 
 
 def _validate_identity(payload: dict[str, Any]) -> dict[str, Any]:
+    status_text = " ".join(
+        str(payload.get(key) or "") for key in ("status", "state", "description")
+    ).casefold().replace("-", " ")
+    unsupported_markers = (
+        "dls", "duckworth lewis", "super over", "revised target", "revised overs", "rain",
+    )
+    if any(marker in status_text for marker in unsupported_markers):
+        raise ValueError("DLS/revised-target, rain-affected and Super Over matches are not supported.")
+
     category = _clean_text(payload.get("category"), "").upper()
     gender = _clean_text(payload.get("gender"), "").lower()
     format_type = _clean_text(payload.get("format_type"), "").upper()
@@ -424,21 +433,30 @@ def _winner_prediction(row: pd.Series, category: str, gender: str, stage: str) -
     elo_probability = 1.0 / (1.0 + 10.0 ** (-float(elo_diff) / 400.0))
     model_weight = float(metadata.get("elo_blend_model_weight", 1.0))
     probability = model_weight * raw_probability + (1.0 - model_weight) * elo_probability
+    elo_holdout = metadata.get("elo_baseline_holdout") or {}
     holdout = {
         "accuracy": metadata.get("accuracy"),
         "log_loss": metadata.get("log_loss"),
         "brier": metadata.get("brier"),
         "auc": metadata.get("auc"),
         "baseline_log_loss": metadata.get("baseline_log_loss"),
+        "elo_baseline_log_loss": elo_holdout.get("log_loss"),
         "test_rows": metadata.get("test_rows"),
     }
     auc = holdout["auc"]
     log_loss = holdout["log_loss"]
-    baseline_log_loss = holdout["baseline_log_loss"]
+    reference_losses = [
+        float(value) for value in (holdout["baseline_log_loss"], holdout["elo_baseline_log_loss"])
+        if value is not None and np.isfinite(float(value))
+    ]
+    reference_log_loss = min(reference_losses) if reference_losses else None
+    holdout["strongest_reference_log_loss"] = reference_log_loss
     reliable = (
-        auc is not None and log_loss is not None and baseline_log_loss is not None
-        and float(auc) >= 0.55 and float(log_loss) <= float(baseline_log_loss) + 1e-9
+        auc is not None and log_loss is not None and reference_log_loss is not None
+        and float(auc) >= 0.55 and float(log_loss) <= reference_log_loss + 1e-9
     )
+    elo_team1_rating = pd.to_numeric(pd.Series([row.get("team1_strength_before")]), errors="coerce").iloc[0]
+    elo_team2_rating = pd.to_numeric(pd.Series([row.get("team2_strength_before")]), errors="coerce").iloc[0]
     confidence = (
         "high" if reliable and float(auc) >= 0.75
         else "moderate" if reliable and float(auc) >= 0.62
@@ -446,14 +464,16 @@ def _winner_prediction(row: pd.Series, category: str, gender: str, stage: str) -
     )
     return {
         "available": bool(reliable),
-        "reason": None if reliable else "Candidate did not beat its holdout reliability gate.",
+        "reason": None if reliable else "Candidate did not beat the stronger chronological reference (Elo or prior baseline).",
         "stage": stage,
         "team1": row["team1"],
         "team2": row["team2"],
-        "team1_win_probability_pct": round(probability * 100.0, 1),
-        "team2_win_probability_pct": round((1.0 - probability) * 100.0, 1),
-        "raw_model_team1_probability_pct": round(raw_probability * 100.0, 1),
+        "team1_win_probability_pct": round(probability * 100.0, 1) if reliable else None,
+        "team2_win_probability_pct": round((1.0 - probability) * 100.0, 1) if reliable else None,
+        "raw_model_team1_probability_pct": round(raw_probability * 100.0, 1) if reliable else None,
         "elo_team1_probability_pct": round(elo_probability * 100.0, 1),
+        "elo_team1_rating": None if pd.isna(elo_team1_rating) else round(float(elo_team1_rating), 1),
+        "elo_team2_rating": None if pd.isna(elo_team2_rating) else round(float(elo_team2_rating), 1),
         "elo_model_weight": model_weight,
         "confidence": confidence,
         "holdout": holdout,
@@ -489,10 +509,17 @@ def _score_prediction(
     prediction = max(0.0, prediction)
     holdout = metadata.get("holdout") or {}
     mae = holdout.get("mae")
-    baseline_mae = holdout.get("baseline_mae")
+    mean_baseline_mae = holdout.get("baseline_mae")
+    venue_holdout = metadata.get("venue_baseline_holdout") or {}
+    venue_baseline_mae = venue_holdout.get("mae")
+    available_baselines = [
+        float(value) for value in (mean_baseline_mae, venue_baseline_mae)
+        if value is not None and np.isfinite(float(value)) and float(value) > 0
+    ]
+    reference_baseline_mae = min(available_baselines) if available_baselines else None
     improvement = (
-        (float(baseline_mae) - float(mae)) / float(baseline_mae)
-        if mae is not None and baseline_mae not in (None, 0) else None
+        (float(reference_baseline_mae) - float(mae)) / float(reference_baseline_mae)
+        if mae is not None and reference_baseline_mae is not None else None
     )
     reliable = improvement is not None and improvement >= 0.03
     confidence = (
@@ -502,14 +529,16 @@ def _score_prediction(
     )
     return {
         "available": bool(reliable),
-        "reason": None if reliable else "Score candidate did not improve the chronological holdout baseline by at least 3%.",
+        "reason": None if reliable else "Score candidate did not beat the strongest available chronological mean/venue baseline by at least 3%.",
         "batting_team": batting_team,
         "projected_total": round(prediction) if reliable else None,
         "prediction_mode": metadata.get("selected_prediction_mode"),
         "residual_mode": residual_mode,
         "confidence": confidence,
         "holdout_mae": mae,
-        "baseline_mae": baseline_mae,
+        "baseline_mae": reference_baseline_mae,
+        "mean_baseline_mae": mean_baseline_mae,
+        "venue_baseline_mae": venue_baseline_mae,
         "holdout_improvement_pct": round(improvement * 100.0, 1) if improvement is not None else None,
     }
 

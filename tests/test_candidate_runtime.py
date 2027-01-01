@@ -58,7 +58,7 @@ class CandidateRuntimeTests(unittest.TestCase):
         )
 
     def test_candidate_winner_and_first_innings_score_inference(self):
-        payload = self._sample_payload("ODI", "male")
+        payload = self._sample_payload("T20_LEAGUE", "male")
         result = predict_match(payload)
         self.assertEqual(result["status"], "ok")
         self.assertTrue(result["winner_pre_toss"]["available"])
@@ -127,6 +127,27 @@ class CandidateRuntimeTests(unittest.TestCase):
         result = predict_match(payload)
         self.assertFalse(result["first_innings_score"]["available"])
         self.assertIsNone(result["first_innings_score"]["projected_total"])
+
+    def test_winner_model_abstains_when_elo_is_better(self):
+        payload = self._sample_payload("ODI", "male")
+        result = predict_match(payload)
+        self.assertFalse(result["winner_pre_toss"]["available"])
+        self.assertIsNone(result["winner_pre_toss"]["team1_win_probability_pct"])
+        self.assertIsNotNone(result["winner_pre_toss"]["elo_team1_probability_pct"])
+
+    def test_score_forecast_abstains_when_venue_baseline_is_better(self):
+        payload = self._sample_payload("THE_HUNDRED", "male")
+        result = predict_match(payload)
+        self.assertFalse(result["first_innings_score"]["available"])
+        self.assertIsNone(result["first_innings_score"]["projected_total"])
+
+    def test_dls_and_super_over_matches_are_rejected(self):
+        for status in ("DLS method applied", "Super Over"):
+            payload = self._sample_payload("ODI", "male")
+            payload["status"] = status
+            with self.subTest(status=status):
+                with self.assertRaisesRegex(ValueError, "DLS/revised-target"):
+                    predict_match(payload)
 
     def test_missing_ground_is_rejected(self):
         payload = self._sample_payload("ODI", "male")

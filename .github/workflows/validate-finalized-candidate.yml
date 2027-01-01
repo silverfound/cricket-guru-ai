@@ -3,6 +3,7 @@ name: Validate Isolated Candidate (Training Requires Manual Approval)
 on:
   push:
     branches:
+      - main
       - research/finalized-lightgbm-candidate-2026-12-28
     paths:
       - "data/model_ready/**"
@@ -23,6 +24,7 @@ on:
       - "main.py"
       - "scraper.py"
       - "ui.py"
+      - "README.md"
       - "data/finalized/hundred_checkpoint_states_final.csv"
       - ".github/workflows/validate-finalized-candidate.yml"
       - ".candidate-training-approved"
@@ -48,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: research/finalized-lightgbm-candidate-2026-12-28
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-python@v5
         with:
@@ -79,7 +81,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: research/finalized-lightgbm-candidate-2026-12-28
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-python@v5
         with:
@@ -143,7 +145,7 @@ jobs:
       - name: Checkout isolated research branch
         uses: actions/checkout@v4
         with:
-          ref: research/finalized-lightgbm-candidate-2026-12-28
+          ref: ${{ github.ref }}
           fetch-depth: 0
 
       - name: Download candidate artifacts from this run
@@ -155,7 +157,7 @@ jobs:
 
       - name: Persist candidates on isolated research branch
         env:
-          BRANCH: research/finalized-lightgbm-candidate-2026-12-28
+          BRANCH: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
