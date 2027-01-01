@@ -745,6 +745,28 @@ def iter_training_groups(df: pd.DataFrame, label: str):
 
 
 
+
+def elo_probability_from_diff(elo_diff) -> np.ndarray:
+    """Convert the strict-prior Elo rating difference to a neutral Elo win probability."""
+    diff = pd.to_numeric(pd.Series(elo_diff), errors="coerce").fillna(0.0).to_numpy(dtype=float)
+    return 1.0 / (1.0 + np.power(10.0, -diff / 400.0))
+
+
+def select_elo_blend_weight(y_true, model_probability, elo_probability) -> tuple[float, float]:
+    """Choose the LightGBM/Elo blend using validation labels only."""
+    from sklearn.metrics import log_loss
+
+    y = np.asarray(y_true, dtype=int)
+    model_p = np.clip(np.asarray(model_probability, dtype=float), 1e-6, 1 - 1e-6)
+    elo_p = np.clip(np.asarray(elo_probability, dtype=float), 1e-6, 1 - 1e-6)
+    candidates = []
+    for weight in np.linspace(0.0, 1.0, 21):
+        blended = np.clip(weight * model_p + (1.0 - weight) * elo_p, 1e-6, 1 - 1e-6)
+        candidates.append((float(log_loss(y, blended, labels=[0, 1])), -float(weight), float(weight)))
+    loss, _, selected_weight = min(candidates)
+    return selected_weight, loss
+
+
 def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[str]):
     import lightgbm as lgb
     from sklearn.metrics import (
@@ -779,6 +801,7 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
                 "log_loss": float(log_loss(validation["target_team1_won"], val_probability, labels=[0, 1])),
                 "brier": float(brier_score_loss(validation["target_team1_won"], val_probability)),
                 "accuracy": float(accuracy_score(validation["target_team1_won"], val_probability >= 0.5)),
+                "_val_probability": val_probability,
             })
     if not validation_results:
         raise ValueError(f"{dataset}/{stage}: no eligible feature/config candidate.")
@@ -790,6 +813,7 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
     selected_config = selected_result["config"]
     columns = selected_result["features"]
     best_iteration = selected_result["best_iteration"]
+    selected_validation_probability = selected_result["_val_probability"]
     final_params = dict(MODEL_CONFIGS[selected_config])
     final_params["n_estimators"] = max(1, best_iteration)
 
@@ -811,7 +835,19 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
 
     # Final chronological holdout is scored once, after all selection is complete.
     x_test = prepare_holdout_matrix(development, test, columns)
-    probabilities = final_model.predict_proba(x_test)[:, 1]
+    raw_model_probabilities = final_model.predict_proba(x_test)[:, 1]
+    elo_validation_probabilities = elo_probability_from_diff(validation["elo_diff_before"])
+    elo_test_probabilities = elo_probability_from_diff(test["elo_diff_before"])
+    elo_blend_weight, elo_blend_validation_log_loss = select_elo_blend_weight(
+        validation["target_team1_won"],
+        selected_validation_probability,
+        elo_validation_probabilities,
+    )
+    probabilities = np.clip(
+        elo_blend_weight * raw_model_probabilities
+        + (1.0 - elo_blend_weight) * elo_test_probabilities,
+        1e-6, 1.0 - 1e-6,
+    )
     predictions = (probabilities >= 0.5).astype("int8")
     baseline_probability = float(development["target_team1_won"].mean())
     baseline_probabilities = np.full(len(test), baseline_probability, dtype=float)
@@ -822,7 +858,7 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
         "selected_hyperparameter_config": selected_config,
         "selected_hyperparameters": final_params,
         "validation_variant_metrics": [
-            {k: v for k, v in item.items() if k != "features"}
+            {k: v for k, v in item.items() if k not in {"features", "_val_probability"}}
             for item in validation_results
         ],
         "rows_total": int(len(df)),
@@ -842,6 +878,23 @@ def evaluate_and_save(df: pd.DataFrame, dataset: str, stage: str, columns: list[
             float(roc_auc_score(test["target_team1_won"], probabilities))
             if test["target_team1_won"].nunique() == 2 else None
         ),
+        "raw_model_holdout": {
+            "accuracy": float(accuracy_score(test["target_team1_won"], raw_model_probabilities >= 0.5)),
+            "log_loss": float(log_loss(test["target_team1_won"], raw_model_probabilities, labels=[0, 1])),
+            "brier": float(brier_score_loss(test["target_team1_won"], raw_model_probabilities)),
+            "auc": float(roc_auc_score(test["target_team1_won"], raw_model_probabilities))
+                if test["target_team1_won"].nunique() == 2 else None,
+        },
+        "elo_baseline_holdout": {
+            "accuracy": float(accuracy_score(test["target_team1_won"], elo_test_probabilities >= 0.5)),
+            "log_loss": float(log_loss(test["target_team1_won"], elo_test_probabilities, labels=[0, 1])),
+            "brier": float(brier_score_loss(test["target_team1_won"], elo_test_probabilities)),
+            "auc": float(roc_auc_score(test["target_team1_won"], elo_test_probabilities))
+                if test["target_team1_won"].nunique() == 2 else None,
+        },
+        "elo_blend_model_weight": float(elo_blend_weight),
+        "elo_blend_validation_log_loss": float(elo_blend_validation_log_loss),
+        "elo_blend_selection": "LightGBM/Elo blend weight selected by chronological validation log loss only; holdout labels are not used for blend selection.",
         "baseline_probability_team1_wins": baseline_probability,
         "baseline_accuracy": float(accuracy_score(
             test["target_team1_won"],
