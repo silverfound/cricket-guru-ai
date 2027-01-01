@@ -17,11 +17,13 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - "index.html"
       - "candidate_runtime.py"
       - "scraper.py"
       - "scripts/**"
       - "artifacts/candidates/**"
       - "data/model_ready/**"
+      - "tests/test_candidate_browser_equivalence.py"
       - "tests/test_cricbuzz_squad_parser.py"
       - "tests/test_cricbuzz_timeline_parser.py"
       - ".github/workflows/production-predictions.yml"
