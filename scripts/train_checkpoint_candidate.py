@@ -21,10 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.train_finalized_candidate import (
-    chronological_split, recency_weight, load_and_validate, feature_columns,
-    orient_to_first_batting_team, CATEGORICAL_FEATURES,
-)
+from scripts.train_finalized_candidate import chronological_split, recency_weight
 
 HUNDRED_PATH = Path("data/finalized/hundred_checkpoint_states_final.csv")
 REGULAR_PATH = Path("data/finalized/regular_checkpoint_states_final.csv")
@@ -82,149 +79,6 @@ def prepare_checkpoint_matrix(train, other, features=None):
         x_train[col] = pd.to_numeric(x_train[col], errors="coerce")
         x_other[col] = pd.to_numeric(x_other[col], errors="coerce")
     return x_train, x_other, cat_cols
-
-
-def _normalize_match_id(value):
-    text = str(value).strip()
-    return text[:-2] if text.endswith(".0") else text
-
-
-def attach_match_context_features(states, dataset):
-    """Attach audited pre-match histories oriented to the batting side per innings."""
-    match_path = HUNDRED_MATCH_READY if dataset == "hundred" else REGULAR_MATCH_READY
-    matches = load_and_validate(match_path, dataset).copy()
-    matches["match_id"] = matches["match_id"].map(_normalize_match_id)
-    if matches["match_id"].duplicated().any():
-        raise ValueError(f"{dataset}: match-ready context has duplicate match_id values.")
-
-    safe_columns = feature_columns(matches, post_toss=True, dataset=dataset)
-    excluded = {
-        "format", "gender", "competition", "event_name", "venue",
-        "team1", "team2", "winner", "match_id", "date",
-    }
-    context_columns = [c for c in safe_columns if c not in excluded]
-    context_columns = [
-        c for c in context_columns
-        if c in CONTEXT_CATEGORICAL or c not in CATEGORICAL_FEATURES
-    ]
-
-    context_frames = []
-    for innings_number in (1, 2):
-        oriented = orient_to_first_batting_team(matches, target_innings=innings_number)
-        oriented["innings"] = innings_number
-        oriented["match_id"] = oriented["match_id"].map(_normalize_match_id)
-        oriented["__batting_context"] = oriented["team1"].astype(str)
-        oriented["__bowling_context"] = oriented["team2"].astype(str)
-        keep = ["match_id", "innings", "__batting_context", "__bowling_context"] + context_columns
-        context_frames.append(oriented[keep])
-    context = pd.concat(context_frames, ignore_index=True)
-    if context.duplicated(["match_id", "innings"]).any():
-        raise ValueError(f"{dataset}: duplicate match/innings context rows.")
-
-    out = states.copy()
-    out["match_id"] = out["match_id"].map(_normalize_match_id)
-    out = out.merge(context, on=["match_id", "innings"], how="left", validate="many_to_one")
-    missing_context = out["__batting_context"].isna()
-    missing_matches = int(out.loc[missing_context, "match_id"].nunique())
-    total_matches = int(out["match_id"].nunique())
-    if total_matches and missing_matches / total_matches > 0.02:
-        raise ValueError(
-            f"{dataset}: match-context coverage too low; "
-            f"missing_matches={missing_matches}/{total_matches}"
-        )
-    for state_col, context_col in (
-        ("batting_team", "__batting_context"),
-        ("bowling_team", "__bowling_context"),
-    ):
-        left = out[state_col].astype("string").str.strip().str.casefold()
-        right = out[context_col].astype("string").str.strip().str.casefold()
-        mismatch = (~missing_context) & left.ne(right)
-        if mismatch.any():
-            sample = out.loc[mismatch, ["match_id", state_col, context_col]].head(5).to_dict("records")
-            raise ValueError(f"{dataset}: checkpoint batting identity mismatch: {sample}")
-
-    out = out.drop(columns=["__batting_context", "__bowling_context"])
-    model_features = list(dict.fromkeys(BASE_CATEGORICAL + BASE_NUMERIC + context_columns))
-    model_features = [
-        c for c in model_features if c in out.columns and out[c].notna().any()
-    ]
-    report = {
-        "context_features": context_columns,
-        "context_missing_matches": missing_matches,
-        "context_total_matches": total_matches,
-        "context_coverage": float((total_matches - missing_matches) / total_matches) if total_matches else 0.0,
-    }
-    return out, model_features, report
-
-
-def load_checkpoint_states(path, expected_format=None):
-    if not path.is_file():
-        raise FileNotFoundError(f"Checkpoint-state dataset missing: {path}")
-    df = pd.read_csv(path)
-    if expected_format == "THE_HUNDRED" and "format" not in df.columns:
-        df["format"] = "THE_HUNDRED"
-    required = {
-        "match_id", "date", "format", "gender", "venue", "competition", "event_name",
-        "innings", "batting_team", "bowling_team", "checkpoint_balls",
-        "score", "wickets", "balls_remaining", "run_rate",
-        "batting_team_won", "future_runs", "future_wickets",
-    }
-    missing = sorted(required - set(df.columns))
-    if missing:
-        raise ValueError(f"{path}: missing checkpoint columns: {missing}")
-    if df.columns.duplicated().any():
-        raise ValueError(f"{path}: duplicate columns.")
-    df = df.copy()
-    df["_parsed_date"] = pd.to_datetime(df["date"], errors="coerce")
-    if df["_parsed_date"].isna().any():
-        raise ValueError(f"{path}: invalid checkpoint dates.")
-    if df[["match_id", "gender", "venue", "competition", "event_name", "batting_team", "bowling_team"]].isna().any().any():
-        raise ValueError(f"{path}: missing match identity.")
-    if df["match_id"].astype("string").str.strip().eq("").any():
-        raise ValueError(f"{path}: blank match_id.")
-    if df.groupby("match_id")["_parsed_date"].nunique().gt(1).any():
-        raise ValueError(f"{path}: one match_id has multiple dates.")
-    for col in ["innings", "checkpoint_balls", "score", "wickets", "balls_remaining",
-                "run_rate", "target", "runs_to_target", "future_runs", "future_wickets"]:
-        if col not in df.columns:
-            df[col] = np.nan
-        df[col] = pd.to_numeric(df[col], errors="coerce")
-    df["batting_team_won"] = (
-        df["batting_team_won"].astype(str).str.strip().str.lower()
-        .map({"true": 1, "false": 0, "1": 1, "0": 0})
-    )
-    if df["batting_team_won"].isna().any():
-        raise ValueError(f"{path}: invalid batting_team_won labels.")
-    if df["innings"].isna().any() or not df["innings"].isin([1, 2]).all():
-        raise ValueError(f"{path}: innings must be 1 or 2.")
-    if df[["future_runs", "future_wickets"]].isna().any().any():
-        raise ValueError(f"{path}: future-run/wicket targets are missing.")
-    if (df[["future_runs", "future_wickets"]] < 0).any().any():
-        raise ValueError(f"{path}: future-run/wicket targets cannot be negative.")
-    if df.duplicated(["match_id", "innings", "checkpoint_balls"]).any():
-        raise ValueError(f"{path}: duplicate match/innings/checkpoint rows.")
-    if (df["checkpoint_balls"] <= 0).any():
-        raise ValueError(f"{path}: checkpoint_balls must be positive.")
-    return df.sort_values(["_parsed_date", "match_id", "innings", "checkpoint_balls"]).reset_index(drop=True)
-
-
-def _match_id_key(value):
-    key = str(value).strip()
-    return key[:-2] if key.endswith(".0") and key[:-2].isdigit() else key
-
-
-def _team_key(value):
-    return " ".join(str(value).strip().casefold().split())
-
-
-def _numeric_or_nan(value):
-    return pd.to_numeric(value, errors="coerce")
-
-
-def _bool_or_nan(value):
-    if pd.isna(value):
-        return np.nan
-    return 1.0 if str(value).strip().lower() in {"true", "1", "yes", "y"} else 0.0
 
 
 def orient_checkpoint_context(states, matches, selected_features, categorical_features):
@@ -550,7 +404,7 @@ def main():
     context_cats = set()
     context_nums = set()
     hundred = load_checkpoint_states(args.hundred_csv, "THE_HUNDRED")
-    hundred, h_cats, h_nums, _ = add_checkpoint_match_context(hundred, "hundred")
+    hundred, h_cats, h_nums, h_report = add_checkpoint_match_context(hundred, "hundred")
     context_cats.update(h_cats)
     context_nums.update(h_nums)
     allowed_hundred = {25, 50, 75, 100}
@@ -558,11 +412,11 @@ def main():
         raise ValueError("Hundred data contains checkpoints outside 25/50/75/100 legal balls.")
     if set(hundred["checkpoint_balls"].astype(int)) != allowed_hundred:
         raise ValueError("Hundred dataset is missing one or more required checkpoints.")
-    datasets.append(("hundred", hundred))
+    datasets.append(("hundred", hundred, h_report))
 
     if args.regular_csv.is_file():
         regular = load_checkpoint_states(args.regular_csv)
-        regular, r_cats, r_nums, _ = add_checkpoint_match_context(regular, "regular")
+        regular, r_cats, r_nums, r_report = add_checkpoint_match_context(regular, "regular")
         context_cats.update(r_cats)
         context_nums.update(r_nums)
         required_by_format = {
@@ -578,25 +432,28 @@ def main():
                     f"Regular checkpoint dataset has invalid/missing {fmt} checkpoints; "
                     f"expected={sorted(expected)} actual={sorted(actual)}"
                 )
-        datasets.append(("regular", regular))
+        datasets.append(("regular", regular, r_report))
     else:
         print(f"REGULAR_CHECKPOINT_DATA_MISSING: {args.regular_csv}")
 
     CATEGORICAL = list(dict.fromkeys(BASE_CATEGORICAL + sorted(context_cats)))
     NUMERIC = list(dict.fromkeys(BASE_NUMERIC + sorted(context_nums)))
-    for index, (dataset_name, frame) in enumerate(datasets):
+    model_features = list(dict.fromkeys(
+        BASE_CATEGORICAL + BASE_NUMERIC + sorted(context_cats) + sorted(context_nums)
+    ))
+    for index, (dataset_name, frame, context_report) in enumerate(datasets):
         for column in context_cats | context_nums:
             if column not in frame.columns:
                 frame[column] = np.nan
-        datasets[index] = (dataset_name, frame)
+        datasets[index] = (dataset_name, frame, context_report)
 
     reports = []
-    for dataset_name, frame in datasets:
-        frame, model_features, context_report = attach_match_context_features(frame, dataset_name)
+    for dataset_name, frame, context_report in datasets:
         print(
-            f"{dataset_name}: context_coverage={context_report['context_coverage']:.4f}; "
-            f"missing_context_matches={context_report['context_missing_matches']}; "
-            f"context_features={len(context_report['context_features'])}"
+            f"{dataset_name}: context_coverage="
+            f"{context_report['matched_matches']}/{context_report['matches']}; "
+            f"missing_context_matches={context_report['missing_matches']}; "
+            f"context_features={len(context_report['context_categorical_features']) + len(context_report['context_numeric_features'])}"
         )
         group_cols = ["gender", "innings"] if dataset_name == "hundred" else ["format", "gender", "innings"]
         for key, group in frame.groupby(group_cols, sort=True):
