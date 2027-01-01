@@ -101,18 +101,18 @@ class RegularCheckpointPreparationTests(unittest.TestCase):
             "team2": "B",
             "winner": "A",
             "team1_batted_first": True,
-            "first_innings_runs": 43,
+            "first_innings_runs": 127,
             "second_innings_runs": 0,
         }
         rows = extract_match_checkpoint_rows(metadata, raw)
         first_state, second_state = rows
         self.assertEqual(first_state["score"], 38)
-        self.assertEqual(first_state["future_runs"], 5)
-        self.assertEqual(second_state["target"], 44)
+        self.assertEqual(first_state["future_runs"], 89)
+        self.assertEqual(second_state["target"], 128)
 
 
     def test_t20i_accepts_cricsheet_it20_match_type(self):
-        deliveries = [_delivery(1) for _ in range(36)]
+        deliveries = [_delivery(1) for _ in range(120)]
         raw = {
             "info": {
                 "match_type": "IT20",
@@ -136,8 +136,8 @@ class RegularCheckpointPreparationTests(unittest.TestCase):
             "team1": "A",
             "team2": "B",
             "winner": "A",
-            "first_innings_runs": 36,
-            "second_innings_runs": 36,
+            "first_innings_runs": 120,
+            "second_innings_runs": 120,
             "team1_batted_first": True,
         }
         rows = extract_match_checkpoint_rows(metadata, raw)
