@@ -1,0 +1,257 @@
+"""Extract leakage-safe ODI/T20 checkpoint states from Cricsheet JSON.
+
+The match-ready table is the allow-list and identity source. DLS/revised-target
+and tied/super-over matches are excluded before any checkpoint rows are built.
+Checkpoints use legal balls: ODI 10/20/30/40/50 overs; T20 6/10/15/20 overs.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from collections import Counter
+from pathlib import Path
+
+import pandas as pd
+
+from scripts.train_finalized_candidate import exclude_unsupported_results
+
+REGULAR_MATCHES = Path("data/model_ready/regular/match_winner_model_ready_v4.csv")
+DEFAULT_INPUT = Path("data/cricsheet")
+DEFAULT_OUTPUT = Path("data/finalized/regular_checkpoint_states_final.csv")
+DEFAULT_REPORT = Path("data/finalized/regular_checkpoint_states_coverage_v1.json")
+
+CHECKPOINTS = {
+    "ODI": (60, 120, 180, 240, 300),
+    "T20I": (36, 60, 90, 120),
+    "T20_LEAGUE": (36, 60, 90, 120),
+}
+MAX_BALLS = {"ODI": 300, "T20I": 120, "T20_LEAGUE": 120}
+
+
+def _norm(value) -> str:
+    return str(value or "").strip().casefold()
+
+
+def normalize_match_id(value) -> str:
+    text = str(value).strip()
+    if text.endswith(".0"):
+        text = text[:-2]
+    return text
+
+
+def _team_side(team_name, team1, team2):
+    key = _norm(team_name)
+    if key == _norm(team1):
+        return team1, team2
+    if key == _norm(team2):
+        return team2, team1
+    raise ValueError(f"Cricsheet innings team {team_name!r} does not match {team1!r}/{team2!r}.")
+
+
+def _innings_deliveries(innings_obj):
+    deliveries = []
+    for over in innings_obj.get("overs", []) or []:
+        deliveries.extend(over.get("deliveries", []) or [])
+    return deliveries
+
+
+def extract_match_checkpoint_rows(metadata: dict, raw_match: dict) -> list[dict]:
+    category = str(metadata["category"]).strip().upper()
+    if category not in CHECKPOINTS:
+        return []
+    max_balls = MAX_BALLS[category]
+    checkpoints = set(CHECKPOINTS[category])
+    innings_list = raw_match.get("innings", []) or []
+    if len(innings_list) != 2 or any(bool(x.get("super_over")) for x in innings_list):
+        return []
+
+    team1, team2 = str(metadata["team1"]), str(metadata["team2"])
+    winner = str(metadata["winner"])
+    if winner not in (team1, team2):
+        raise ValueError(f"Invalid winner/team identity for match {metadata['match_id']}.")
+    innings_results = []
+
+    for innings_number, innings_obj in enumerate(innings_list, start=1):
+        batting_team, bowling_team = _team_side(innings_obj.get("team"), team1, team2)
+        legal_balls = 0
+        score = 0
+        wickets = 0
+        states = []
+        for delivery in _innings_deliveries(innings_obj):
+            runs = delivery.get("runs", {}) or {}
+            extras = delivery.get("extras", {}) or {}
+            score += int(runs.get("total", 0) or 0)
+            for wicket in delivery.get("wickets", []) or []:
+                kind = _norm(wicket.get("kind"))
+                if kind != "retired hurt":
+                    wickets += 1
+            is_legal = "wides" not in extras and "noballs" not in extras
+            if is_legal:
+                legal_balls += 1
+                if legal_balls in checkpoints:
+                    states.append({
+                        "checkpoint_balls": legal_balls,
+                        "score": score,
+                        "wickets": wickets,
+                    })
+            if wickets >= 10 or legal_balls >= max_balls:
+                break
+        innings_results.append({
+            "batting_team": batting_team,
+            "bowling_team": bowling_team,
+            "final_score": score,
+            "final_wickets": wickets,
+            "states": states,
+        })
+
+    if len(innings_results) != 2:
+        return []
+    first_innings_total = innings_results[0]["final_score"]
+    rows = []
+    for innings_number, result in enumerate(innings_results, start=1):
+        target = first_innings_total + 1 if innings_number == 2 else None
+        for state in result["states"]:
+            balls = int(state["checkpoint_balls"])
+            current_score = int(state["score"])
+            rows.append({
+                "match_id": normalize_match_id(metadata["match_id"]),
+                "date": str(metadata["date"]),
+                # Category values keep ODI, T20I and verified leagues separate.
+                "format": category,
+                "gender": str(metadata["gender"]).strip().lower(),
+                "venue": str(metadata.get("venue") or "Unknown").strip() or "Unknown",
+                "competition": str(metadata.get("competition") or "Unknown").strip() or "Unknown",
+                "event_name": str(metadata.get("event_name") or "Unknown").strip() or "Unknown",
+                "innings": innings_number,
+                "batting_team": result["batting_team"],
+                "bowling_team": result["bowling_team"],
+                "checkpoint_balls": balls,
+                "score": current_score,
+                "wickets": int(state["wickets"]),
+                "balls_remaining": max(0, max_balls - balls),
+                "run_rate": round(current_score / (balls / 6.0), 6) if balls else 0.0,
+                "target": target,
+                "runs_to_target": (target - current_score) if target is not None else None,
+                "innings_final_score": int(result["final_score"]),
+                "innings_final_wickets": int(result["final_wickets"]),
+                "future_runs": max(0, int(result["final_score"]) - current_score),
+                "future_wickets": max(0, int(result["final_wickets"]) - int(state["wickets"])),
+                "batting_team_won": int(winner == result["batting_team"]),
+            })
+    return rows
+
+
+def build_checkpoint_dataset(matches_path: Path, input_dir: Path, output_path: Path, report_path: Path):
+    matches = pd.read_csv(matches_path)
+    matches, excluded = exclude_unsupported_results(matches)
+    required = {
+        "match_id", "date", "category", "gender", "venue", "competition",
+        "event_name", "team1", "team2", "winner",
+    }
+    missing = sorted(required - set(matches.columns))
+    if missing:
+        raise ValueError(f"Match-ready allow-list missing columns: {missing}")
+    matches = matches.loc[matches["category"].astype(str).str.upper().isin(CHECKPOINTS)].copy()
+    if matches.empty:
+        raise ValueError("No ODI/T20I/T20_LEAGUE matches remain in the allow-list.")
+    matches["match_id"] = matches["match_id"].map(normalize_match_id)
+    if matches["match_id"].duplicated().any():
+        raise ValueError("Match-ready allow-list has duplicate match IDs.")
+
+    raw_files = {}
+    for file_path in input_dir.rglob("*.json"):
+        key = normalize_match_id(file_path.stem)
+        if key in raw_files:
+            raise ValueError(f"Duplicate Cricsheet JSON filename for match {key}.")
+        raw_files[key] = file_path
+
+    rows = []
+    missing_json = []
+    skipped = Counter()
+    for _, row in matches.iterrows():
+        match_id = normalize_match_id(row["match_id"])
+        raw_path = raw_files.get(match_id)
+        if raw_path is None:
+            missing_json.append(match_id)
+            continue
+        try:
+            raw_match = json.loads(raw_path.read_text(encoding="utf-8"))
+            match_rows = extract_match_checkpoint_rows(row.to_dict(), raw_match)
+        except Exception as exc:
+            raise ValueError(f"Failed checkpoint extraction for match {match_id}: {exc}") from exc
+        if not match_rows:
+            skipped["no_supported_two_innings_checkpoint_states"] += 1
+            continue
+        rows.extend(match_rows)
+
+    if missing_json:
+        raise FileNotFoundError(
+            f"{len(missing_json)} allow-listed matches have no Cricsheet JSON; "
+            f"sample={missing_json[:12]}"
+        )
+    if not rows:
+        raise ValueError("No regular checkpoint states were generated.")
+
+    result = pd.DataFrame(rows)
+    if result.duplicated(["match_id", "innings", "checkpoint_balls"]).any():
+        raise ValueError("Generated duplicate match/innings/checkpoint rows.")
+    for fmt, expected in CHECKPOINTS.items():
+        subset = result.loc[result["format"].eq(fmt)]
+        actual = set(subset["checkpoint_balls"].astype(int))
+        if subset.empty or not expected.issubset(actual):
+            raise ValueError(
+                f"{fmt} checkpoint coverage incomplete; expected={sorted(expected)} "
+                f"actual={sorted(actual)}"
+            )
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    result.to_csv(output_path, index=False)
+    report = {
+        "source": str(matches_path),
+        "input_dir": str(input_dir),
+        "match_allowlist_rows": int(len(matches)),
+        "matches_with_checkpoint_rows": int(result["match_id"].nunique()),
+        "checkpoint_rows": int(len(result)),
+        "excluded_unsupported_results": excluded,
+        "skipped": dict(skipped),
+        "missing_json": 0,
+        "formats": {},
+        "gender_counts": result.groupby("gender")["match_id"].nunique().to_dict(),
+        "legal_ball_checkpoints": {
+            "ODI": [60, 120, 180, 240, 300],
+            "T20I": [36, 60, 90, 120],
+            "T20_LEAGUE": [36, 60, 90, 120],
+        },
+        "same_match_date_partitioning_required": True,
+        "dls_and_tied_super_over_matches_excluded": True,
+    }
+    for fmt in CHECKPOINTS:
+        subset = result.loc[result["format"].eq(fmt)]
+        report["formats"][fmt] = {
+            "matches": int(subset["match_id"].nunique()),
+            "rows": int(len(subset)),
+            "checkpoints": subset["checkpoint_balls"].value_counts().sort_index().to_dict(),
+            "innings": subset["innings"].value_counts().sort_index().to_dict(),
+        }
+    report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(
+        f"REGULAR CHECKPOINT DATA READY: matches={result['match_id'].nunique()}; "
+        f"states={len(result)}; formats={result['format'].nunique()}"
+    )
+    print(json.dumps(report, indent=2))
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--matches-csv", type=Path, default=REGULAR_MATCHES)
+    parser.add_argument("--input-dir", type=Path, default=DEFAULT_INPUT)
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--report", type=Path, default=DEFAULT_REPORT)
+    args = parser.parse_args()
+    build_checkpoint_dataset(args.matches_csv, args.input_dir, args.output, args.report)
+
+
+if __name__ == "__main__":
+    main()
