@@ -1,4 +1,5 @@
 import json
+import unittest
 
 from scraper import _extract_playing_xi, _extract_playing_xi_from_squad_html
 
@@ -32,34 +33,33 @@ def _squad_html(team1=None, team2=None):
     return "<script>self.__next_f.push([1," + json.dumps(payload) + "])</script>"
 
 
-def test_extracts_only_both_confirmed_playing_xis_from_next_data():
-    xi = _extract_playing_xi_from_squad_html(_squad_html())
+class CricbuzzSquadParserTests(unittest.TestCase):
+    def test_extracts_only_both_confirmed_playing_xis_from_next_data(self):
+        xi = _extract_playing_xi_from_squad_html(_squad_html())
+        self.assertEqual(len(xi), 22)
+        self.assertEqual(sum(player["team_name"] == "Team One" for player in xi), 11)
+        self.assertEqual(sum(player["team_name"] == "Team Two" for player in xi), 11)
+        self.assertTrue(all("Bench" not in player["name"] for player in xi))
+        self.assertEqual(xi[0]["player_id"], 101)
+        self.assertIs(xi[0]["captain"], True)
 
-    assert len(xi) == 22
-    assert sum(player["team_name"] == "Team One" for player in xi) == 11
-    assert sum(player["team_name"] == "Team Two" for player in xi) == 11
-    assert all("Bench" not in player["name"] for player in xi)
-    assert xi[0]["player_id"] == 101
-    assert xi[0]["captain"] is True
+    def test_does_not_mark_incomplete_team_xi_as_available(self):
+        team1 = _team(1, "Team One", "One")
+        team1["players"]["playing XI"].pop()
+        self.assertEqual(_extract_playing_xi_from_squad_html(_squad_html(team1=team1)), [])
 
-
-def test_does_not_mark_incomplete_team_xi_as_available():
-    team1 = _team(1, "Team One", "One")
-    team1["players"]["playing XI"].pop()
-
-    assert _extract_playing_xi_from_squad_html(_squad_html(team1=team1)) == []
-
-
-def test_generic_parser_reads_cricbuzz_playing_xi_category_and_skips_substitute():
-    payload = {
-        "players": {
-            "playing XI": [
-                {"id": 1, "name": "Confirmed Player", "substitute": False},
-                {"id": 2, "name": "Impact Substitute", "substitute": True},
-            ]
+    def test_generic_parser_reads_cricbuzz_playing_xi_category_and_skips_substitute(self):
+        payload = {
+            "players": {
+                "playing XI": [
+                    {"id": 1, "name": "Confirmed Player", "substitute": False},
+                    {"id": 2, "name": "Impact Substitute", "substitute": True},
+                ]
+            }
         }
-    }
+        xi = _extract_playing_xi(payload)
+        self.assertEqual([player["name"] for player in xi], ["Confirmed Player"])
 
-    xi = _extract_playing_xi(payload)
 
-    assert [player["name"] for player in xi] == ["Confirmed Player"]
+if __name__ == "__main__":
+    unittest.main()
