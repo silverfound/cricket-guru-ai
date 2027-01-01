@@ -628,7 +628,7 @@ def _extract_playing_xi(payload):
 
 def _extract_playing_xi_from_squad_html(html):
     """Decode Cricbuzz's Next.js squad page and return XI only when both teams have 11."""
-    chunks = re.findall(r'self\\.__next_f\\.push\\(\\[1,"(.*?)"\\]\\)', html or "", flags=re.S)
+    chunks = re.findall(r'self\.__next_f\.push\(\[1,"(.*?)"\]\)', html or "", flags=re.S)
     combined = ""
     for chunk in chunks:
         try:
@@ -638,7 +638,7 @@ def _extract_playing_xi_from_squad_html(html):
 
     teams = []
     for team_key in ("team1", "team2"):
-        match = re.search(r'"' + team_key + r'"\\s*:\\s*\\{', combined)
+        match = re.search(r'"' + team_key + r'"\s*:\s*\{', combined)
         if not match:
             return []
         start = combined.find("{", match.start())
