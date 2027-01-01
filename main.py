@@ -1,12 +1,41 @@
 import os
 import json
 import requests
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from scraper import fetch_all_matches, get_debug
 from model import calculate_prediction, project_from_current_state, get_strength
 from ui import UI_HTML
+from candidate_runtime import predict_match as predict_candidate_match, predict_checkpoint as predict_candidate_checkpoint
+
+
+class CandidateMatchRequest(BaseModel):
+    team1: str
+    team2: str
+    category: str
+    gender: str
+    format_type: str
+    venue: str
+    match_date: str
+    competition: str = "UNMAPPED"
+    event_name: str = "UNMAPPED"
+    source_city: str | None = None
+    first_innings_batting_team: str | None = None
+    toss_winner: str | None = None
+    toss_decision: str | None = None
+
+
+class CandidateCheckpointRequest(CandidateMatchRequest):
+    innings: int
+    batting_team: str
+    bowling_team: str
+    checkpoint_balls: int
+    score: int
+    wickets: int
+    target: int | None = None
+
 
 app = FastAPI(title="Cricket Guru AI Backend")
 
@@ -283,6 +312,27 @@ def live_only():
     all_m = fetch_all_matches()
     live_list = enrich([m for m in all_m if m.get("category") == "live"])
     return {"count": len(live_list), "matches": live_list}
+
+
+
+@app.post("/candidate/predict")
+def candidate_predict(request: CandidateMatchRequest):
+    try:
+        return predict_candidate_match(request.dict(exclude_none=True))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@app.post("/candidate/checkpoint")
+def candidate_checkpoint(request: CandidateCheckpointRequest):
+    try:
+        return predict_candidate_checkpoint(request.dict(exclude_none=True))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
 
 
 @app.get("/predict")
