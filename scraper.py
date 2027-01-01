@@ -532,7 +532,8 @@ def _extract_recent_commentary(payload):
             "text": item.get("commText") or item.get("commentary") or item.get("text") or "",
             "over": item.get("overNumber") or item.get("over") or "",
             "timestamp": item.get("timestamp") or item.get("eventTime") or None,
-            "event": item.get("event") or ""
+            "event": item.get("event") or "",
+            "label": item.get("label") or item.get("title") or item.get("header") or item.get("type") or ""
         })
     return [x for x in result if x["text"]]
 
@@ -560,6 +561,7 @@ def _extract_full_commentary(payload):
                     "ball": item.get("ballNbr") or item.get("ballNumber") or "",
                     "timestamp": item.get("timestamp") or None,
                     "event": item.get("event") or "",
+                    "label": item.get("label") or item.get("title") or item.get("header") or item.get("type") or "",
                     "batting_team": item.get("batTeamName") or ""
                 })
     return result
@@ -667,6 +669,38 @@ def _extract_playing_xi_from_squad_html(html):
     return teams if len(teams) == 22 else []
 
 
+def _extract_labeled_timeline_report(entries, label):
+    """Extract only entries explicitly headed/labeled as a timeline report."""
+    if not isinstance(entries, list):
+        return ""
+    wanted = re.sub(r"[^a-z]", "", str(label or "").casefold())
+    parts = []
+    seen = set()
+    for item in entries:
+        if not isinstance(item, dict):
+            continue
+        text = str(item.get("text") or "").strip()
+        explicit_label = str(item.get("label") or item.get("event") or "").strip()
+        heading = re.sub(r"[^a-z]", "", explicit_label.casefold())
+        clean_text = re.sub(r"<[^>]+>", " ", text)
+        clean_text = re.sub(r"\\s+", " ", clean_text).strip()
+        # Cricbuzz can publish the heading as a separate event/label or prefix it
+        # to the commentary text (including numbered multi-part reports).
+        match = re.match(
+            r"^" + re.escape(str(label)) + r"(?:\\s*\\(\\s*\\d+\\s*/\\s*\\d+\\s*\\))?\\s*(?:[:|–—-]\\s*)?(.*)$",
+            clean_text, flags=re.IGNORECASE
+        )
+        body = ""
+        if heading == wanted:
+            body = clean_text if clean_text.casefold() != explicit_label.casefold() else ""
+        elif match:
+            body = match.group(1).strip()
+        if body and body.casefold() not in seen:
+            seen.add(body.casefold())
+            parts.append(body)
+    return "\\n".join(parts).strip()
+
+
 def _extract_pitch_report(payload):
     """Return explicit pitch/conditions text only; do not infer a report from venue metadata."""
     if not isinstance(payload, (dict, list)):
@@ -699,19 +733,17 @@ def _cricbuzz_extra_match_data(match_id):
     except requests.RequestException:
         pass
 
-    # Venue-info is retained as an optional source; absence is not inferred or fabricated.
-    pitch_url = f"{base}/api/forecast/v1/venueInfo/{match_id}"
-    pitch_payload, resolved_pitch_url, pitch_status = _first_json_url([pitch_url])
-    pitch = _extract_pitch_report(pitch_payload)
+    # Pitch Report is not venue metadata: it is an explicitly labeled entry
+    # in the Cricbuzz live commentary timeline and is populated there only.
     return {
         "playing_xi": xi,
         "playing_xi_available": bool(xi),
         "playing_xi_source": squad_url,
         "playing_xi_http_status": squad_status,
-        "pitch_report": pitch,
-        "pitch_report_available": bool(pitch),
-        "pitch_report_source": resolved_pitch_url or pitch_url,
-        "pitch_report_http_status": pitch_status,
+        "pitch_report": "",
+        "pitch_report_available": False,
+        "pitch_report_source": "",
+        "pitch_report_http_status": None,
     }
 
 
@@ -787,6 +819,9 @@ def enrich_cricbuzz_match(match):
             pass
 
     match["commentary"] = _extract_recent_commentary(live_payload)
+    timeline_entries = list(match["commentary"])
+    pitch_report = _extract_labeled_timeline_report(timeline_entries, "Pitch report")
+
     if match.get("category") in ("live", "finished"):
         score_payload = _cricbuzz_json(f"scorecard/{match_id}")
         if isinstance(score_payload, dict):
@@ -796,15 +831,28 @@ def enrich_cricbuzz_match(match):
         else:
             match["scorecards"] = []
 
-        if not match.get("commentary") and match.get("category") == "live":
-            full_commentary = []
-            for innings in match.get("scorecards") or []:
-                innings_id = innings.get("innings_id")
-                if innings_id is None:
-                    continue
-                commentary_payload = _cricbuzz_json(f"{match_id}/full-commentary/{innings_id}")
-                full_commentary.extend(_extract_full_commentary(commentary_payload))
+        # Read the same live timeline's innings commentary even when recent
+        # commentary already exists: toss/pitch/XI announcements can be older.
+        full_commentary = []
+        for innings in match.get("scorecards") or []:
+            innings_id = innings.get("innings_id")
+            if innings_id is None:
+                continue
+            commentary_payload = _cricbuzz_json(f"{match_id}/full-commentary/{innings_id}")
+            full_commentary.extend(_extract_full_commentary(commentary_payload))
+        if full_commentary:
+            timeline_entries.extend(full_commentary)
+            if not pitch_report:
+                pitch_report = _extract_labeled_timeline_report(full_commentary, "Pitch report")
+        if not match.get("commentary"):
             match["commentary"] = full_commentary[:100]
+
+    match["pitch_report"] = pitch_report
+    match["pitch_report_available"] = bool(pitch_report)
+    match["pitch_report_source"] = (
+        f"{CRICBUZZ_API_BASE}/{match_id}/full-commentary" if pitch_report else ""
+    )
+    match["pitch_report_http_status"] = 200 if pitch_report else None
     return match
 
 
