@@ -21,8 +21,6 @@ from scripts.train_finalized_candidate import (
     feature_columns,
     feature_variants,
     iter_training_groups,
-    iter_training_groups,
-    iter_training_groups,
     prepare_matrix,
     prepare_holdout_matrix,
     validate_feature_schema,
@@ -299,6 +297,18 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         self.assertEqual(result.loc[2, "team1_bat_first_avg_strict_before"], 160.0)
         self.assertEqual(result.loc[2, "team2_bat_first_avg_strict_before"], 180.0)
         self.assertTrue(pd.isna(result.loc[2, "team1_bat_second_avg_strict_before"]))
+
+    def test_hundred_training_groups_have_stable_gender_names(self):
+        frame = pd.DataFrame({
+            "gender": ["male", "female", "male", "female"],
+            "category": ["THE_HUNDRED"] * 4,
+        })
+        groups = list(iter_training_groups(frame, "hundred"))
+        self.assertEqual(
+            [name for name, _ in groups],
+            ["hundred_female", "hundred_male"],
+        )
+        self.assertEqual([len(group) for _, group in groups], [2, 2])
 
     def test_strict_team_form_h2h_venue_and_elo_use_prior_dates_only(self):
         raw = pd.DataFrame({
