@@ -1,3 +1,1 @@
-User-approved isolated candidate training on 2027-01-01.
-Scope: winner, innings-score, and checkpoint candidates only.
-Production main and existing production models remain untouched.
+User explicitly authorized isolated Cricket Guru AI candidate training on 2027-01-01. Train only on the research branch; do not modify production models or main.
