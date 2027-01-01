@@ -11,9 +11,14 @@ import json
 import pickle
 from pathlib import Path
 from typing import Iterable
+import sys
 
 import numpy as np
 import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from scripts.build_team_pace_spin_history import (
     TEAM_PACE_SPIN_FEATURES, add_team_pace_spin_history,
