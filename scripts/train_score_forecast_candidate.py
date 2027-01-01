@@ -133,13 +133,13 @@ def evaluate_score_candidate(df, dataset, group_label, target, stage, columns):
         )
 
     train, validation, test, validation_cutoff, test_cutoff = chronological_regression_split(work)
-    variants = {
-        "full_audited": list(columns),
-        "history_without_team_venue_labels": [
-            c for c in columns
-            if c not in {"event_name", "source_city", "competition", "team1", "team2", "venue"}
-        ],
-    }
+    variants = {"full_audited": list(columns)}
+    history_columns = [
+        c for c in columns
+        if c not in {"event_name", "source_city", "competition", "team1", "team2", "venue"}
+    ]
+    if history_columns and history_columns != columns:
+        variants["history_without_team_venue_labels"] = history_columns
     validation_results = []
     for variant_name, selected in variants.items():
         if not selected:
