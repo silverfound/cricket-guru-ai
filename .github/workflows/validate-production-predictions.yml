@@ -15,13 +15,11 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "main.py"
       - "candidate_runtime.py"
       - "scraper.py"
       - "scripts/**"
       - "artifacts/candidates/**"
       - "data/model_ready/**"
-      - "tests/test_candidate_app_integration.py"
       - "tests/test_cricbuzz_squad_parser.py"
       - "tests/test_cricbuzz_timeline_parser.py"
       - ".github/workflows/production-predictions.yml"
@@ -43,10 +41,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-      - name: Compile Cricbuzz scraper and production publisher
-        run: python -m py_compile scraper.py candidate_runtime.py scripts/publish_production_snapshot.py scripts/probe_cricbuzz_github.py
-      - name: Run data-only service integration tests (Render fallback retained)
-        run: python -m unittest tests/test_candidate_app_integration.py -v
+      - name: Compile GitHub-only inference and publisher
+        run: python -m py_compile scraper.py candidate_runtime.py scripts/publish_production_snapshot.py scripts/probe_cricbuzz_github.py scripts/export_candidate_browser_models.py
+      - name: Validate browser inference runtime syntax
+        run: node --check scripts/candidate_browser_runtime.js
+      - name: Export existing trained models for browser inference (no training)
+        run: python scripts/export_candidate_browser_models.py
       - name: Test direct Cricbuzz publisher (no Render)
         run: python -m unittest tests/test_direct_cricbuzz_publisher.py -v
       - name: Test Cricbuzz confirmed Playing XI extraction
