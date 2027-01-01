@@ -193,7 +193,7 @@ UI_HTML = """<!DOCTYPE html>
 
         <div class="live-input-box">
           <div class="live-input-title">⚡ Live Score Input (Auto / Manual)</div>
-          <div class="auto-live-banner" id="auto-live-banner">🟢 Auto-synced from Cricbuzz Live Score</div>
+          <div class="auto-live-banner" id="auto-live-banner">Manual checkpoint entry — update only at selected checkpoints</div>
 
           <div class="input-grid" style="grid-template-columns:1fr 1fr;">
             <div class="input-field">
@@ -271,7 +271,7 @@ function getMatchFmt(m) {
   return "T20";
 }
 function getCheckpointKeys(fmt) {
-  if (fmt === "ODI") return ["10 overs","20 overs","30 overs","35 overs","40 overs","50 overs"];
+  if (fmt === "ODI") return ["10 overs","20 overs","30 overs","40 overs","50 overs"];
   if (fmt === "100BALL") return ["25 balls","50 balls","75 balls","100 balls"];
   return ["6 overs","10 overs","15 overs","20 overs"];
 }
