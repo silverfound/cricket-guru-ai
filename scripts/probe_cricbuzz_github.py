@@ -23,9 +23,7 @@ if str(REPOSITORY_ROOT) not in sys.path:
 from scraper import (
     CRICBUZZ_API_BASE,
     CRICBUZZ_HEADERS,
-    _extract_full_commentary,
     _extract_playing_xi_from_squad_html,
-    _extract_recent_commentary,
     enrich_cricbuzz_match,
     is_valid_match,
     parse_next_flight,
@@ -128,7 +126,7 @@ def inspect_payload_shapes(match_id: str) -> dict:
         result["squad_page"] = {
             "http_status": response.status_code,
             "bytes": len(response.content),
-            "next_data_chunks": len(__import__("re").findall(r'self\\.__next_f\\.push\\(\\[1,"', html)),
+            "next_data_chunks": len(__import__("re").findall(r'self\.__next_f\.push\(\[1,"', html)),
             "team1_token_present": '"team1"' in html,
             "team2_token_present": '"team2"' in html,
             "playing_xi_token_count": html.casefold().count("playing xi"),
