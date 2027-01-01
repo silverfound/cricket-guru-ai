@@ -1,8 +1,7 @@
 name: Validate production prediction runtime
-
 on:
   push:
-    branches: [main, production/github-actions-pages-predictions]
+    branches: [main]
     paths:
       - "main.py"
       - "candidate_runtime.py"
@@ -25,10 +24,8 @@ on:
       - "tests/test_candidate_app_integration.py"
       - ".github/workflows/production-predictions.yml"
       - ".github/workflows/validate-production-predictions.yml"
-
 permissions:
   contents: read
-
 jobs:
   validate-runtime:
     runs-on: ubuntu-latest
@@ -45,31 +42,22 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
       - name: Compile data service and production publisher
-        run: |
-          python -m py_compile main.py scraper.py candidate_runtime.py scripts/publish_production_snapshot.py scripts/probe_cricbuzz_github.py
+        run: python -m py_compile main.py scraper.py candidate_runtime.py scripts/publish_production_snapshot.py scripts/probe_cricbuzz_github.py
       - name: Run data-only service integration tests
         run: python -m unittest tests/test_candidate_app_integration.py -v
-      - name: Smoke-test the existing trained inference runtime (no training)
+      - name: Smoke-test existing trained inference runtime (no training)
         run: |
           python - <<'PY'
           from candidate_runtime import predict_match
-
           result = predict_match({
-              "team1": "India",
-              "team2": "Australia",
-              "category": "ODI",
-              "gender": "male",
-              "format_type": "ODI",
+              "team1": "India", "team2": "Australia", "category": "ODI",
+              "gender": "male", "format_type": "ODI",
               "venue": "Melbourne Cricket Ground, Melbourne",
-              "match_date": "2027-01-02",
-              "competition": "International",
-              "event_name": "ODI",
-              "toss_winner": "Australia",
-              "toss_decision": "field",
+              "match_date": "2027-01-02", "competition": "International",
+              "event_name": "ODI", "toss_winner": "Australia", "toss_decision": "field",
           })
           assert result.get("status") == "ok", result
-          assert "winner_pre_toss" in result, result
-          assert "winner_post_toss" in result, result
-          assert "first_innings_score" in result, result
-          print("Existing trained candidate runtime smoke test passed; no training was run.")
+          assert "winner_pre_toss" in result and "winner_post_toss" in result
+          assert "first_innings_score" in result
+          print("Existing trained runtime smoke test passed; no training was run.")
           PY

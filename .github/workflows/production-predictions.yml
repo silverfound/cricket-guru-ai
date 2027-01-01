@@ -1,5 +1,4 @@
-name: Production predictions and GitHub Pages
-
+name: Production predictions (main branch)
 on:
   push:
     branches: [main]
@@ -9,7 +8,7 @@ on:
       - "candidate_runtime.py"
       - "scripts/publish_production_snapshot.py"
       - "scripts/probe_cricbuzz_github.py"
-      - "docs/**"
+      - "index.html"
       - "artifacts/candidates/**"
       - ".github/workflows/production-predictions.yml"
   workflow_dispatch:
@@ -18,22 +17,15 @@ on:
         description: "Run the normal production publisher or a read-only direct Cricbuzz probe"
         required: true
         type: choice
-        options:
-          - production
-          - cricbuzz_probe
+        options: [production, cricbuzz_probe]
         default: production
   schedule:
     - cron: "*/5 * * * *"
-
 permissions:
-  contents: read
-  pages: write
-  id-token: write
-
+  contents: write
 concurrency:
   group: cricket-guru-ai-production-predictions
   cancel-in-progress: false
-
 jobs:
   cricbuzz-source-probe:
     if: github.event_name == 'workflow_dispatch' && inputs.run_mode == 'cricbuzz_probe'
@@ -59,19 +51,17 @@ jobs:
           path: cricbuzz_probe_report.json
           if-no-files-found: error
           retention-days: 7
-
-  build-and-publish:
+  build-and-commit-snapshot:
     if: github.event_name != 'workflow_dispatch' || inputs.run_mode != 'cricbuzz_probe'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout main production branch
         uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
@@ -84,14 +74,15 @@ jobs:
         env:
           CRICKET_GURU_DATA_URL: ${{ vars.CRICKET_GURU_DATA_URL }}
         run: python scripts/publish_production_snapshot.py
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - name: Upload static site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: docs
-      - name: Deploy GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Commit refreshed JSON to main for branch-based Pages
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/matches.json
+          if git diff --cached --quiet; then
+            echo "Production snapshot is unchanged; no commit is needed."
+            exit 0
+          fi
+          git commit -m "Refresh production match predictions"
+          git push origin HEAD:main

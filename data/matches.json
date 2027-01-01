@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "generated_at": null,
+  "source": "Awaiting first production refresh",
+  "tabs": {
+    "live": [],
+    "upcoming": [],
+    "finished": []
+  },
+  "counts": {
+    "live": 0,
+    "upcoming": 0,
+    "finished": 0
+  }
+}
