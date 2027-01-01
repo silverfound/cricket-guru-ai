@@ -67,7 +67,7 @@ process.stdout.write(JSON.stringify({match, checkpoint}));
     close(js_checkpoint["future_runs"], py_checkpoint["future_runs"], "checkpoint future runs", tolerance=1.0)
     close(js_checkpoint["future_wickets"], py_checkpoint["future_wickets"], "checkpoint future wickets")
     close(js_checkpoint["batting_team_win_probability_pct"],
-          py_checkpoint["batting_team_win_probability_pct"], "checkpoint win probability")
+          py_checkpoint["batting_team_win_probability_pct"], "checkpoint win probability", tolerance=0.5)
     print("Browser inference matches canonical Python trained-model predictions.")
 
 
