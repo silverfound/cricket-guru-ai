@@ -513,23 +513,39 @@ def main():
             f"{df['_parsed_date'].max().date()}; "
             f"missing_pre_toss_cells={int(df[pre].isna().sum().sum())}"
         )
+        groups = (
+            df.groupby(["category", "gender"], sort=True)
+            if label == "regular"
+            else df.groupby(["gender"], sort=True)
+        )
+        for group_key, group_df in groups:
+            key_parts = group_key if isinstance(group_key, tuple) else (group_key,)
+            group_label = f"{label}_" + "_".join(str(x).lower() for x in key_parts)
+            g_train, g_validation, g_test, _, _ = chronological_train_validation_test_split(group_df)
+            print(
+                f"{group_label}: rows={len(group_df)}; "
+                f"train/validation/test={len(g_train)}/{len(g_validation)}/{len(g_test)}"
+            )
 
     if not args.train:
         print("READINESS ONLY: no model fit and no candidate artifacts written.")
         return
 
     for label, df in loaded.items():
-        for gender, gender_df in df.groupby("gender", sort=True):
-            # Train men's and women's candidates independently.
+        groups = (
+            df.groupby(["category", "gender"], sort=True)
+            if label == "regular"
+            else df.groupby(["gender"], sort=True)
+        )
+        for group_key, group_df in groups:
+            key_parts = group_key if isinstance(group_key, tuple) else (group_key,)
+            group_label = f"{label}_" + "_".join(str(x).lower() for x in key_parts)
             for stage, post_toss in (("pre_toss", False), ("post_toss", True)):
                 columns = [
                     c for c in feature_columns(df, post_toss, label)
-                    if c != "gender"
+                    if c != "gender" and group_df[c].nunique(dropna=False) > 1
                 ]
-                evaluate_and_save(
-                    gender_df.copy(), f"{label}_{str(gender).lower()}",
-                    stage, columns,
-                )
+                evaluate_and_save(group_df.copy(), group_label, stage, columns)
     print("\nALL FOUR ISOLATED CANDIDATES TRAINED. PRODUCTION FILES WERE NOT TOUCHED.")
 
 
