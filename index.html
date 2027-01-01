@@ -39,7 +39,7 @@ function stateFor(m){const key=String(m.id);const s=states[key]||(states[key]={i
 function normalizeDecision(v){v=String(v||"").toLowerCase();return ["bat","batting"].includes(v)?"bat":["bowl","field","fielding","bowling"].includes(v)?"bowl":""}
 function teams(m){return [m.team1||"Team 1",m.team2||"Team 2"]}
 function firstBatting(s,m){if(s.firstBatting)return s.firstBatting;if(s.tossWinner&&s.tossDecision)return s.tossDecision==="bat"?s.tossWinner:(teams(m).find(t=>t!==s.tossWinner)||"");return ""}
-function checkpoints(m){const f=String(m.model_format||m.format||"").toUpperCase();if(f==="100BALL"||f==="THE_HUNDRED"||f==="HUNDRED")return [25,50,75,100];if(f==="ODI")return [60,120,180,240,300];return [36,60,90,120]}
+function checkpoints(m){const f=String(m.model_format||m.format||"").toUpperCase();if(f==="100BALL"||f==="THE_HUNDRED"||f==="HUNDRED")return [25,50,75,100];if(f==="ODI")return [60,120,180,210,240,300];return [36,60,90,120]}
 function checkpointLabel(m,b){const f=String(m.model_format||m.format||"").toUpperCase();return f==="100BALL"||f==="THE_HUNDRED"||f==="HUNDRED"?b+" balls":(b/6)+" overs"}
 function localTime(m){const raw=m.startDate??m.start_date??m.startTime??m.start_time;if(raw==null||raw==="")return "";const v=/^\d+$/.test(String(raw).trim())?(Number(raw)<1e12?Number(raw)*1000:Number(raw)):raw;const d=new Date(v);return Number.isFinite(d.getTime())?d.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}):""}
 function winner(m){const r=m.match_result||m.result||{};return typeof r==="string"?(r.match(/(.+?)\s+won/i)?.[1]||"Winner not confirmed"):r.winningTeam||r.winningteam||"Winner not confirmed"}
