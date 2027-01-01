@@ -2,6 +2,7 @@
 
 This does not run predictions, train models, publish production data, or alter model files.
 It makes a small number of requests and writes a diagnostic JSON report.
+The main-branch workflow also runs this probe when this script changes.
 """
 from __future__ import annotations
 
