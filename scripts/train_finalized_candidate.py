@@ -51,7 +51,11 @@ PRE_TOSS_FEATURES = [
 # These are rebuilt from completed Hundred matches in strict prior-date order.
 # Existing unversioned Hundred columns are not trusted as leakage-safe history.
 HUNDRED_HISTORY_FEATURES = [
-    "team1_prior_matches_before", "team2_prior_matches_before",
+    "team1_strength_before", "team2_strength_before",
+    "team1_recent_form_5_before", "team2_recent_form_5_before",
+    "h2h_team1_win_pct_before", "h2h_matches_before",
+    "venue_matches_before", "team1_prior_matches_before",
+    "team2_prior_matches_before",
 ]
 HUNDRED_REGULAR_ONLY_FIELDS: set[str] = set()
 POST_TOSS_FEATURES = [
@@ -188,7 +192,11 @@ def load_and_validate(path: Path, label: str) -> pd.DataFrame:
 
 
 def validate_feature_schema(df: pd.DataFrame, dataset: str) -> None:
-    expected_pre = list(PRE_TOSS_FEATURES)
+    # Quarantined V4 history fields are not required from either exported dataset.
+    expected_pre = [
+        c for c in PRE_TOSS_FEATURES
+        if c not in QUARANTINED_V4_HISTORY_FEATURES
+    ]
     if dataset == "hundred":
         expected_pre += HUNDRED_HISTORY_FEATURES
     missing_pre = sorted(set(expected_pre) - set(df.columns))
@@ -200,11 +208,27 @@ def validate_feature_schema(df: pd.DataFrame, dataset: str) -> None:
         )
 
 
-def feature_columns(df: pd.DataFrame, post_toss: bool) -> list[str]:
-    selected = PRE_TOSS_FEATURES + [
-        c for c in HUNDRED_HISTORY_FEATURES if c in df.columns
-    ] + (POST_TOSS_FEATURES if post_toss else [])
-    cols = [c for c in selected if c in df.columns]
+def feature_columns(
+    df: pd.DataFrame, post_toss: bool, dataset: str | None = None
+) -> list[str]:
+    # Regular V4 history fields remain quarantined until their provenance is
+    # verified. Hundred may use only the separately rebuilt strict-prior fields.
+    if dataset is None:
+        dataset = (
+            "hundred"
+            if "team1_prior_matches_before" in df.columns
+            else "regular"
+        )
+    active_pre = [
+        c for c in PRE_TOSS_FEATURES
+        if c not in QUARANTINED_V4_HISTORY_FEATURES
+    ]
+    if dataset == "hundred":
+        active_pre += [
+            c for c in HUNDRED_HISTORY_FEATURES if c in df.columns
+        ]
+    selected = active_pre + (POST_TOSS_FEATURES if post_toss else [])
+    cols = list(dict.fromkeys(c for c in selected if c in df.columns))
     forbidden = sorted(set(cols) & FORBIDDEN_FEATURES)
     if forbidden:
         raise ValueError(f"Forbidden post-match/target fields selected: {forbidden}")
@@ -432,8 +456,8 @@ def main():
         df = load_and_validate(path, label)
         validate_feature_schema(df, label)
         loaded[label] = df
-        pre = feature_columns(df, False)
-        post = feature_columns(df, True)
+        pre = feature_columns(df, False, label)
+        post = feature_columns(df, True, label)
         train, validation, test, _, _ = chronological_train_validation_test_split(df)
         print(
             f"{label}: rows={len(df)}; pre-toss={len(pre)}; post-toss={len(post)}; "
@@ -448,8 +472,8 @@ def main():
         return
 
     for label, df in loaded.items():
-        evaluate_and_save(df, label, "pre_toss", feature_columns(df, False))
-        evaluate_and_save(df, label, "post_toss", feature_columns(df, True))
+        evaluate_and_save(df, label, "pre_toss", feature_columns(df, False, label))
+        evaluate_and_save(df, label, "post_toss", feature_columns(df, True, label))
     print("\nALL FOUR ISOLATED CANDIDATES TRAINED. PRODUCTION FILES WERE NOT TOUCHED.")
 
 
