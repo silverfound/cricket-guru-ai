@@ -88,7 +88,29 @@ def extract_match_checkpoint_rows(metadata: dict, raw_match: dict) -> list[dict]
     raw_teams = {_norm(x) for x in info.get("teams", [])}
     if raw_teams and raw_teams != {_norm(metadata["team1"]), _norm(metadata["team2"])}:
         raise ValueError("Raw Cricsheet teams do not match finalized match identity.")
+    raw_team_type = _norm(info.get("team_type"))
+    if raw_team_type:
+        if category in {"ODI", "T20I"} and raw_team_type != "international":
+            raise ValueError(f"Raw team_type {raw_team_type} is not valid for {category}.")
+        if category == "T20_LEAGUE" and raw_team_type == "international":
+            raise ValueError("International T20 match cannot enter the verified league dataset.")
+    outcome = info.get("outcome", {}) or {}
+    outcome_method = _norm(outcome.get("method"))
+    if any(token in outcome_method for token in ("duckworth", "lewis", "d/l", "dls", "super over", "bowl out")):
+        return []
     innings_list = raw_match.get("innings", []) or []
+    if len(innings_list) == 2:
+        revised_target = innings_list[1].get("target")
+        if isinstance(revised_target, dict):
+            revised_runs = pd.to_numeric(revised_target.get("runs"), errors="coerce")
+            revised_overs = pd.to_numeric(revised_target.get("overs"), errors="coerce")
+            raw_first_total = sum(
+                int((delivery.get("runs", {}) or {}).get("total", 0) or 0)
+                for delivery in _innings_deliveries(innings_list[0])
+            ) + int((innings_list[0].get("penalty_runs", {}) or {}).get("pre", 0) or 0) + int((innings_list[0].get("penalty_runs", {}) or {}).get("post", 0) or 0)
+            if pd.notna(revised_runs) and pd.notna(revised_overs):
+                if int(revised_runs) != raw_first_total + 1 or float(revised_overs) != float(max_balls / 6):
+                    return []
     if len(innings_list) != 2 or any(bool(x.get("super_over")) for x in innings_list):
         return []
 
@@ -135,10 +157,23 @@ def extract_match_checkpoint_rows(metadata: dict, raw_match: dict) -> list[dict]
             # Post-innings penalties affect the final total/target, not earlier checkpoint scores.
             "final_score": score + post_penalty,
             "final_wickets": wickets,
+            "legal_balls": legal_balls,
             "states": states,
         })
 
     if len(innings_results) != 2:
+        return []
+    first_result, second_result = innings_results
+    # Incomplete/shortened innings are not ordinary regulation-format states.
+    if first_result["legal_balls"] < max_balls and first_result["final_wickets"] < 10:
+        return []
+    chase_target = first_result["final_score"] + 1
+    second_completed = (
+        second_result["final_score"] >= chase_target
+        or second_result["final_wickets"] >= 10
+        or second_result["legal_balls"] >= max_balls
+    )
+    if not second_completed:
         return []
     # Verify the raw delivery reconstruction against the finalized scorecard.
     for index, expected_column in enumerate(("first_innings_runs", "second_innings_runs")):
