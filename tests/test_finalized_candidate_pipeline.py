@@ -45,17 +45,40 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         pre = feature_columns(frame, post_toss=False)
         post = feature_columns(frame, post_toss=True)
 
-        self.assertEqual(pre, PRE_TOSS_FEATURES)
-        self.assertEqual(post, PRE_TOSS_FEATURES + POST_TOSS_FEATURES)
+        expected_pre = [
+            c for c in PRE_TOSS_FEATURES
+            if c not in {
+                "h2h_team1_win_pct_before", "h2h_matches_before",
+                "venue_first_innings_avg_before", "venue_second_innings_avg_before",
+                "venue_matches_before", "toss_choice_win_pct_before",
+            }
+        ]
+        self.assertEqual(pre, expected_pre)
+        self.assertEqual(post, expected_pre + POST_TOSS_FEATURES)
+        self.assertTrue(set(pre).isdisjoint({
+            "h2h_team1_win_pct_before", "h2h_matches_before",
+            "venue_first_innings_avg_before", "venue_second_innings_avg_before",
+            "venue_matches_before", "toss_choice_win_pct_before",
+        }))
         self.assertNotIn("winner", pre)
         self.assertNotIn("winner", post)
 
     def test_hundred_schema_requires_rebuilt_prior_history_fields(self):
-        expected = PRE_TOSS_FEATURES + HUNDRED_HISTORY_FEATURES
+        safe_pre = [
+            c for c in PRE_TOSS_FEATURES
+            if c not in {
+                "h2h_team1_win_pct_before", "h2h_matches_before",
+                "venue_first_innings_avg_before", "venue_second_innings_avg_before",
+                "venue_matches_before", "toss_choice_win_pct_before",
+            }
+        ]
+        expected = list(dict.fromkeys(safe_pre + HUNDRED_HISTORY_FEATURES))
         frame = pd.DataFrame(columns=expected + POST_TOSS_FEATURES)
         validate_feature_schema(frame, "hundred")
-        self.assertEqual(feature_columns(frame, False), expected)
-        incomplete = frame.drop(columns=["h2h_matches_before"])
+        self.assertEqual(feature_columns(frame, False, "hundred"), expected)
+        self.assertIn("h2h_team1_win_pct_before", expected)
+        self.assertIn("venue_matches_before", expected)
+        incomplete = frame.drop(columns=["team1_prior_matches_before"])
         with self.assertRaisesRegex(ValueError, "schema incomplete"):
             validate_feature_schema(incomplete, "hundred")
 
