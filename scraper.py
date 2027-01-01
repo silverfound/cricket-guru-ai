@@ -594,7 +594,7 @@ def enrich_cricbuzz_match(match):
 
         # Completed matches often omit commentary from the live endpoint.
         # Fetch the public full-commentary resource per innings as a fallback.
-        if not match.get("commentary"):
+        if not match.get("commentary") and match.get("category") == "live":
             full_commentary = []
             for innings in match.get("scorecards") or []:
                 innings_id = innings.get("innings_id")
@@ -602,7 +602,7 @@ def enrich_cricbuzz_match(match):
                     continue
                 commentary_payload = _cricbuzz_json(f"{match_id}/full-commentary/{innings_id}")
                 full_commentary.extend(_extract_full_commentary(commentary_payload))
-            match["commentary"] = full_commentary
+            match["commentary"] = full_commentary[:100]
 
     return match
 
