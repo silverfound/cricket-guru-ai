@@ -202,9 +202,17 @@ def player_feature_coverage(label, train_path):
         matched = train[train.match_id.isin(source_ids)]
         source_match_count = len(source_ids)
         player_keys = source["player_key"].nunique() if "player_key" in source else None
-        match_player = (source[["match_id", "player_key"]].dropna().drop_duplicates()
-                        if "player_key" in source else pd.DataFrame())
-        per_match = match_player.groupby("match_id").player_key.nunique() if len(match_player) else pd.Series(dtype=int)
+        if "player_key" in source:
+            match_player = source[["match_id", "player_key"]].dropna().drop_duplicates()
+        elif {"batter", "bowler"}.issubset(source.columns):
+            match_player = pd.concat([
+                source[["match_id", "batter"]].rename(columns={"batter": "player"}),
+                source[["match_id", "bowler"]].rename(columns={"bowler": "player"}),
+            ]).dropna().drop_duplicates()
+        else:
+            match_player = pd.DataFrame()
+        per_match = match_player.groupby("match_id").player.nunique() if "player" in match_player else (
+            match_player.groupby("match_id").player_key.nunique() if "player_key" in match_player else pd.Series(dtype=int))
         matched_player_rows = source[source.match_id.isin(set(matched.match_id))]
         coverage = {
             "source_rows": int(len(source)),
@@ -212,6 +220,8 @@ def player_feature_coverage(label, train_path):
             "training_matches_with_exact_match_id": int(len(matched)),
             "training_match_coverage_pct": round(100 * len(matched) / len(train), 2) if len(train) else 0,
             "unique_player_keys_in_source": int(player_keys) if player_keys is not None else None,
+            "unique_batters_in_source": int(source["batter"].nunique()) if "batter" in source else None,
+            "unique_bowlers_in_source": int(source["bowler"].nunique()) if "bowler" in source else None,
             "matched_player_rows": int(len(matched_player_rows)),
             "median_distinct_players_per_matched_match": (
                 float(per_match.reindex(matched.match_id).dropna().median()) if len(per_match.reindex(matched.match_id).dropna()) else None
@@ -248,8 +258,10 @@ def player_coverage_audit():
         output["player_registry"] = {
             "active_players": int(len(a)),
             "active_players_with_style_metadata": int(len(a & s)),
-            "style_metadata_coverage_pct": round(100 * len(a & s) / len(a), 2) if a else 0,
-            "unknown_or_unmatched_style_rows": int(styles.bowling_style_class.astype(str).str.upper().isin(["UNKNOWN", "MIXED"]).sum()),
+            "style_metadata_row_coverage_pct": round(100 * len(a & s) / len(a), 2) if a else 0,
+            "known_pace_or_spin_style_players": int(styles.bowling_style_class.astype(str).str.upper().isin(["PACE", "SPIN"]).sum()),
+            "known_pace_or_spin_style_pct_of_active_registry": round(100 * styles.bowling_style_class.astype(str).str.upper().isin(["PACE", "SPIN"]).sum() / len(a), 2) if a else 0,
+            "unknown_or_mixed_style_players": int(styles.bowling_style_class.astype(str).str.upper().isin(["UNKNOWN", "MIXED"]).sum()),
             "identity_policy": "Name+gender keys remain provisional; no automatic merges."
         }
     return output
