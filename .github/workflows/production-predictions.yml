@@ -19,7 +19,7 @@ on:
         options: [production, cricbuzz_probe]
         default: production
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/15 * * * *"
 permissions:
   contents: write
 concurrency:
