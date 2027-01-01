@@ -21,6 +21,11 @@ def _norm(value) -> str:
     return str(value or "").strip().casefold()
 
 
+def _number(value) -> float:
+    parsed = pd.to_numeric(value, errors="coerce")
+    return 0.0 if pd.isna(parsed) else float(parsed)
+
+
 def _format_key(value, scope: str) -> str:
     if str(scope).strip().upper() == "HUNDRED" or "100" in str(value).upper():
         return "100BALL"
@@ -130,9 +135,9 @@ def build_team_pace_spin_history(
         if style not in STYLES:
             continue
         stat = batting[(key, _norm(batting_team), style)]
-        stat["runs"] += float(row["runs"] or 0)
-        stat["balls"] += float(row["balls_faced"] or 0)
-        stat["dismissals"] += float(row["dismissals"] or 0)
+        stat["runs"] += _number(row["runs"])
+        stat["balls"] += _number(row["balls_faced"])
+        stat["dismissals"] += _number(row["dismissals"])
 
     for _, row in bowler_rows.loc[
         bowler_rows["scope"].astype(str).str.upper().eq(scope)
@@ -145,9 +150,9 @@ def build_team_pace_spin_history(
         if style not in STYLES:
             continue
         stat = bowling[(key, _norm(bowling_team), style)]
-        stat["runs"] += float(row["runs_conceded"] or 0)
-        stat["balls"] += float(row["balls"] or 0)
-        stat["wickets"] += float(row["wickets"] or 0)
+        stat["runs"] += _number(row["runs_conceded"])
+        stat["balls"] += _number(row["balls"])
+        stat["wickets"] += _number(row["wickets"])
 
     bat_history = defaultdict(lambda: {"runs": 0.0, "balls": 0.0, "dismissals": 0.0, "matches": 0})
     bowl_history = defaultdict(lambda: {"runs": 0.0, "balls": 0.0, "wickets": 0.0, "matches": 0})
