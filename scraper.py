@@ -490,6 +490,35 @@ def _extract_recent_commentary(payload):
     return [x for x in result if x["text"]]
 
 
+
+def _extract_full_commentary(payload):
+    """Normalise Cricbuzz full-commentary response for all returned innings."""
+    groups = (payload or {}).get("commentary") or []
+    if isinstance(groups, dict):
+        groups = list(groups.values())
+    result = []
+    for group in groups if isinstance(groups, list) else []:
+        if not isinstance(group, dict):
+            continue
+        entries = group.get("commentaryList") or []
+        if isinstance(entries, dict):
+            entries = list(entries.values())
+        for item in entries if isinstance(entries, list) else []:
+            if not isinstance(item, dict):
+                continue
+            text = item.get("commText") or item.get("commentary") or item.get("text") or ""
+            if text:
+                result.append({
+                    "text": text,
+                    "over": item.get("overNumber") or item.get("over") or "",
+                    "ball": item.get("ballNbr") or item.get("ballNumber") or "",
+                    "timestamp": item.get("timestamp") or None,
+                    "event": item.get("event") or "",
+                    "batting_team": item.get("batTeamName") or ""
+                })
+    return result
+
+
 def enrich_cricbuzz_match(match):
     """Attach public match-centre details without changing prediction model files."""
     match_id = str(match.get("id") or "")
@@ -562,6 +591,18 @@ def enrich_cricbuzz_match(match):
             match["match_result"] = score_header.get("result") or match.get("match_result") or ""
         else:
             match["scorecards"] = []
+
+        # Completed matches often omit commentary from the live endpoint.
+        # Fetch the public full-commentary resource per innings as a fallback.
+        if not match.get("commentary"):
+            full_commentary = []
+            for innings in match.get("scorecards") or []:
+                innings_id = innings.get("innings_id")
+                if innings_id is None:
+                    continue
+                commentary_payload = _cricbuzz_json(f"{match_id}/full-commentary/{innings_id}")
+                full_commentary.extend(_extract_full_commentary(commentary_payload))
+            match["commentary"] = full_commentary
 
     return match
 
