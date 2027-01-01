@@ -452,7 +452,7 @@ def _normalise_scorecard(payload):
         score = innings.get("scoreDetails") or {}
         innings_out.append({
             "innings_id": innings.get("inningsId"),
-            "innings_name": innings.get("inningsName") or innings.get("batTeamDetails", {}).get("batTeamName", ""),
+            "innings_name": innings.get("inningsName") or bat_details.get("batTeamName", ""),
             "batting_team": bat_details.get("batTeamName") or "",
             "bowling_team": bowl_details.get("bowlTeamName") or "",
             "runs": score.get("runs"),
@@ -470,7 +470,10 @@ def _normalise_scorecard(payload):
 
 def _extract_recent_commentary(payload):
     section = (payload or {}).get("matchCommentary") or {}
-    entries = section.get("commentaryList") or section.get("commentary") or []
+    if isinstance(section, list):
+        entries = section
+    else:
+        entries = section.get("commentaryList") or section.get("commentary") or []
     if isinstance(entries, dict):
         entries = list(entries.values())
     result = []
@@ -504,7 +507,8 @@ def enrich_cricbuzz_match(match):
     match["details_status"] = "available"
     match["toss_winner"] = toss.get("tossWinnerName") or toss.get("tossWinner") or ""
     decision = toss.get("decision") or toss.get("tossDecision") or ""
-    match["toss_decision"] = str(decision).strip().lower()
+    decision_text = str(decision).strip().lower()
+    match["toss_decision"] = "bat" if "bat" in decision_text else ("bowl" if any(x in decision_text for x in ("bowl", "field")) else "")
     match["match_result"] = header.get("result") or ""
     match["officials"] = {
         "umpire1": header.get("umpire1") or "",
