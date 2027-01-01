@@ -291,6 +291,225 @@ def _parse_espn_score(score_str, team_id, team_name, full_status):
     }
 
 
+def _extract_playing_xi(payload):
+    """Extract explicit Playing XI categories only; never promote a full squad/bench."""
+    if not isinstance(payload, (dict, list)):
+        return []
+    found = []
+    seen = set()
+    xi_keys = {"playingxi", "playing11", "playingeleven", "playing_xi", "playing_11"}
+    for obj in _walk_dicts(payload):
+        for key, value in obj.items():
+            normal_key = re.sub(r"[^a-z]", "", str(key).lower())
+            if normal_key not in xi_keys:
+                continue
+            candidates = value if isinstance(value, list) else _dict_values(value)
+            for player in candidates:
+                if isinstance(player, str):
+                    name = player.strip()
+                    item = {"name": name} if name else None
+                elif isinstance(player, dict):
+                    if player.get("substitute") is True:
+                        continue
+                    name = (player.get("name") or player.get("fullName") or
+                            player.get("playerName") or player.get("longName") or "").strip()
+                    item = {
+                        "name": name,
+                        "player_id": player.get("id"),
+                        "role": player.get("role") or player.get("specialist") or "",
+                        "captain": bool(player.get("captain") or player.get("isCaptain")),
+                        "keeper": bool(player.get("keeper") or player.get("isKeeper")),
+                    } if name else None
+                else:
+                    item = None
+                if item and item["name"].casefold() not in seen:
+                    seen.add(item["name"].casefold())
+                    found.append(item)
+    return found
+
+
+def _extract_playing_xi_from_squad_html(html):
+    """Decode Cricbuzz's Next.js squad page and return XI only when both teams have 11."""
+    chunks = re.findall(r'self\.__next_f\.push\(\[1,"(.*?)"\]\)', html or "", flags=re.S)
+    combined = ""
+    for chunk in chunks:
+        try:
+            combined += json.loads(f'"{chunk}"')
+        except (TypeError, ValueError):
+            continue
+
+    teams = []
+    for team_key in ("team1", "team2"):
+        match = re.search(r'"' + team_key + r'"\s*:\s*\{', combined)
+        if not match:
+            return []
+        start = combined.find("{", match.start())
+        raw = extract_balanced_json(combined, start)
+        if not raw:
+            return []
+        try:
+            team = json.loads(raw)
+        except ValueError:
+            return []
+        team_info = team.get("team") or {}
+        players = team.get("players") or {}
+        xi_category = next(
+            (value for key, value in players.items()
+             if re.sub(r"[^a-z]", "", str(key).lower()) == "playingxi"),
+            None
+        )
+        xi = _extract_playing_xi({"playing XI": xi_category}) if xi_category is not None else []
+        if len(xi) != 11:
+            return []
+        for player in xi:
+            player["team_id"] = team_info.get("teamId")
+            player["team_name"] = team_info.get("teamName") or ""
+        teams.extend(xi)
+
+    return teams if len(teams) == 22 else []
+
+
+def _extract_pitch_report(payload):
+    """Return explicit pitch/conditions text only; do not infer a report from venue metadata."""
+    if not isinstance(payload, (dict, list)):
+        return ""
+    preferred = {"pitchreport", "pitchdescription", "pitchcondition", "pitch"}
+    for obj in _walk_dicts(payload):
+        for key, value in obj.items():
+            normal_key = re.sub(r"[^a-z]", "", str(key).lower())
+            if normal_key in preferred and isinstance(value, str) and value.strip():
+                return value.strip()
+            if normal_key in preferred and isinstance(value, dict):
+                for subkey in ("report", "description", "content", "text", "pitchReport"):
+                    text = value.get(subkey)
+                    if isinstance(text, str) and text.strip():
+                        return text.strip()
+    return ""
+
+
+def _cricbuzz_extra_match_data(match_id):
+    """Fetch confirmed XI from Cricbuzz's public squads page and optional pitch report."""
+    base = "https://www.cricbuzz.com"
+    squad_url = f"{base}/cricket-match-squads/{match_id}/x"
+    squad_status = None
+    xi = []
+    try:
+        response = requests.get(squad_url, headers=CRICBUZZ_HEADERS, timeout=8)
+        squad_status = response.status_code
+        if response.status_code == 200:
+            xi = _extract_playing_xi_from_squad_html(response.text)
+    except requests.RequestException:
+        pass
+
+    # Venue-info is retained as an optional source; absence is not inferred or fabricated.
+    pitch_url = f"{base}/api/forecast/v1/venueInfo/{match_id}"
+    pitch_payload, resolved_pitch_url, pitch_status = _first_json_url([pitch_url])
+    pitch = _extract_pitch_report(pitch_payload)
+    return {
+        "playing_xi": xi,
+        "playing_xi_available": bool(xi),
+        "playing_xi_source": squad_url,
+        "playing_xi_http_status": squad_status,
+        "pitch_report": pitch,
+        "pitch_report_available": bool(pitch),
+        "pitch_report_source": resolved_pitch_url or pitch_url,
+        "pitch_report_http_status": pitch_status,
+    }
+
+
+def enrich_cricbuzz_match(match):
+    """Attach public Cricbuzz match-centre details without touching candidate artifacts."""
+    match_id = str(match.get("id") or "")
+    if not match_id.isdigit():
+        return match
+
+    live_payload = _cricbuzz_json(f"comm/{match_id}")
+    if not isinstance(live_payload, dict):
+        match["data_source"] = "cricbuzz"
+        match["details_status"] = "unavailable"
+        return match
+
+    header = live_payload.get("matchHeader") or {}
+    match.update(_cricbuzz_extra_match_data(match_id))
+    toss = header.get("tossResults") or {}
+    match["data_source"] = "cricbuzz"
+    match["details_status"] = "available"
+    match["toss_winner"] = toss.get("tossWinnerName") or toss.get("tossWinner") or ""
+    decision = toss.get("decision") or toss.get("tossDecision") or ""
+    decision_text = str(decision).strip().lower()
+    match["toss_decision"] = "bat" if "bat" in decision_text else ("bowl" if any(x in decision_text for x in ("bowl", "field")) else "")
+    match["match_result"] = header.get("result") or ""
+    match["officials"] = {
+        "umpire1": header.get("umpire1") or "",
+        "umpire2": header.get("umpire2") or "",
+        "third_umpire": header.get("thirdUmpire") or "",
+        "referee": header.get("referee") or ""
+    }
+    match["players_of_match"] = header.get("playersOfTheMatch") or []
+    match["match_type"] = header.get("matchType") or match.get("format") or ""
+    series_name = header.get("seriesName") or match.get("league") or "UNMAPPED"
+    match["league"] = series_name
+    match["competition"] = series_name
+    match["event_name"] = series_name
+    identity = candidate_model_identity(
+        match.get("team1"), match.get("team2"), match.get("format"),
+        series_name, match.get("title"), match.get("startDate"),
+        match.get("source_city") or ""
+    )
+    match.update(identity)
+
+    mini = live_payload.get("miniscore") or {}
+    bat = mini.get("batTeam") or {}
+    bowl = mini.get("bowlTeam") or {}
+    if bat:
+        current_runs = bat.get("teamScore")
+        current_wickets = bat.get("teamWkts")
+        current_overs = bat.get("teamOvers")
+        match["current_score"] = {
+            "batting_team": bat.get("teamName") or "",
+            "bowling_team": bowl.get("teamName") or "",
+            "runs": current_runs,
+            "wickets": current_wickets,
+            "overs": current_overs,
+            "run_rate": mini.get("currentRunRate"),
+            "required_run_rate": mini.get("requiredRunRate"),
+            "target": mini.get("target")
+        }
+        try:
+            match["live_state"] = {
+                "current_overs": float(current_overs or 0),
+                "current_runs": int(current_runs or 0),
+                "current_wickets": int(current_wickets or 0),
+                "target": int(mini.get("target")) if mini.get("target") not in (None, "") else None,
+                "batting_team": bat.get("teamName") or match.get("team1", ""),
+                "bowling_team": bowl.get("teamName") or match.get("team2", ""),
+                "is_chase": bool(mini.get("target"))
+            }
+        except (TypeError, ValueError):
+            pass
+
+    match["commentary"] = _extract_recent_commentary(live_payload)
+    if match.get("category") in ("live", "finished"):
+        score_payload = _cricbuzz_json(f"scorecard/{match_id}")
+        if isinstance(score_payload, dict):
+            match["scorecards"] = _normalise_scorecard(score_payload)
+            score_header = score_payload.get("matchHeader") or {}
+            match["match_result"] = score_header.get("result") or match.get("match_result") or ""
+        else:
+            match["scorecards"] = []
+
+        if not match.get("commentary") and match.get("category") == "live":
+            full_commentary = []
+            for innings in match.get("scorecards") or []:
+                innings_id = innings.get("innings_id")
+                if innings_id is None:
+                    continue
+                commentary_payload = _cricbuzz_json(f"{match_id}/full-commentary/{innings_id}")
+                full_commentary.extend(_extract_full_commentary(commentary_payload))
+            match["commentary"] = full_commentary[:100]
+    return match
+
+
 def fetch_all_matches(force=False):
     now = time.time()
     if not force and (now - _cache["timestamp"] < CACHE_TTL) and _cache["matches"]:
