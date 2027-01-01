@@ -21,6 +21,7 @@ class CandidateMatchRequest(BaseModel):
     competition: str = "UNMAPPED"
     event_name: str = "UNMAPPED"
     source_city: str | None = None
+    description: str | None = None
     status: str | None = None
     state: str | None = None
     first_innings_batting_team: str | None = None
@@ -163,6 +164,18 @@ def _candidate_payload(match, first_batting=None, toss_winner=None, toss_decisio
         return None
     if not match.get("model_match_date") or not match.get("venue"):
         return None
+    toss_winner = toss_winner or match.get("toss_winner")
+    toss_decision = toss_decision or match.get("toss_decision")
+    valid_toss = (
+        toss_winner in (match.get("team1"), match.get("team2"))
+        and toss_decision in ("bat", "bowl")
+    )
+    if not valid_toss:
+        toss_winner, toss_decision = None, None
+    if valid_toss and not first_batting:
+        other_team = match["team2"] if toss_winner == match["team1"] else match["team1"]
+        first_batting = toss_winner if toss_decision == "bat" else other_team
+
     payload = {
         "team1": match.get("team1"), "team2": match.get("team2"),
         "category": match.get("model_category"), "gender": match.get("model_gender"),
@@ -171,12 +184,13 @@ def _candidate_payload(match, first_batting=None, toss_winner=None, toss_decisio
         "competition": match.get("competition") or match.get("league") or "UNMAPPED",
         "event_name": match.get("event_name") or match.get("title") or "UNMAPPED",
         "source_city": match.get("source_city") or None,
+        "description": match.get("match_result") or "",
         "status": match.get("status") or "",
         "state": match.get("state") or "",
     }
     if first_batting:
         payload["first_innings_batting_team"] = first_batting
-    if toss_winner and toss_decision:
+    if valid_toss:
         payload["toss_winner"] = toss_winner
         payload["toss_decision"] = toss_decision
     return payload
@@ -213,7 +227,7 @@ def track_accuracy(live_list, upcoming_list, finished_list):
 
     def pick_candidate_winner(match):
         prediction = match.get("candidate_prediction") or {}
-        winner = prediction.get("winner_pre_toss") or {}
+        winner = prediction.get("winner_post_toss") or prediction.get("winner_pre_toss") or {}
         if not winner.get("available"):
             return None
         p1 = float(winner.get("team1_win_probability_pct", 50.0))

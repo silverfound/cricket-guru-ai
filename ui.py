@@ -126,6 +126,8 @@ UI_HTML = """<!DOCTYPE html>
       <button class="close-btn" onclick="closeDetail()">✕</button>
     </div>
 
+    <div id="cricbuzz-match-data" class="section" style="display:none;"></div>
+
     <div id="finished-box" style="display:none;">
       <div class="result-box">
         <div class="result-title">✅ Match Finished</div>
@@ -280,10 +282,11 @@ function candidatePayload(m, firstBat, st) {
     competition: m.competition || m.league || "UNMAPPED",
     event_name: m.event_name || m.title || "UNMAPPED",
     source_city: m.source_city || null,
+    description: m.match_result || "",
     status: m.status || "", state: m.state || ""
   };
   if (firstBat) payload.first_innings_batting_team = firstBat;
-  if (st && st.tossWinner && st.tossDecision) {
+  if (st && [m.team1, m.team2].includes(st.tossWinner) && ["bat", "bowl"].includes(st.tossDecision)) {
     payload.toss_winner = st.tossWinner;
     payload.toss_decision = st.tossDecision;
   }
@@ -369,10 +372,44 @@ function renderMatches() {
       <div class="card-title">${m.team1} vs ${m.team2}</div>
       <div class="card-info">🏟️ ${m.venue || "Venue TBA"}</div>
       <div class="card-info">Format: ${m.format || "T20"}</div>
+      ${m.current_score ? `<div class="card-info">🏏 ${m.current_score.batting_team || ""}: ${m.current_score.runs ?? 0}/${m.current_score.wickets ?? 0} (${m.current_score.overs ?? 0} ov)</div>` : ""}
+      ${m.toss_winner ? `<div class="card-info">🪙 Toss: ${m.toss_winner} chose to ${m.toss_decision || "play"}</div>` : ""}
       <div class="card-time">🕒 ${timeText}</div>
       <button class="predict-btn" onclick="openDetail(${idx})">${btnTxt}</button>
     </div>`;
   }).join("");
+}
+
+function escapeMatchHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[ch]));
+}
+
+function renderCricbuzzMatchData(m) {
+  const box = document.getElementById("cricbuzz-match-data");
+  if (!box) return;
+  const innings = Array.isArray(m.scorecards) ? m.scorecards : [];
+  const commentary = Array.isArray(m.commentary) ? m.commentary.slice(0, 8) : [];
+  const toss = m.toss_winner
+    ? `<div class="card-info">🪙 Toss: ${escapeMatchHtml(m.toss_winner)} chose to ${escapeMatchHtml(m.toss_decision || "play")}</div>`
+    : "";
+  const scoreHtml = innings.map((inn, i) => {
+    const batters = (inn.batters || []).map(p =>
+      `<div class="card-info">${escapeMatchHtml(p.batName || p.name || "")}: ${escapeMatchHtml(p.runs ?? "")} (${escapeMatchHtml(p.balls ?? "")})</div>`
+    ).join("");
+    const bowlers = (inn.bowlers || []).map(p =>
+      `<div class="card-info">${escapeMatchHtml(p.bowlName || p.name || "")}: ${escapeMatchHtml(p.wickets ?? "")}/${escapeMatchHtml(p.runs ?? "")} (${escapeMatchHtml(p.overs ?? "")} ov)</div>`
+    ).join("");
+    return `<div class="innings-card"><div class="innings-title">${escapeMatchHtml(inn.batting_team || `Innings ${i+1}`)} — ${escapeMatchHtml(inn.runs ?? 0)}/${escapeMatchHtml(inn.wickets ?? 0)} (${escapeMatchHtml(inn.overs ?? 0)} ov)</div><b>Batting</b>${batters || '<div class="card-info">Not available</div>'}<b>Bowling</b>${bowlers || '<div class="card-info">Not available</div>'}</div>`;
+  }).join("");
+  const commentaryHtml = commentary.length
+    ? `<div class="innings-card"><div class="innings-title">Recent Ball-by-Ball Commentary</div>${commentary.map(c => `<div class="card-info">${escapeMatchHtml(c.over)} — ${escapeMatchHtml(c.text)}</div>`).join("")}</div>`
+    : "";
+  const result = m.match_result ? `<div class="card-info">Result: ${escapeMatchHtml(m.match_result)}</div>` : "";
+  const live = m.current_score ? `<div class="card-info">Live: ${escapeMatchHtml(m.current_score.batting_team)} ${escapeMatchHtml(m.current_score.runs)}/${escapeMatchHtml(m.current_score.wickets)} (${escapeMatchHtml(m.current_score.overs)} ov) • RR ${escapeMatchHtml(m.current_score.run_rate ?? "-")}</div>` : "";
+  box.innerHTML = `${toss}${result}${live}${scoreHtml}${commentaryHtml}`;
+  box.style.display = (toss || result || live || scoreHtml || commentaryHtml) ? "block" : "none";
 }
 
 async function openDetail(idx) {
@@ -400,14 +437,27 @@ async function openDetail(idx) {
 
   const twSel = document.getElementById("in-toss-winner");
   twSel.innerHTML = `<option value="${m.team1}">${m.team1}</option><option value="${m.team2}">${m.team2}</option>`;
-  if (st.tossWinner) {
-    twSel.value = st.tossWinner;
-    document.getElementById("in-toss-decision").value = st.tossDecision || "bat";
+  const apiTossWinner = m.toss_winner && [m.team1, m.team2].includes(m.toss_winner) ? m.toss_winner : "";
+  const apiTossDecision = ["bat", "bowl"].includes(m.toss_decision) ? m.toss_decision : "bat";
+  const actualTossWinner = st.tossWinner || apiTossWinner;
+  const actualTossDecision = st.tossWinner ? (st.tossDecision || "bat") : apiTossDecision;
+  if (actualTossWinner) {
+    twSel.value = actualTossWinner;
+    document.getElementById("in-toss-decision").value = actualTossDecision;
+    if (!st.tossWinner) {
+      st.tossWinner = actualTossWinner;
+      st.tossDecision = actualTossDecision;
+    }
   }
 
   const fbSel = document.getElementById("sel-first-bat");
   fbSel.innerHTML = `<option value="${m.team1}">${m.team1}</option><option value="${m.team2}">${m.team2}</option>`;
-  let firstBat = st.firstBat || (currentPred && currentPred.first_innings_batting_team) || m.team1;
+  const tossFirstBat = actualTossWinner
+    ? (actualTossDecision === "bat" ? actualTossWinner : (norm(actualTossWinner) === norm(m.team1) ? m.team2 : m.team1))
+    : m.team1;
+  let firstBat = st.firstBat || tossFirstBat;
+  if (actualTossWinner && !st.firstBat) st.firstBat = firstBat;
+  saveState(String(m.id), st);
   fbSel.value = firstBat;
 
   document.getElementById("first-team-lbl").innerText = firstBat;
