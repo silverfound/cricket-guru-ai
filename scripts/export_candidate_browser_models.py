@@ -6,6 +6,7 @@ the exact feature/category schemas needed by the browser evaluator.
 """
 from __future__ import annotations
 
+import gzip
 import json
 from pathlib import Path
 import sys
@@ -14,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 ARTIFACT_ROOT = ROOT / "artifacts" / "candidates"
-OUTPUT = ROOT / "data" / "candidate_browser_models.json"
+OUTPUT = ROOT / "data" / "candidate_browser_models.json.gz"
 
 
 def _json_safe(value):
@@ -78,11 +79,12 @@ def main() -> None:
         raise RuntimeError("No current candidate LightGBM models were exported.")
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     temporary = OUTPUT.with_suffix(".json.tmp")
-    temporary.write_text(
-        json.dumps({"schema_version": 1, "engine": "lightgbm_tree_json", "models": models},
-                   ensure_ascii=False, separators=(",", ":")),
-        encoding="utf-8",
-    )
+    encoded = json.dumps(
+        {"schema_version": 1, "engine": "lightgbm_tree_json", "models": models},
+        ensure_ascii=False, separators=(",", ":"),
+    ).encode("utf-8")
+    with gzip.open(temporary, "wb", compresslevel=9) as handle:
+        handle.write(encoded)
     temporary.replace(OUTPUT)
     print(f"Exported {len(models)} trained candidate models to {OUTPUT} ({OUTPUT.stat().st_size} bytes)")
 
