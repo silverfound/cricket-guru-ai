@@ -1,50 +1,48 @@
 import unittest
+from unittest.mock import patch
 
-from main import app, CandidateMatchRequest, _candidate_payload
-from ui import UI_HTML
+import main
 
 
-class CandidateAppIntegrationTests(unittest.TestCase):
-    def test_backend_exposes_candidate_routes_only(self):
-        paths = {route.path for route in app.routes}
-        self.assertIn("/candidate/predict", paths)
-        self.assertIn("/candidate/checkpoint", paths)
+class DataServiceIntegrationTests(unittest.TestCase):
+    def test_service_exposes_data_routes_only(self):
+        paths = {route.path for route in main.app.routes}
+        self.assertIn("/health", paths)
+        self.assertIn("/matches", paths)
+        self.assertIn("/live", paths)
+        self.assertNotIn("/candidate/predict", paths)
+        self.assertNotIn("/candidate/checkpoint", paths)
         self.assertNotIn("/predict", paths)
-        self.assertNotIn("/project", paths)
 
-    def test_cricbuzz_toss_is_used_only_when_team_and_decision_are_valid(self):
-        match = {
-            "team1": "India", "team2": "Australia",
-            "model_category": "T20I", "model_gender": "male",
-            "model_format": "T20I", "venue": "Melbourne Cricket Ground",
-            "model_match_date": "2027-01-01",
-            "toss_winner": "Australia", "toss_decision": "bowl",
-            "status": "Live", "state": "In Progress",
-            "match_result": "",
-        }
-        payload = _candidate_payload(match)
-        self.assertEqual(payload["toss_winner"], "Australia")
-        self.assertEqual(payload["toss_decision"], "bowl")
-        self.assertEqual(payload["first_innings_batting_team"], "India")
-        match["toss_winner"] = "Unknown Team"
-        payload = _candidate_payload(match)
-        self.assertNotIn("toss_winner", payload)
-        self.assertNotIn("first_innings_batting_team", payload)
+    def test_health_endpoint_is_healthy(self):
+        self.assertEqual(main.health(), {"status": "healthy"})
 
-    def test_match_status_fields_are_preserved_for_runtime_safety(self):
-        request = CandidateMatchRequest(
-            team1="India", team2="Australia", category="T20I", gender="male",
-            format_type="T20I", venue="Melbourne", match_date="2025-01-01",
-            status="DLS revised target", state="In Progress",
-        )
-        self.assertEqual(request.status, "DLS revised target")
-        self.assertEqual(request.state, "In Progress")
+    @patch("main.get_debug", return_value={"cricbuzz": 200})
+    @patch("main.fetch_all_matches")
+    def test_matches_endpoint_preserves_all_lifecycle_groups(self, fetch, _debug):
+        fetch.return_value = [
+            {"id": "live-1", "category": "live"},
+            {"id": "upcoming-1", "category": "upcoming"},
+            {"id": "finished-1", "category": "finished"},
+        ]
+        result = main.matches()
+        self.assertEqual(result["counts"], {"live": 1, "upcoming": 1, "finished": 1})
+        self.assertEqual(result["tabs"]["live"][0]["id"], "live-1")
+        self.assertEqual(result["tabs"]["upcoming"][0]["id"], "upcoming-1")
+        self.assertEqual(result["tabs"]["finished"][0]["id"], "finished-1")
+        self.assertEqual(result["debug"], {"cricbuzz": 200})
 
-    def test_homepage_uses_candidate_endpoints(self):
-        self.assertIn("/candidate/predict", UI_HTML)
-        self.assertIn("/candidate/checkpoint", UI_HTML)
-        self.assertNotIn("/project?", UI_HTML)
-        self.assertNotIn("/predict?", UI_HTML)
+    @patch("main.fetch_all_matches")
+    def test_live_endpoint_returns_only_live_matches(self, fetch):
+        fetch.return_value = [
+            {"id": "live-1", "category": "live"},
+            {"id": "upcoming-1", "category": "upcoming"},
+            {"id": "finished-1", "category": "finished"},
+        ]
+        self.assertEqual(main.live_only(), {
+            "count": 1,
+            "matches": [{"id": "live-1", "category": "live"}],
+        })
 
 
 if __name__ == "__main__":
