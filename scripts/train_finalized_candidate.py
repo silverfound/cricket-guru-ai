@@ -617,7 +617,7 @@ def evaluate_score_and_save(
     with (out_dir / "metadata.json").open("w", encoding="utf-8") as handle:
         json.dump(metrics, handle, indent=2)
     print(
-        f"\\n{dataset}/{stage}: score candidate saved; "
+        f"\n{dataset}/{stage}: score candidate saved; "
         f"holdout MAE={metrics['saved_model_holdout']['mae']:.3f}; "
         f"baseline MAE={metrics['baseline_holdout']['mae']:.3f}; "
         f"best_iteration={best_iteration}"
@@ -696,7 +696,7 @@ def main():
                 evaluate_score_and_save(
                     oriented_score_df.copy(), group_label, stage, score_columns
                 )
-    print("\nALL FOUR ISOLATED CANDIDATES TRAINED. PRODUCTION FILES WERE NOT TOUCHED.")
+    print("\nALL FORMAT/GENDER-SCOPED WINNER AND SCORE CANDIDATES TRAINED. PRODUCTION FILES WERE NOT TOUCHED.")
 
 
 if __name__ == "__main__":
