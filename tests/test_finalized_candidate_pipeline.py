@@ -173,6 +173,8 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
             "winner": ["A", "B", "A", "B"],
         })
         result = add_hundred_prior_history_features(raw)
+        for feature in HUNDRED_HISTORY_FEATURES:
+            self.assertEqual(str(result[feature].dtype), "float64")
         # Same-day matches cannot use each other's results.
         self.assertEqual(result.loc[0, "team1_strength_before"], 0.5)
         self.assertEqual(result.loc[1, "team1_strength_before"], 0.5)
