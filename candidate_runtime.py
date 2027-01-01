@@ -460,15 +460,17 @@ def _score_prediction(
         (float(baseline_mae) - float(mae)) / float(baseline_mae)
         if mae is not None and baseline_mae not in (None, 0) else None
     )
+    reliable = improvement is not None and improvement >= 0.03
     confidence = (
-        "high" if improvement is not None and improvement >= 0.10
-        else "moderate" if improvement is not None and improvement >= 0.03
+        "high" if reliable and improvement >= 0.10
+        else "moderate" if reliable
         else "low"
     )
     return {
-        "available": True,
+        "available": bool(reliable),
+        "reason": None if reliable else "Score candidate did not improve the chronological holdout baseline by at least 3%.",
         "batting_team": batting_team,
-        "projected_total": round(prediction),
+        "projected_total": round(prediction) if reliable else None,
         "prediction_mode": metadata.get("selected_prediction_mode"),
         "residual_mode": residual_mode,
         "confidence": confidence,
@@ -615,21 +617,28 @@ def predict_checkpoint(payload: dict[str, Any]) -> dict[str, Any]:
     run_holdout = (model_reports.get("future_runs") or {}).get("holdout") or {}
     wicket_holdout = (model_reports.get("future_wickets") or {}).get("holdout") or {}
     auc = win_holdout.get("auc")
-    confidence = "high" if auc is not None and float(auc) >= 0.75 else (
-        "moderate" if auc is not None and float(auc) >= 0.62 else "low"
+    accuracy = win_holdout.get("accuracy")
+    win_reliable = (
+        win_probability is not None and auc is not None and accuracy is not None
+        and float(auc) >= 0.60 and float(accuracy) >= 0.55
+    )
+    confidence = "high" if win_reliable and float(auc) >= 0.75 else (
+        "moderate" if win_reliable and float(auc) >= 0.62 else "low"
     )
     return {
-        "available": win_probability is not None,
+        "available": any(value is not None for value in outputs.values()),
+        "win_probability_available": bool(win_reliable),
+        "reason": None if win_reliable else "Checkpoint win-probability model did not meet the chronological holdout reliability gate.",
         "innings": innings,
         "checkpoint_balls": checkpoint_balls,
         "checkpoint_overs": checkpoint_balls / bpo,
         "batting_team": batting_team,
         "bowling_team": bowling_team,
         "batting_team_win_probability_pct": (
-            round(win_probability * 100.0, 1) if win_probability is not None else None
+            round(win_probability * 100.0, 1) if win_reliable else None
         ),
         "bowling_team_win_probability_pct": (
-            round((1.0 - win_probability) * 100.0, 1) if win_probability is not None else None
+            round((1.0 - win_probability) * 100.0, 1) if win_reliable else None
         ),
         "future_runs": round(future_runs, 1),
         "future_wickets": round(future_wickets, 1),

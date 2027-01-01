@@ -192,8 +192,8 @@ UI_HTML = """<!DOCTYPE html>
         </div>
 
         <div class="live-input-box">
-          <div class="live-input-title">⚡ Live Score Input (Auto / Manual)</div>
-          <div class="auto-live-banner" id="auto-live-banner">Manual checkpoint entry — update only at selected checkpoints</div>
+          <div class="live-input-title">⚡ Manual Checkpoint Input</div>
+          <div class="auto-live-banner" id="auto-live-banner">Manual-only updates at supported checkpoints; no ball-by-ball predictions.</div>
 
           <div class="input-grid" style="grid-template-columns:1fr 1fr;">
             <div class="input-field">
@@ -670,13 +670,20 @@ async function applyLiveScore(silent) {
   });
   try {
     const data = await postCandidate("/candidate/checkpoint", payload);
-    if (!data.available) throw new Error(data.reason || "Is checkpoint ke liye reliable candidate available nahi.");
+    if (!data.available) throw new Error(data.reason || "Is checkpoint ke liye candidate model available nahi.");
     lastCandidateCheckpoint = data;
-    const battingProbability = Number(data.batting_team_win_probability_pct);
-    const team1Probability = norm(battingTeam) === norm(m.team1) ? battingProbability : 100 - battingProbability;
-    updateWinProbBar(m.team1, Number(team1Probability.toFixed(1)), m.team2, Number((100 - team1Probability).toFixed(1)));
-    document.getElementById("wp-mode-badge").style.display = "inline-block";
-    document.getElementById("wp-mode-badge").innerText = innings === 1 ? "Manual 1st-innings checkpoint" : "Manual chase checkpoint";
+    if (data.win_probability_available) {
+      const battingProbability = Number(data.batting_team_win_probability_pct);
+      const team1Probability = norm(battingTeam) === norm(m.team1) ? battingProbability : 100 - battingProbability;
+      updateWinProbBar(m.team1, Number(team1Probability.toFixed(1)), m.team2, Number((100 - team1Probability).toFixed(1)));
+      document.getElementById("wp-mode-badge").style.display = "inline-block";
+      document.getElementById("wp-mode-badge").innerText = innings === 1 ? "Manual 1st-innings checkpoint" : "Manual chase checkpoint";
+    } else {
+      document.getElementById("prob-t1-val").innerText = "N/A";
+      document.getElementById("prob-t2-val").innerText = "N/A";
+      document.getElementById("factor-list").innerText = data.reason || "Win probability withheld: checkpoint holdout reliability is below threshold.";
+      document.getElementById("wp-mode-badge").style.display = "none";
+    }
     if (innings === 1) {
       showSecondCard(false);
       renderFirstCard(currentPred && currentPred.first_innings_score, firstBat, st);

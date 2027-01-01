@@ -61,6 +61,25 @@ class CandidateRuntimeTests(unittest.TestCase):
         self.assertGreaterEqual(result["future_wickets"], 0)
         self.assertEqual(result["projected_innings_total"], round(48 + result["future_runs"], 1))
 
+    def test_checkpoint_can_withhold_unreliable_win_probability(self):
+        payload = self._sample_payload("THE_HUNDRED", "male")
+        payload.update({
+            "innings": 1, "batting_team": payload["team1"],
+            "bowling_team": payload["team2"], "checkpoint_balls": 25,
+            "score": 35, "wickets": 2,
+        })
+        result = predict_checkpoint(payload)
+        self.assertTrue(result["available"])
+        self.assertFalse(result["win_probability_available"])
+        self.assertIsNone(result["batting_team_win_probability_pct"])
+        self.assertGreaterEqual(result["future_runs"], 0)
+
+    def test_score_forecast_abstains_when_it_does_not_beat_holdout_baseline(self):
+        payload = self._sample_payload("THE_HUNDRED", "female")
+        result = predict_match(payload)
+        self.assertFalse(result["first_innings_score"]["available"])
+        self.assertIsNone(result["first_innings_score"]["projected_total"])
+
     def test_missing_ground_is_rejected(self):
         payload = self._sample_payload("ODI", "male")
         payload["venue"] = ""
