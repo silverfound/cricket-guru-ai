@@ -624,6 +624,8 @@ def build_browser_feature_context(payload: dict[str, Any]) -> dict[str, Any]:
     p = _validate_identity(payload)
     label = _dataset_label(p["category"])
     raw = _raw_history(label)
+    pre_row = build_prediction_row({**p, "toss_winner": None, "toss_decision": None,
+                                    "first_innings_batting_team": None})
     scenarios: dict[str, Any] = {}
     teams = [p["team1"], p["team2"]]
     for toss_winner in teams:
@@ -631,13 +633,14 @@ def build_browser_feature_context(payload: dict[str, Any]) -> dict[str, Any]:
             first = toss_winner if decision == "bat" else (
                 teams[1] if _norm(toss_winner) == _norm(teams[0]) else teams[0]
             )
-            scenario = {
-                **p,
-                "toss_winner": toss_winner,
-                "toss_decision": decision,
-                "first_innings_batting_team": first,
-            }
-            row = build_prediction_row(scenario)
+            row = pre_row.copy()
+            team1_wins_toss = _norm(toss_winner) == _norm(teams[0])
+            team1_bats_first = _norm(first) == _norm(teams[0])
+            row["toss_win_team1"] = float(team1_wins_toss)
+            row["toss_decision"] = decision
+            row["team1_batted_first"] = float(team1_bats_first)
+            row["toss_winner_batted_first"] = float(decision == "bat")
+            row["toss_bat_team1"] = float(team1_wins_toss and decision == "bat")
             match_frame = pd.DataFrame([row.to_dict()])
             selected = feature_columns(match_frame, post_toss=True, dataset=label)
             oriented_rows = {}
@@ -659,8 +662,6 @@ def build_browser_feature_context(payload: dict[str, Any]) -> dict[str, Any]:
                 "checkpoint_context": oriented_rows,
                 "first_innings_batting_team": first,
             }
-    pre_row = build_prediction_row({**p, "toss_winner": None, "toss_decision": None,
-                                    "first_innings_batting_team": None})
     return {
         "schema_version": 1,
         "team1": p["team1"],
