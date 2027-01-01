@@ -1,6 +1,9 @@
 import unittest
 
-from scripts.prepare_regular_checkpoint_states import extract_match_checkpoint_rows
+from scripts.prepare_regular_checkpoint_states import (
+    ScorecardMismatch,
+    extract_match_checkpoint_rows,
+)
 
 
 def _delivery(total=1, extras=None, wickets=None):
@@ -117,6 +120,38 @@ class RegularCheckpointPreparationTests(unittest.TestCase):
             "event_name": "Final", "team1": "A", "team2": "B", "winner": "A",
         }
         self.assertEqual(extract_match_checkpoint_rows(metadata, raw), [])
+
+
+    def test_scorecard_mismatch_is_classified_as_skippable_data_quality_issue(self):
+        raw = {
+            "info": {
+                "match_type": "T20",
+                "gender": "male",
+                "teams": ["A", "B"],
+                "outcome": {"winner": "A"},
+            },
+            "innings": [
+                {"team": "A", "overs": [{"over": 0, "deliveries": [_delivery(1) for _ in range(36)]}]},
+                {"team": "B", "overs": [{"over": 0, "deliveries": [_delivery(0) for _ in range(36)]}]},
+            ],
+        }
+        metadata = {
+            "match_id": "mismatch-1",
+            "date": "2024-01-01",
+            "category": "T20I",
+            "gender": "male",
+            "venue": "Ground A",
+            "competition": "International",
+            "event_name": "Series",
+            "team1": "A",
+            "team2": "B",
+            "winner": "A",
+            "team1_batted_first": True,
+            "first_innings_runs": 41,
+            "second_innings_runs": 0,
+        }
+        with self.assertRaisesRegex(ScorecardMismatch, "Scorecard mismatch"):
+            extract_match_checkpoint_rows(metadata, raw)
 
 
 if __name__ == "__main__":
