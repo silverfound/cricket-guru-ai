@@ -195,5 +195,21 @@
       future_runs: roundEven(futureRuns, 1), future_wickets: roundEven(futureWickets, 1),
       projected_innings_total: roundEven(score+futureRuns, 1) };
   }
-  root.CricketGuruBrowserModel = Object.freeze({ predict, getModel, inferMatch, inferCheckpoint });
+  function inferChaseStart(bundle, context, scenarioResult, target) {
+    const firstCheckpoint = context.format_type === "ODI" ? 60 : context.format_type === "100BALL" ? 25 : 36;
+    const profile = (context.chase_checkpoint_profile || {})[String(firstCheckpoint)];
+    if (!profile) return null;
+    const result = inferCheckpoint(
+      bundle, context, scenarioResult, 2, firstCheckpoint,
+      Number(profile.median_score), Number(profile.median_wickets), Number(target)
+    );
+    return Object.assign({}, result, {
+      estimated_checkpoint_balls: firstCheckpoint,
+      estimated_score: Number(profile.median_score),
+      estimated_wickets: Number(profile.median_wickets),
+      profile_sample_count: profile.sample_count,
+      profile_source: profile.source
+    });
+  }
+  root.CricketGuruBrowserModel = Object.freeze({ predict, getModel, inferMatch, inferCheckpoint, inferChaseStart });
 })(typeof window !== "undefined" ? window : globalThis);
