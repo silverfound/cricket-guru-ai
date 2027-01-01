@@ -10,6 +10,7 @@ from scripts.train_finalized_candidate import (
     HUNDRED_HISTORY_FEATURES,
     HUNDRED_REGULAR_ONLY_FIELDS,
     add_hundred_prior_history_features,
+    add_strict_prior_scoring_history,
     chronological_split,
     exclude_unsupported_results,
     orient_to_first_batting_team,
@@ -186,6 +187,38 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         self.assertEqual(result.loc[3, "team1_strength_before"], 0.0)
         self.assertEqual(result.loc[3, "h2h_team1_win_pct_before"], 0.0)
         self.assertEqual(result.loc[3, "venue_matches_before"], 1)
+
+    def test_strict_prior_scoring_history_excludes_same_day_and_builds_ground_backoff(self):
+        raw = pd.DataFrame({
+            "_parsed_date": pd.to_datetime([
+                "2024-01-01", "2024-01-01", "2024-01-02"
+            ]),
+            "format": ["T20"] * 3,
+            "gender": ["male"] * 3,
+            "category": ["T20_LEAGUE"] * 3,
+            "competition": ["League A"] * 3,
+            "venue": ["Ground X"] * 3,
+            "team1": ["A", "C", "A"],
+            "team2": ["B", "D", "C"],
+            "team1_batted_first": [True, True, False],
+            "first_innings_runs": [160, 180, 170],
+            "second_innings_runs": [140, 150, 155],
+        })
+        result = add_strict_prior_scoring_history(raw)
+        # Both first-day matches see zero prior matches, not one another.
+        self.assertEqual(result.loc[0, "venue_matches_strict_before"], 0.0)
+        self.assertEqual(result.loc[1, "venue_matches_strict_before"], 0.0)
+        self.assertTrue(pd.isna(result.loc[0, "venue_first_innings_avg_strict_before"]))
+        self.assertTrue(pd.isna(result.loc[1, "venue_second_innings_avg_strict_before"]))
+        # The next day sees both completed prior matches at the ground.
+        self.assertEqual(result.loc[2, "venue_matches_strict_before"], 2.0)
+        self.assertEqual(result.loc[2, "venue_first_innings_avg_strict_before"], 170.0)
+        self.assertEqual(result.loc[2, "venue_second_innings_avg_strict_before"], 145.0)
+        self.assertEqual(result.loc[2, "venue_first_innings_avg_backoff_strict_before"], 170.0)
+        # Team batting-first/second averages are oriented by the actual batting order.
+        self.assertEqual(result.loc[2, "team1_bat_first_avg_strict_before"], 160.0)
+        self.assertEqual(result.loc[2, "team2_bat_first_avg_strict_before"], 180.0)
+        self.assertEqual(result.loc[2, "team1_bat_second_avg_strict_before"], np.nan if False else np.nan)
 
     def test_regular_schema_requires_all_audited_features(self):
         frame = pd.DataFrame(columns=PRE_TOSS_FEATURES + POST_TOSS_FEATURES)
