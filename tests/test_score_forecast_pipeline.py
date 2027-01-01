@@ -6,7 +6,7 @@ from scripts.train_finalized_candidate import (
     PRE_TOSS_FEATURES, POST_TOSS_FEATURES,
 )
 from scripts.train_score_forecast_candidate import (
-    _feature_list, chronological_regression_split,
+    _feature_list, add_symmetric_team_features, chronological_regression_split,
 )
 
 
@@ -31,6 +31,28 @@ class ScoreForecastPipelineTests(unittest.TestCase):
         self.assertIn("first_innings_runs", columns)
         self.assertNotIn("second_innings_runs", columns)
         self.assertNotIn("winner", columns)
+
+    def test_pre_toss_score_features_are_order_invariant_and_keep_h2h_quarantined(self):
+        regular = pd.DataFrame({
+            "team1_strength_before": [0.7],
+            "team2_strength_before": [0.4],
+            "h2h_team1_win_pct_before": [0.8],
+        })
+        regular = add_symmetric_team_features(regular)
+        self.assertIn("team_pair_strength_before_mean", regular.columns)
+        self.assertIn("team_pair_strength_before_absdiff", regular.columns)
+        self.assertNotIn("h2h_imbalance_before", regular.columns)
+
+        hundred = pd.DataFrame({
+            "team1_strength_before": [0.7],
+            "team2_strength_before": [0.4],
+            "team1_prior_matches_before": [5],
+            "team2_prior_matches_before": [4],
+            "h2h_team1_win_pct_before": [0.8],
+        })
+        hundred = add_symmetric_team_features(hundred)
+        self.assertIn("h2h_imbalance_before", hundred.columns)
+        self.assertAlmostEqual(hundred.loc[0, "h2h_imbalance_before"], 0.3)
 
     def test_score_split_is_strictly_chronological(self):
         frame = pd.DataFrame({
