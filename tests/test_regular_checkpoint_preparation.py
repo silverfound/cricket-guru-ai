@@ -59,6 +59,50 @@ class RegularCheckpointPreparationTests(unittest.TestCase):
         self.assertEqual(second_state["runs_to_target"], 38)
         self.assertEqual(second_state["batting_team_won"], 0)
 
+
+    def test_pre_and_post_penalty_runs_are_applied_at_the_correct_time(self):
+        first = [_delivery(1) for _ in range(36)]
+        second = [_delivery(0) for _ in range(36)]
+        raw = {
+            "info": {
+                "match_type": "T20",
+                "gender": "male",
+                "teams": ["A", "B"],
+                "outcome": {"winner": "A"},
+            },
+            "innings": [
+                {
+                    "team": "A",
+                    "penalty_runs": {"pre": 2, "post": 5},
+                    "overs": [{"over": 0, "deliveries": first}],
+                },
+                {
+                    "team": "B",
+                    "overs": [{"over": 0, "deliveries": second}],
+                },
+            ],
+        }
+        metadata = {
+            "match_id": "penalty-1",
+            "date": "2024-01-01",
+            "category": "T20I",
+            "gender": "male",
+            "venue": "Ground A",
+            "competition": "International",
+            "event_name": "Series",
+            "team1": "A",
+            "team2": "B",
+            "winner": "A",
+            "team1_batted_first": True,
+            "first_innings_runs": 43,
+            "second_innings_runs": 0,
+        }
+        rows = extract_match_checkpoint_rows(metadata, raw)
+        first_state, second_state = rows
+        self.assertEqual(first_state["score"], 38)
+        self.assertEqual(first_state["future_runs"], 5)
+        self.assertEqual(second_state["target"], 44)
+
     def test_super_over_innings_are_not_used(self):
         raw = {
             "info": {"match_type": "T20", "gender": "male", "teams": ["A", "B"]},

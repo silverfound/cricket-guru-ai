@@ -100,8 +100,14 @@ def extract_match_checkpoint_rows(metadata: dict, raw_match: dict) -> list[dict]
 
     for innings_number, innings_obj in enumerate(innings_list, start=1):
         batting_team, bowling_team = _team_side(innings_obj.get("team"), team1, team2)
+        penalty_runs = innings_obj.get("penalty_runs", {}) or {}
+        pre_penalty = int(penalty_runs.get("pre", 0) or 0)
+        post_penalty = int(penalty_runs.get("post", 0) or 0)
+        if pre_penalty < 0 or post_penalty < 0:
+            raise ValueError(f"Negative penalty runs in match {metadata['match_id']} innings {innings_number}.")
         legal_balls = 0
-        score = 0
+        # Pre-innings penalties are already on the score at every checkpoint.
+        score = pre_penalty
         wickets = 0
         states = []
         for delivery in _innings_deliveries(innings_obj):
@@ -126,7 +132,8 @@ def extract_match_checkpoint_rows(metadata: dict, raw_match: dict) -> list[dict]
         innings_results.append({
             "batting_team": batting_team,
             "bowling_team": bowling_team,
-            "final_score": score,
+            # Post-innings penalties affect the final total/target, not earlier checkpoint scores.
+            "final_score": score + post_penalty,
             "final_wickets": wickets,
             "states": states,
         })
