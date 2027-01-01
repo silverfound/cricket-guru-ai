@@ -74,3 +74,14 @@ The app homepage and match cards use the candidate runtime only:
 The isolated GitHub Actions workflow is the sole model-training path. Normal pushes run tests and readiness checks only; training requires an explicit `workflow_dispatch` approval or the approved marker commit. The same workflow supports both the research branch and `main`, and persists new artifacts only to the branch on which it ran.
 
 Production deployment is not performed by this workflow.
+
+
+## Production execution architecture
+
+Production inference is separated from the Render data service:
+
+- Render exposes Cricbuzz-derived match data only through `/matches` and `/live`; it does not import candidate model runtime code or calculate predictions.
+- `.github/workflows/production-predictions.yml` runs the existing trained Cricket Guru AI models on a GitHub Actions runner. It supports both a five-minute schedule and `workflow_dispatch` for an external Google Apps Script trigger.
+- The workflow publishes a static snapshot to GitHub Pages at `data/matches.json`. Live matches receive current predictions; upcoming matches are limited to the next 24 hours; finished matches are retained without predictions.
+- No training command is run by this workflow. It only loads the already-trained candidate artifacts.
+- The app's static Pages integration and browser-side manual checkpoint prediction are a separate app-integration step; this workflow does not change model artifacts or train new models.
