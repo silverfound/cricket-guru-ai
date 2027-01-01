@@ -11,6 +11,8 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 ARTIFACT_ROOT = ROOT / "artifacts" / "candidates"
 OUTPUT = ROOT / "data" / "candidate_browser_models.json"
 
