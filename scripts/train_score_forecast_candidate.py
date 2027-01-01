@@ -23,7 +23,7 @@ if str(ROOT) not in sys.path:
 from scripts.train_finalized_candidate import (
     REGULAR_PATH, HUNDRED_PATH, OUTPUT_ROOT,
     load_and_validate, feature_columns, prepare_matrix, prepare_holdout_matrix,
-    chronological_split, recency_weight,
+    chronological_split, recency_weight, orient_to_first_batting_team,
 )
 
 SCORE_OUTPUT_ROOT = Path("artifacts/candidates/score-forecast")
@@ -153,6 +153,7 @@ def evaluate_score_candidate(df, dataset, group_label, target, stage, columns):
         "holdout": _metrics(test[target], predictions, baseline),
         "baseline_mean_runs": baseline_value,
         "evaluation_protocol": "validation-selected iteration; final refit on train+validation; untouched chronological test",
+        "team_orientation": "team1 is first-innings batting side; team2 is opponent",
         "target_availability": (
             "first innings complete; target available at chase start"
             if target == "second_innings_runs"
@@ -188,6 +189,9 @@ def main():
             else df.groupby(["gender"], sort=True)
         )
         for key, group in groups:
+            # Consistent inference contract: team1 is the selected/actual first-innings
+            # batting side; team2 is the opponent (and the chase side in innings two).
+            group = orient_to_first_batting_team(group.copy())
             parts = key if isinstance(key, tuple) else (key,)
             group_label = dataset + "_" + "_".join(str(x).lower() for x in parts)
             for name, (target, stage) in TARGETS.items():
