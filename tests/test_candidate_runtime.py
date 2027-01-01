@@ -26,7 +26,7 @@ class CandidateRuntimeTests(unittest.TestCase):
             "team2": str(sample["team2"]),
             "category": category,
             "gender": gender,
-            "format_type": str(sample["format"]),
+            "format_type": {"ODI": "ODI", "T20I": "T20I", "T20_LEAGUE": "T20", "THE_HUNDRED": "100BALL"}[category],
             "venue": str(sample["venue"]),
             "competition": clean(sample.get("competition")),
             "event_name": clean(sample.get("event_name")),
