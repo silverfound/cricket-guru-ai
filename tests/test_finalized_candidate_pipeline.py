@@ -16,6 +16,7 @@ from scripts.train_finalized_candidate import (
     orient_to_first_batting_team,
     chronological_train_validation_test_split,
     feature_columns,
+    feature_variants,
     prepare_matrix,
     prepare_holdout_matrix,
     validate_feature_schema,
@@ -161,6 +162,23 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         }))
         self.assertNotIn("winner", pre)
         self.assertNotIn("winner", post)
+
+    def test_history_led_variant_drops_high_cardinality_labels_but_keeps_ground_priors(self):
+        columns = feature_columns(
+            pd.DataFrame(columns=PRE_TOSS_FEATURES + POST_TOSS_FEATURES),
+            post_toss=False,
+            dataset="regular",
+        )
+        variants = feature_variants(columns)
+        history = variants["history_without_team_venue_labels"]
+        self.assertNotIn("team1", history)
+        self.assertNotIn("team2", history)
+        self.assertNotIn("venue", history)
+        self.assertNotIn("competition", history)
+        self.assertIn("team1_strength_before", history)
+        self.assertIn("team1_venue_win_pct_before", history)
+        self.assertIn("venue_first_innings_avg_strict_before", history)
+        self.assertIn("venue_matches_strict_before", history)
 
     def test_hundred_schema_requires_rebuilt_prior_history_fields(self):
         safe_pre = [
