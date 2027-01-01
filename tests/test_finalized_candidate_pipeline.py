@@ -218,7 +218,7 @@ class FinalizedCandidatePipelineTests(unittest.TestCase):
         # Team batting-first/second averages are oriented by the actual batting order.
         self.assertEqual(result.loc[2, "team1_bat_first_avg_strict_before"], 160.0)
         self.assertEqual(result.loc[2, "team2_bat_first_avg_strict_before"], 180.0)
-        self.assertEqual(result.loc[2, "team1_bat_second_avg_strict_before"], np.nan if False else np.nan)
+        self.assertTrue(pd.isna(result.loc[2, "team1_bat_second_avg_strict_before"]))
 
     def test_regular_schema_requires_all_audited_features(self):
         frame = pd.DataFrame(columns=PRE_TOSS_FEATURES + POST_TOSS_FEATURES)
