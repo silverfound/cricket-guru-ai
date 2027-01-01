@@ -47,6 +47,8 @@ jobs:
         run: node --check scripts/candidate_browser_runtime.js
       - name: Export existing trained models for browser inference (no training)
         run: python scripts/export_candidate_browser_models.py
+      - name: Verify browser and Python model predictions match
+        run: python tests/test_candidate_browser_equivalence.py
       - name: Test direct Cricbuzz publisher (no Render)
         run: python -m unittest tests/test_direct_cricbuzz_publisher.py -v
       - name: Test Cricbuzz confirmed Playing XI extraction
