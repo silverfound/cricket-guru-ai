@@ -2,6 +2,7 @@ import time
 import json
 import re
 import requests
+from concurrent.futures import ThreadPoolExecutor
 
 CACHE_TTL = 600
 _cache = {"timestamp": 0, "matches": [], "debug": {}}
@@ -411,6 +412,201 @@ def _dedup_key(m):
     return (pair[0], pair[1], date_part)
 
 
+
+CRICBUZZ_API_BASE = "https://www.cricbuzz.com/api/mcenter"
+CRICBUZZ_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+    "Referer": "https://www.cricbuzz.com/"
+}
+
+
+def _cricbuzz_json(path):
+    """Fetch one public Cricbuzz match-centre JSON resource; no API key is used."""
+    try:
+        response = requests.get(
+            f"{CRICBUZZ_API_BASE}/{path.lstrip('/')}",
+            headers=CRICBUZZ_HEADERS,
+            timeout=8
+        )
+        if response.status_code != 200:
+            return None
+        return response.json()
+    except (requests.RequestException, ValueError):
+        return None
+
+
+def _dict_values(value):
+    if isinstance(value, dict):
+        return list(value.values())
+    if isinstance(value, list):
+        return value
+    return []
+
+
+def _normalise_scorecard(payload):
+    """Keep useful scorecard fields in a stable app-friendly shape."""
+    innings_out = []
+    for innings in (payload or {}).get("scoreCard") or []:
+        bat_details = innings.get("batTeamDetails") or {}
+        bowl_details = innings.get("bowlTeamDetails") or {}
+        score = innings.get("scoreDetails") or {}
+        innings_out.append({
+            "innings_id": innings.get("inningsId"),
+            "innings_name": innings.get("inningsName") or bat_details.get("batTeamName", ""),
+            "batting_team": bat_details.get("batTeamName") or "",
+            "bowling_team": bowl_details.get("bowlTeamName") or "",
+            "runs": score.get("runs"),
+            "wickets": score.get("wickets"),
+            "overs": score.get("overs"),
+            "run_rate": score.get("runRate"),
+            "extras": innings.get("extrasData") or {},
+            "batters": _dict_values(bat_details.get("batsmenData")),
+            "bowlers": _dict_values(bowl_details.get("bowlersData")),
+            "fall_of_wickets": _dict_values(innings.get("wicketsData")),
+            "partnerships": _dict_values(innings.get("partnershipsData"))
+        })
+    return innings_out
+
+
+def _extract_recent_commentary(payload):
+    section = (payload or {}).get("matchCommentary") or {}
+    if isinstance(section, list):
+        entries = section
+    else:
+        entries = section.get("commentaryList") or section.get("commentary") or []
+    if isinstance(entries, dict):
+        entries = list(entries.values())
+    result = []
+    for item in entries if isinstance(entries, list) else []:
+        if not isinstance(item, dict):
+            continue
+        result.append({
+            "text": item.get("commText") or item.get("commentary") or item.get("text") or "",
+            "over": item.get("overNumber") or item.get("over") or "",
+            "timestamp": item.get("timestamp") or item.get("eventTime") or None,
+            "event": item.get("event") or ""
+        })
+    return [x for x in result if x["text"]]
+
+
+
+def _extract_full_commentary(payload):
+    """Normalise Cricbuzz full-commentary response for all returned innings."""
+    groups = (payload or {}).get("commentary") or []
+    if isinstance(groups, dict):
+        groups = list(groups.values())
+    result = []
+    for group in groups if isinstance(groups, list) else []:
+        if not isinstance(group, dict):
+            continue
+        entries = group.get("commentaryList") or []
+        if isinstance(entries, dict):
+            entries = list(entries.values())
+        for item in entries if isinstance(entries, list) else []:
+            if not isinstance(item, dict):
+                continue
+            text = item.get("commText") or item.get("commentary") or item.get("text") or ""
+            if text:
+                result.append({
+                    "text": text,
+                    "over": item.get("overNumber") or item.get("over") or "",
+                    "ball": item.get("ballNbr") or item.get("ballNumber") or "",
+                    "timestamp": item.get("timestamp") or None,
+                    "event": item.get("event") or "",
+                    "batting_team": item.get("batTeamName") or ""
+                })
+    return result
+
+
+def enrich_cricbuzz_match(match):
+    """Attach public match-centre details without changing prediction model files."""
+    match_id = str(match.get("id") or "")
+    if not match_id.isdigit():
+        return match
+
+    live_payload = _cricbuzz_json(f"comm/{match_id}")
+    if not isinstance(live_payload, dict):
+        match["data_source"] = "cricbuzz"
+        match["details_status"] = "unavailable"
+        return match
+
+    header = live_payload.get("matchHeader") or {}
+    toss = header.get("tossResults") or {}
+    match["data_source"] = "cricbuzz"
+    match["details_status"] = "available"
+    match["toss_winner"] = toss.get("tossWinnerName") or toss.get("tossWinner") or ""
+    decision = toss.get("decision") or toss.get("tossDecision") or ""
+    decision_text = str(decision).strip().lower()
+    match["toss_decision"] = "bat" if "bat" in decision_text else ("bowl" if any(x in decision_text for x in ("bowl", "field")) else "")
+    match["match_result"] = header.get("result") or ""
+    match["officials"] = {
+        "umpire1": header.get("umpire1") or "",
+        "umpire2": header.get("umpire2") or "",
+        "third_umpire": header.get("thirdUmpire") or "",
+        "referee": header.get("referee") or ""
+    }
+    match["players_of_match"] = header.get("playersOfTheMatch") or []
+    match["match_type"] = header.get("matchType") or match.get("format") or ""
+    match["league"] = header.get("seriesName") or match.get("league") or ""
+
+    mini = live_payload.get("miniscore") or {}
+    bat = mini.get("batTeam") or {}
+    bowl = mini.get("bowlTeam") or {}
+    if bat:
+        current_runs = bat.get("teamScore")
+        current_wickets = bat.get("teamWkts")
+        current_overs = bat.get("teamOvers")
+        match["current_score"] = {
+            "batting_team": bat.get("teamName") or "",
+            "bowling_team": bowl.get("teamName") or "",
+            "runs": current_runs,
+            "wickets": current_wickets,
+            "overs": current_overs,
+            "run_rate": mini.get("currentRunRate"),
+            "required_run_rate": mini.get("requiredRunRate"),
+            "target": mini.get("target")
+        }
+        try:
+            match["live_state"] = {
+                "current_overs": float(current_overs or 0),
+                "current_runs": int(current_runs or 0),
+                "current_wickets": int(current_wickets or 0),
+                "target": int(mini.get("target")) if mini.get("target") not in (None, "") else None,
+                "batting_team": bat.get("teamName") or match.get("team1", ""),
+                "bowling_team": bowl.get("teamName") or match.get("team2", ""),
+                "is_chase": bool(mini.get("target"))
+            }
+        except (TypeError, ValueError):
+            pass
+
+    match["commentary"] = _extract_recent_commentary(live_payload)
+
+    # Full innings scorecard is fetched only for matches that have started or finished.
+    if match.get("category") in ("live", "finished"):
+        score_payload = _cricbuzz_json(f"scorecard/{match_id}")
+        if isinstance(score_payload, dict):
+            match["scorecards"] = _normalise_scorecard(score_payload)
+            score_header = score_payload.get("matchHeader") or {}
+            match["match_result"] = score_header.get("result") or match.get("match_result") or ""
+        else:
+            match["scorecards"] = []
+
+        # Completed matches often omit commentary from the live endpoint.
+        # Fetch the public full-commentary resource per innings as a fallback.
+        if not match.get("commentary") and match.get("category") == "live":
+            full_commentary = []
+            for innings in match.get("scorecards") or []:
+                innings_id = innings.get("innings_id")
+                if innings_id is None:
+                    continue
+                commentary_payload = _cricbuzz_json(f"{match_id}/full-commentary/{innings_id}")
+                full_commentary.extend(_extract_full_commentary(commentary_payload))
+            match["commentary"] = full_commentary[:100]
+
+    return match
+
+
 def fetch_all_matches(force=False):
     now = time.time()
     if not force and (now - _cache["timestamp"] < CACHE_TTL) and _cache["matches"]:
@@ -459,6 +655,18 @@ def fetch_all_matches(force=False):
             all_matches.append(m)
 
     all_matches = apply_24h_filter(all_matches)
+
+    # Enrich Cricbuzz matches from its public match-centre JSON endpoints.
+    # ESPN fallback items retain their existing fields and are not sent to Cricbuzz.
+    cricbuzz_items = [(i, m) for i, m in enumerate(all_matches) if str(m.get("id") or "").isdigit()]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures = {i: pool.submit(enrich_cricbuzz_match, m) for i, m in cricbuzz_items}
+        for i, future in futures.items():
+            try:
+                all_matches[i] = future.result()
+            except Exception:
+                all_matches[i]["data_source"] = "cricbuzz"
+                all_matches[i]["details_status"] = "unavailable"
 
     _cache["timestamp"] = now
     _cache["matches"] = all_matches
