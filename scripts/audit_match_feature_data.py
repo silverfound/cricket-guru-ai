@@ -147,7 +147,8 @@ def summarize(label, path):
 def main():
     report = {
         "purpose": "Read-only audit. Counts are derived from available CSV columns; categories lacking source metadata are explicitly NOT VERIFIED.",
-        "datasets": {name: summarize(name, path) for name, path in FILES.items()}
+        "datasets": {name: summarize(name, path) for name, path in FILES.items()},
+        "player_feature_coverage": player_coverage_audit()
     }
     out = Path("artifacts/candidates/data-feature-audit/feature_data_audit.json")
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -156,3 +157,101 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+PLAYER_DATASETS = {
+    "batter_bowler_matchup": (
+        Path("data/finalized/batter_bowler_matchup_v1/batter_bowler_historical_features_v1.csv"),
+        ["match_id", "match_date", "scope", "gender", "match_type", "batter", "bowler",
+         "prior_pair_matches", "prior_balls_faced"],
+    ),
+    "batter_pace_spin": (
+        Path("data/finalized/pace_spin_performance_v1/batter_vs_pace_spin_match_v1.csv"),
+        ["match_id", "date", "gender", "format", "venue", "scope", "player_key", "player_name"],
+    ),
+    "bowler_pace_spin": (
+        Path("data/finalized/pace_spin_performance_v1/bowler_pace_spin_match_v1.csv"),
+        ["match_id", "date", "gender", "format", "venue", "scope", "player_key", "player_name"],
+    ),
+}
+
+def clean_id(series):
+    return (series.astype("string").fillna("").str.strip()
+            .str.replace(r"\.0$", "", regex=True))
+
+def player_feature_coverage(label, train_path):
+    train = pd.read_csv(train_path, usecols=["match_id", "date", "gender", "format", "venue"])
+    train["match_id"] = clean_id(train["match_id"])
+    train = train[train.match_id.ne("")].drop_duplicates("match_id")
+    train["gender_key"] = norm(train["gender"])
+    train["format_key"] = norm(train["format"])
+    result = {
+        "training_matches": int(len(train)),
+        "sources": {},
+        "by_gender_format": {},
+        "interpretation": "Exact match_id overlap only. No fuzzy player identity merges or inferred lineup membership."
+    }
+    for group, rows in train.groupby(["gender_key", "format_key"], dropna=False):
+        result["by_gender_format"][f"{group[0]}|{group[1]}"] = {"matches": int(len(rows))}
+    for name, (path, columns) in PLAYER_DATASETS.items():
+        if not path.exists():
+            result["sources"][name] = {"status": "MISSING"}
+            continue
+        source = pd.read_csv(path, usecols=columns, low_memory=False)
+        source["match_id"] = clean_id(source["match_id"])
+        source = source[source.match_id.ne("")]
+        source_ids = set(source["match_id"].unique())
+        matched = train[train.match_id.isin(source_ids)]
+        source_match_count = len(source_ids)
+        player_keys = source["player_key"].nunique() if "player_key" in source else None
+        match_player = (source[["match_id", "player_key"]].dropna().drop_duplicates()
+                        if "player_key" in source else pd.DataFrame())
+        per_match = match_player.groupby("match_id").player_key.nunique() if len(match_player) else pd.Series(dtype=int)
+        matched_player_rows = source[source.match_id.isin(set(matched.match_id))]
+        coverage = {
+            "source_rows": int(len(source)),
+            "source_unique_matches": int(source_match_count),
+            "training_matches_with_exact_match_id": int(len(matched)),
+            "training_match_coverage_pct": round(100 * len(matched) / len(train), 2) if len(train) else 0,
+            "unique_player_keys_in_source": int(player_keys) if player_keys is not None else None,
+            "matched_player_rows": int(len(matched_player_rows)),
+            "median_distinct_players_per_matched_match": (
+                float(per_match.reindex(matched.match_id).dropna().median()) if len(per_match.reindex(matched.match_id).dropna()) else None
+            ),
+        }
+        if name == "batter_bowler_matchup":
+            coverage["rows_with_prior_pair_history"] = int(pd.to_numeric(
+                matched_player_rows["prior_pair_matches"], errors="coerce").fillna(0).gt(0).sum())
+            coverage["distinct_pairs_with_prior_history"] = int(matched_player_rows.loc[
+                pd.to_numeric(matched_player_rows["prior_pair_matches"], errors="coerce").fillna(0).gt(0),
+                ["batter", "bowler"]].drop_duplicates().shape[0])
+        result["sources"][name] = coverage
+        for group, rows in train.groupby(["gender_key", "format_key"], dropna=False):
+            ids = set(rows.match_id)
+            hit = len(ids.intersection(source_ids))
+            key = f"{group[0]}|{group[1]}"
+            result["by_gender_format"][key][name] = {
+                "matched_matches": int(hit),
+                "coverage_pct": round(100 * hit / len(rows), 2) if len(rows) else 0,
+            }
+    return result
+
+def player_coverage_audit():
+    output = {}
+    for name, path in FILES.items():
+        output[name] = player_feature_coverage(name, path)
+    activity_path = Path("data/finalized/player_activity_v1/active_players.csv")
+    style_path = Path("data/finalized/pace_spin_features_v1/active_player_pace_spin_v1.csv")
+    if activity_path.exists() and style_path.exists():
+        activity = pd.read_csv(activity_path, usecols=["player_key", "gender"])
+        styles = pd.read_csv(style_path, usecols=["player_key", "gender", "bowling_style_class"])
+        a = set(zip(activity.player_key.astype(str), norm(activity.gender)))
+        s = set(zip(styles.player_key.astype(str), norm(styles.gender)))
+        output["player_registry"] = {
+            "active_players": int(len(a)),
+            "active_players_with_style_metadata": int(len(a & s)),
+            "style_metadata_coverage_pct": round(100 * len(a & s) / len(a), 2) if a else 0,
+            "unknown_or_unmatched_style_rows": int(styles.bowling_style_class.astype(str).str.upper().isin(["UNKNOWN", "MIXED"]).sum()),
+            "identity_policy": "Name+gender keys remain provisional; no automatic merges."
+        }
+    return output
