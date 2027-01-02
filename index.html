@@ -193,6 +193,11 @@ h1{font-size:clamp(19px,3vw,24px);letter-spacing:-.5px}
 .match-score-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:9px;font-size:11px;color:#c5dacb}
 .match-score-row strong{font-size:13px;color:#f5fff7;font-variant-numeric:tabular-nums}
 .match-score-row small{color:#a7c0af;white-space:nowrap}
+
+/* Accessible contrast: dark text on every gold-filled dashboard surface */
+.brand .logo,.brand .logo *{color:#172116!important;text-shadow:none!important}
+.winner-result,.winner-result *{color:#172116!important;text-shadow:none!important}
+.winner-result{font-weight:800;text-shadow:none;}
 </style></head>
 <body>
 <header><div class="brand"><div class="logo">CG</div><div><h1>Cricket Guru AI</h1><div class="sub">Match intelligence · Prediction centre</div></div></div><div class="status" id="status">Loading saved feed…</div></header>
