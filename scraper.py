@@ -864,6 +864,7 @@ def _extract_playing_xi_from_squad_html(html):
             continue
 
     teams = []
+    team_xi_counts = []
     for team_key in ("team1", "team2"):
         match = re.search(r'"' + team_key + r'"\s*:\s*\{', combined)
         if not match:
@@ -884,14 +885,15 @@ def _extract_playing_xi_from_squad_html(html):
             None
         )
         xi = _extract_playing_xi({"playing XI": xi_category}) if xi_category is not None else []
-        if len(xi) != 11:
+        if not 11 <= len(xi) <= 12:
             return []
+        team_xi_counts.append(len(xi))
         for player in xi:
             player["team_id"] = team_info.get("teamId")
             player["team_name"] = team_info.get("teamName") or ""
         teams.extend(xi)
 
-    return teams if len(teams) == 22 else []
+    return teams if len(team_xi_counts) == 2 and all(11 <= count <= 12 for count in team_xi_counts) else []
 
 
 def _extract_labeled_timeline_report(entries, label):
@@ -947,12 +949,28 @@ def _extract_pitch_report(payload):
 
 
 def _cricbuzz_extra_match_data(match_id):
-    """Fetch confirmed XI from Cricbuzz's public squads page and optional pitch report."""
+    """Fetch confirmed XI only from the match's dedicated Cricbuzz Squads tab."""
     base = "https://www.cricbuzz.com"
-    squad_url = f"{base}/cricket-match-squads/{match_id}/x"
+    match_url = f"{base}/live-cricket-scores/{match_id}"
+    squad_url = ""
     squad_status = None
     xi = []
     try:
+        page = requests.get(match_url, headers=CRICBUZZ_HEADERS, timeout=8)
+        if page.status_code == 200:
+            pattern = re.compile(
+                r"""href=["']([^"']*/cricket-match-squads/"""
+                + re.escape(str(match_id))
+                + r"""[^"']*)["']""",
+                re.IGNORECASE,
+            )
+            found = pattern.search(page.text)
+            if found:
+                from urllib.parse import urljoin
+                squad_url = urljoin(base, found.group(1))
+        if not squad_url:
+            # Keep a deterministic fallback for older Cricbuzz match-centre markup.
+            squad_url = f"{base}/cricket-match-squads/{match_id}/x"
         response = requests.get(squad_url, headers=CRICBUZZ_HEADERS, timeout=8)
         squad_status = response.status_code
         if response.status_code == 200:
@@ -960,13 +978,12 @@ def _cricbuzz_extra_match_data(match_id):
     except requests.RequestException:
         pass
 
-    # Pitch Report is not venue metadata: it is an explicitly labeled entry
-    # in the Cricbuzz live commentary timeline and is populated there only.
     return {
         "playing_xi": xi,
-        "playing_xi_available": bool(xi),
-        "playing_xi_source": squad_url,
+        "playing_xi_available": len(xi) >= 22,
+        "playing_xi_source": squad_url if len(xi) == 22 else "",
         "playing_xi_http_status": squad_status,
+        # No venue guide or squad metadata is substituted for a match-specific report.
         "pitch_report": "",
         "pitch_report_available": False,
         "pitch_report_source": "",
@@ -1055,6 +1072,25 @@ def enrich_cricbuzz_match(match):
         except (TypeError, ValueError):
             pass
 
+    # Some Cricbuzz match-centre responses omit miniscore overs while retaining
+    # the authoritative innings scores under matchScore.team1Score/team2Score.
+    score_live = extract_live_state(live_payload, match.get("team1"), match.get("team2"))
+    current_live = match.get("live_state") or {}
+    if score_live and (
+        not current_live
+        or current_live.get("current_overs") in (None, "", 0, 0.0)
+        or current_live.get("current_runs") in (None, "")
+    ):
+        match["live_state"] = score_live
+        match["current_score"] = {
+            "batting_team": score_live.get("batting_team") or "",
+            "bowling_team": score_live.get("bowling_team") or "",
+            "runs": score_live.get("current_runs"),
+            "wickets": score_live.get("current_wickets"),
+            "overs": score_live.get("current_overs"),
+            "target": score_live.get("target"),
+        }
+
     match["commentary"] = _extract_recent_commentary(live_payload)
     timeline_entries = list(match["commentary"])
     pitch_report = _extract_labeled_timeline_report(timeline_entries, "Pitch report")
@@ -1084,29 +1120,20 @@ def enrich_cricbuzz_match(match):
         if not match.get("commentary"):
             match["commentary"] = full_commentary[:100]
 
-    # Confirmed Playing XI and pre-match pitch/toss notes are published in the
-    # Full Commentary page's Teams and Pitch Report sections. Do not use Squad data.
-    page_details, page_status = _fetch_full_commentary_page_details(
-        match_id, match.get("team1"), match.get("team2")
-    )
-    if page_details:
-        match["playing_xi"] = page_details.get("playing_xi") or []
-        match["playing_xi_available"] = bool(page_details.get("playing_xi_available"))
-        match["playing_xi_source"] = page_details.get("playing_xi_source") or ""
-        if not pitch_report and page_details.get("pitch_report"):
-            pitch_report = page_details["pitch_report"]
-        if not match.get("toss_winner") and page_details.get("toss_winner"):
-            match["toss_winner"] = page_details["toss_winner"]
-        if not match.get("toss_decision") and page_details.get("toss_decision"):
-            match["toss_decision"] = page_details["toss_decision"]
-    match["playing_xi_http_status"] = page_status
+    # Confirmed XI belongs to the dedicated Squads tab. Accept it only when
+    # Cricbuzz exposes 11 players under Playing XI for both teams; bench/squad
+    # lists are never promoted to confirmed starters.
+    extra = _cricbuzz_extra_match_data(match_id)
+    match["playing_xi"] = extra.get("playing_xi") or []
+    match["playing_xi_available"] = bool(extra.get("playing_xi_available"))
+    match["playing_xi_source"] = extra.get("playing_xi_source") or ""
+    match["playing_xi_http_status"] = extra.get("playing_xi_http_status")
+
     match["pitch_report"] = pitch_report
     match["pitch_report_available"] = bool(pitch_report)
-    match["pitch_report_source"] = (
-        "Cricbuzz Full Commentary" if pitch_report else ""
-    )
-    match["pitch_report_http_status"] = page_status if pitch_report else None
-    match["match_centre_source"] = "Cricbuzz Full Commentary"
+    match["pitch_report_source"] = "Cricbuzz live commentary timeline" if pitch_report else ""
+    match["pitch_report_http_status"] = None
+    match["match_centre_source"] = "Cricbuzz Match Centre + Squads"
     return match
 
 
