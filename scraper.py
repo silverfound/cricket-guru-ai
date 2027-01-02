@@ -29,6 +29,22 @@ INTL_COUNTRIES = [
 def norm(s):
     return str(s or "").strip().lower()
 
+def cricbuzz_team_image_id(team):
+    """Return Cricbuzz's numeric team image ID when the source provides one."""
+    if not isinstance(team, dict):
+        return ""
+    image_id = team.get("imageId") or team.get("image_id") or team.get("imageid")
+    value = str(image_id or "").strip()
+    return value if value.isdigit() else ""
+
+
+def cricbuzz_team_logo_url(image_id):
+    """Build the public Cricbuzz CDN URL from its documented numeric image ID."""
+    value = str(image_id or "").strip()
+    if not value.isdigit():
+        return ""
+    return f"https://static.cricbuzz.com/a/img/v1/i1/c{value}/i.jpg"
+
 
 def is_intl_team(name):
     n = norm(name).replace(" women", "").strip()
@@ -232,8 +248,12 @@ def parse_next_flight(html):
         if not mid or mid in seen:
             continue
 
-        team1 = (obj.get("team1") or {}).get("teamName") or ""
-        team2 = (obj.get("team2") or {}).get("teamName") or ""
+        team1_obj = obj.get("team1") or {}
+        team2_obj = obj.get("team2") or {}
+        team1 = team1_obj.get("teamName") or team1_obj.get("name") or ""
+        team2 = team2_obj.get("teamName") or team2_obj.get("name") or ""
+        team1_image_id = cricbuzz_team_image_id(team1_obj)
+        team2_image_id = cricbuzz_team_image_id(team2_obj)
         desc = obj.get("matchDesc") or ""
         fmt = obj.get("matchFormat") or ""
         series = obj.get("seriesName") or ""
@@ -252,6 +272,10 @@ def parse_next_flight(html):
             "title": title,
             "team1": team1,
             "team2": team2,
+            "team1_image_id": team1_image_id,
+            "team2_image_id": team2_image_id,
+            "team1_logo": cricbuzz_team_logo_url(team1_image_id),
+            "team2_logo": cricbuzz_team_logo_url(team2_image_id),
             "format": fmt,
             "league": series,
             "venue": f"{venue}, {city}".strip(", "),
@@ -761,6 +785,14 @@ def enrich_cricbuzz_match(match):
 
     header = live_payload.get("matchHeader") or {}
     match.update(_cricbuzz_extra_match_data(match_id))
+    # The match-centre header can also carry team image IDs; use it as a
+    # fallback for older listing payloads, without guessing by team name.
+    for side in ("team1", "team2"):
+        team_meta = header.get(side) or {}
+        image_id = cricbuzz_team_image_id(team_meta) or str(match.get(f"{side}_image_id") or "")
+        if image_id:
+            match[f"{side}_image_id"] = image_id
+            match[f"{side}_logo"] = cricbuzz_team_logo_url(image_id)
     toss = header.get("tossResults") or {}
     match["data_source"] = "cricbuzz"
     match["details_status"] = "available"
