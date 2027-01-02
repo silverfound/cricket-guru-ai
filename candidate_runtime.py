@@ -767,8 +767,10 @@ def predict_checkpoint(payload: dict[str, Any]) -> dict[str, Any]:
     if _norm(batting_team) != _norm(expected_batting):
         raise ValueError("Batting team does not match the selected innings.")
     checkpoint_balls = int(payload.get("checkpoint_balls") or 0)
-    if checkpoint_balls not in CHECKPOINTS[fmt]:
-        raise ValueError(f"Unsupported checkpoint for {fmt}: {checkpoint_balls} legal balls.")
+    if not 1 <= checkpoint_balls <= MAX_BALLS[fmt]:
+        raise ValueError(
+            f"checkpoint_balls must be between 1 and {MAX_BALLS[fmt]} legal balls for {fmt}."
+        )
     score = int(payload.get("score") or 0)
     wickets = int(payload.get("wickets") or 0)
     if score < 0 or not 0 <= wickets <= 10:
