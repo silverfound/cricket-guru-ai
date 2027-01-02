@@ -48,6 +48,18 @@ class CricbuzzSquadParserTests(unittest.TestCase):
         team1["players"]["playing XI"].pop()
         self.assertEqual(_extract_playing_xi_from_squad_html(_squad_html(team1=team1)), [])
 
+    def test_accepts_twelve_explicit_playing_xi_entries_but_not_bench(self):
+        team2 = _team(2, "Team Two", "Two")
+        team2["players"]["playing XI"].append({
+            "id": 212, "name": "Two Designated Fielder", "role": "Fielder",
+            "captain": False, "keeper": False, "substitute": False,
+        })
+        xi = _extract_playing_xi_from_squad_html(_squad_html(team2=team2))
+        self.assertEqual(len(xi), 23)
+        self.assertEqual(sum(player["team_name"] == "Team Two" for player in xi), 12)
+        self.assertTrue(any(player["name"] == "Two Designated Fielder" for player in xi))
+        self.assertTrue(all("Bench" not in player["name"] for player in xi))
+
     def test_generic_parser_reads_cricbuzz_playing_xi_category_and_skips_substitute(self):
         payload = {
             "players": {
