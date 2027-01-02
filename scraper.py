@@ -634,7 +634,7 @@ def _extract_full_commentary_page_details(html, team1, team2):
                 "name": name,
                 "team_name": team_name,
                 "captain": bool(re.search(r"\(\s*c\s*\)", name, re.IGNORECASE)),
-                "keeper": bool(re.search(r"\(\s*w?k\s*\)", name, re.IGNORECASE)),
+                "keeper": bool(re.search(r"\(\s*(?:wk|w|k)\s*\)", name, re.IGNORECASE)),
                 "designated": bool(re.search(r"designated", name, re.IGNORECASE)),
                 "source": "Cricbuzz Full Commentary"
             })
@@ -890,6 +890,8 @@ def _extract_labeled_timeline_report(entries, label):
             body = clean_text if clean_text.casefold() != explicit_label.casefold() else ""
         elif match:
             body = match.group(1).strip()
+            # Full Commentary sometimes prefixes the report with presenter names.
+            body = re.sub(r"^[^:|]{1,100}:\s*", "", body)
         if body and body.casefold() not in seen:
             seen.add(body.casefold())
             parts.append(body)
