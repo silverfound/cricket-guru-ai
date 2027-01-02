@@ -562,13 +562,20 @@ class _CommentaryHTMLTreeParser(HTMLParser):
         self.root = _CommentaryHTMLNode()
         self.stack = [self.root]
 
+    BLOCK_TAGS = {"article", "br", "div", "h1", "h2", "h3", "h4", "li",
+                  "p", "section", "tr"}
+
     def handle_starttag(self, tag, attrs):
+        if tag in self.BLOCK_TAGS:
+            self.stack[-1].children.append("\\n")
         node = _CommentaryHTMLNode(tag)
         self.stack[-1].children.append(node)
         if tag not in self.VOID_TAGS:
             self.stack.append(node)
 
     def handle_startendtag(self, tag, attrs):
+        if tag in self.BLOCK_TAGS:
+            self.stack[-1].children.append("\\n")
         self.stack[-1].children.append(_CommentaryHTMLNode(tag))
 
     def handle_endtag(self, tag):
@@ -576,6 +583,8 @@ class _CommentaryHTMLTreeParser(HTMLParser):
             if self.stack[index].tag == tag:
                 del self.stack[index:]
                 break
+        if tag in self.BLOCK_TAGS:
+            self.stack[-1].children.append("\\n")
 
     def handle_data(self, data):
         if data:
