@@ -49,5 +49,8 @@ assert.ok(html.includes("checkpoint history are saved locally"), "the UI must ex
 assert.ok(!html.includes("delete states[matchId]"), "refreshing match data must not erase saved original forecasts or actual checkpoint history");
 assert.ok(html.includes("prediction history preserved"), "refresh action must preserve existing prediction history");
 assert.ok(html.includes('m.category==="finished"?"Completed · history retained"'), "finished match history must not be reset by refresh");
+assert.ok(html.includes("function renderCheckpointHistoryTable"), "checkpoint history must be reusable for each innings");
+assert.ok(html.includes('Number(x.innings)===2?renderCheckpointHistoryTable(m,s,1):""'), "the chase view must retain first-innings forecast accuracy history");
+assert.ok(html.includes("s.firstInningsFinalBalls=firstBalls"), "the completed first-innings length must identify checkpoints that were never reached");
 console.log("Dashboard final-result and match lifecycle regression tests passed.");
 
