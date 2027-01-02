@@ -763,7 +763,7 @@ def _extract_recent_commentary(payload):
     return [x for x in result if x["text"]]
 
 
-def _extract_full_commentary(payload):
+def _extract_full_commentary(payload, innings_id=None):
     """Normalise Cricbuzz full-commentary response for all returned innings."""
     groups = (payload or {}).get("commentary") or []
     if isinstance(groups, dict):
@@ -779,7 +779,11 @@ def _extract_full_commentary(payload):
             if not isinstance(item, dict):
                 continue
             text = item.get("commText") or item.get("commentary") or item.get("text") or ""
-            if text:
+            separator = (
+                item.get("overSeparator") or item.get("overSep") or
+                item.get("over_separator") or item.get("overBreak") or {}
+            )
+            if text or separator:
                 result.append({
                     "text": text,
                     "over": item.get("overNumber") or item.get("over") or "",
@@ -787,9 +791,59 @@ def _extract_full_commentary(payload):
                     "timestamp": item.get("timestamp") or None,
                     "event": item.get("event") or "",
                     "label": item.get("label") or item.get("title") or item.get("header") or item.get("type") or "",
-                    "batting_team": item.get("batTeamName") or ""
+                    "batting_team": item.get("batTeamName") or "",
+                    "innings_id": innings_id or group.get("inningsId") or group.get("inningsID"),
+                    "over_separator": separator if isinstance(separator, dict) else {}
                 })
     return result
+
+def _checkpoint_actuals_from_commentary(entries, match, innings_number):
+    """Use Cricbuzz over-break scorecards for exact checkpoint actuals only."""
+    fmt = str(match.get("model_format") or match.get("format") or "").upper()
+    if fmt in ("100BALL", "THE_HUNDRED", "HUNDRED"):
+        per_over, checkpoints = 5, {25, 50, 75, 100}
+    elif fmt == "ODI":
+        per_over, checkpoints = 6, {60, 120, 180, 240, 300}
+    else:
+        per_over, checkpoints = 6, {36, 60, 90, 120}
+
+    actuals = {}
+    for entry in entries if isinstance(entries, list) else []:
+        separator = entry.get("over_separator") if isinstance(entry, dict) else None
+        if not isinstance(separator, dict) or not separator:
+            continue
+        over_raw = separator.get("overNum") or separator.get("overNumber") or separator.get("over") or entry.get("over")
+        try:
+            completed_overs = int(float(str(over_raw).strip()))
+        except (TypeError, ValueError):
+            continue
+        balls = completed_overs * per_over
+        if balls not in checkpoints:
+            continue
+        raw_score = separator.get("score")
+        runs = separator.get("runs")
+        wickets = separator.get("wickets")
+        if isinstance(raw_score, dict):
+            runs = raw_score.get("runs", runs)
+            wickets = raw_score.get("wickets", wickets)
+        elif isinstance(raw_score, str):
+            score_match = re.search(r"(\d+)\s*/\s*(\d+)", raw_score)
+            if score_match:
+                runs = runs if runs is not None else score_match.group(1)
+                wickets = wickets if wickets is not None else score_match.group(2)
+        try:
+            runs, wickets = int(runs), int(wickets)
+        except (TypeError, ValueError):
+            continue
+        team = separator.get("battingTeamName") or separator.get("batTeamName") or separator.get("batting_team") or entry.get("batting_team") or ""
+        actuals[balls] = {
+            "innings": int(innings_number), "balls": balls, "score": runs,
+            "wickets": wickets, "batting_team": str(team or ""),
+            "source": "cricbuzz_over_summary"
+        }
+    return [actuals[key] for key in sorted(actuals)]
+
+
 
 
 def _first_json_url(urls):
@@ -1125,7 +1179,16 @@ def enrich_cricbuzz_match(match):
                 pitch_report = _extract_pitch_report(commentary_payload)
                 if pitch_report:
                     pitch_report_source = "Cricbuzz full commentary data"
-            full_commentary.extend(_extract_full_commentary(commentary_payload))
+            innings_commentary = _extract_full_commentary(commentary_payload, innings_id=innings_id)
+            full_commentary.extend(innings_commentary)
+            innings_number = next(
+                (index for index, row in enumerate(match.get("scorecards") or [], start=1)
+                 if str(row.get("innings_id")) == str(innings_id)),
+                1
+            )
+            match.setdefault("checkpoint_actuals", []).extend(
+                _checkpoint_actuals_from_commentary(innings_commentary, match, innings_number)
+            )
         if full_commentary:
             timeline_entries.extend(full_commentary)
             if not pitch_report:

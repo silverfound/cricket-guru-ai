@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from scraper import _extract_full_commentary_page_details, _extract_pitch_report, _full_commentary_url_from_match_page, enrich_cricbuzz_match
+from scraper import _checkpoint_actuals_from_commentary, _extract_full_commentary, _extract_full_commentary_page_details, _extract_pitch_report, _full_commentary_url_from_match_page, enrich_cricbuzz_match
 
 
 def _full_commentary_html():
@@ -82,6 +82,42 @@ class CricbuzzFullCommentaryParserTests(unittest.TestCase):
         self.assertIn("green tinge", details["pitch_report"])
         self.assertIn("score around 190", details["pitch_report"])
         self.assertNotIn("Hurricanes remain winless", details["pitch_report"])
+
+
+    def test_extracts_exact_checkpoint_actuals_from_over_break_commentary(self):
+        payload = {
+            "commentary": [{
+                "inningsId": 1,
+                "commentaryList": [
+                    {"commText": "End of over", "overNumber": 6, "overSeparator": {
+                        "overNum": 6, "battingTeamName": "Sydney Thunder", "score": 48, "wickets": 1
+                    }},
+                    {"commText": "End of over", "overNumber": 7, "overSeparator": {
+                        "overNum": 7, "battingTeamName": "Sydney Thunder", "score": 56, "wickets": 2
+                    }},
+                    {"overNumber": 10, "overSeparator": {
+                        "overNum": 10, "battingTeamName": "Sydney Thunder", "score": "79/3"
+                    }},
+                ]
+            }]
+        }
+        entries = _extract_full_commentary(payload, innings_id=1)
+        actuals = _checkpoint_actuals_from_commentary(entries, {"model_format": "T20"}, 1)
+        self.assertEqual([x["balls"] for x in actuals], [36, 60])
+        self.assertEqual([x["score"] for x in actuals], [48, 79])
+        self.assertEqual([x["wickets"] for x in actuals], [1, 3])
+        self.assertEqual(actuals[0]["batting_team"], "Sydney Thunder")
+
+    def test_odi_checkpoint_actuals_use_ten_over_intervals(self):
+        entries = [
+            {"over": 10, "over_separator": {"overNum": 10, "score": 62, "wickets": 1}},
+            {"over": 20, "over_separator": {"overNum": 20, "score": 108, "wickets": 2}},
+            {"over": 35, "over_separator": {"overNum": 35, "score": 180, "wickets": 3}},
+            {"over": 40, "over_separator": {"overNum": 40, "score": 205, "wickets": 4}},
+            {"over": 50, "over_separator": {"overNum": 50, "score": 260, "wickets": 8}},
+        ]
+        actuals = _checkpoint_actuals_from_commentary(entries, {"model_format": "ODI"}, 1)
+        self.assertEqual([x["balls"] for x in actuals], [60, 120, 240, 300])
 
     def test_does_not_promote_squad_lists_without_playing_xi_labels(self):
         html = """
