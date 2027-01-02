@@ -826,6 +826,8 @@ def _checkpoint_actuals_from_commentary(entries, match, innings_number):
         if isinstance(raw_score, dict):
             runs = raw_score.get("runs", runs)
             wickets = raw_score.get("wickets", wickets)
+        elif isinstance(raw_score, (int, float)):
+            runs = raw_score if runs is None else runs
         elif isinstance(raw_score, str):
             score_match = re.search(r"(\d+)\s*/\s*(\d+)", raw_score)
             if score_match:
