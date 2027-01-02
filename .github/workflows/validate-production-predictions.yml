@@ -12,6 +12,7 @@ on:
       - "tests/test_candidate_browser_equivalence.py"
       - "tests/test_cricbuzz_squad_parser.py"
       - "tests/test_cricbuzz_timeline_parser.py"
+      - "tests/test_cricbuzz_full_commentary_parser.py"
       - "tests/test_cricbuzz_team_logos.py"
       - ".github/workflows/production-predictions.yml"
       - ".github/workflows/validate-production-predictions.yml"
@@ -27,6 +28,7 @@ on:
       - "tests/test_candidate_browser_equivalence.py"
       - "tests/test_cricbuzz_squad_parser.py"
       - "tests/test_cricbuzz_timeline_parser.py"
+      - "tests/test_cricbuzz_full_commentary_parser.py"
       - "tests/test_cricbuzz_team_logos.py"
       - ".github/workflows/production-predictions.yml"
       - ".github/workflows/validate-production-predictions.yml"
@@ -78,6 +80,8 @@ jobs:
         run: python -m unittest tests/test_cricbuzz_squad_parser.py -v
       - name: Test Cricbuzz labeled live-timeline reports
         run: python -m unittest tests/test_cricbuzz_timeline_parser.py -v
+      - name: Test Cricbuzz Full Commentary confirmed XI, toss and pitch
+        run: python -m unittest tests/test_cricbuzz_full_commentary_parser.py -v
       - name: Test Cricbuzz team logo extraction
         run: python -m unittest tests/test_cricbuzz_team_logos.py -v
       - name: Smoke-test existing trained inference runtime (no training)

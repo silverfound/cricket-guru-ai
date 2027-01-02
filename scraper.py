@@ -2,6 +2,7 @@ import time
 import json
 import re
 import requests
+from html.parser import HTMLParser
 from concurrent.futures import ThreadPoolExecutor
 
 CACHE_TTL = 600
@@ -540,6 +541,206 @@ def _normalise_scorecard(payload):
     return innings_out
 
 
+
+class _CommentaryHTMLNode:
+    def __init__(self, tag="root"):
+        self.tag = tag
+        self.children = []
+
+    def text(self):
+        return "".join(child.text() if isinstance(child, _CommentaryHTMLNode) else child
+                       for child in self.children)
+
+
+class _CommentaryHTMLTreeParser(HTMLParser):
+    """Small standard-library HTML tree used to keep Full Commentary sections together."""
+    VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input",
+                 "link", "meta", "param", "source", "track", "wbr"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.root = _CommentaryHTMLNode()
+        self.stack = [self.root]
+
+    BLOCK_TAGS = {"article", "br", "div", "h1", "h2", "h3", "h4", "li",
+                  "p", "section", "tr"}
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.BLOCK_TAGS:
+            self.stack[-1].children.append("\n")
+        node = _CommentaryHTMLNode(tag)
+        self.stack[-1].children.append(node)
+        if tag not in self.VOID_TAGS:
+            self.stack.append(node)
+
+    def handle_startendtag(self, tag, attrs):
+        if tag in self.BLOCK_TAGS:
+            self.stack[-1].children.append("\n")
+        self.stack[-1].children.append(_CommentaryHTMLNode(tag))
+
+    def handle_endtag(self, tag):
+        for index in range(len(self.stack) - 1, 0, -1):
+            if self.stack[index].tag == tag:
+                del self.stack[index:]
+                break
+        if tag in self.BLOCK_TAGS:
+            self.stack[-1].children.append("\n")
+
+    def handle_data(self, data):
+        if data:
+            self.stack[-1].children.append(data)
+
+
+def _commentary_html_text(html):
+    parser = _CommentaryHTMLTreeParser()
+    try:
+        parser.feed(str(html or ""))
+        parser.close()
+    except Exception:
+        return "", None
+    return parser.root.text(), parser.root
+
+
+def _extract_full_commentary_page_details(html, team1, team2):
+    """Read confirmed teams, toss and pitch only from Cricbuzz Full Commentary HTML."""
+    full_text, root = _commentary_html_text(html)
+    if not full_text:
+        return {"playing_xi": [], "pitch_report": "", "toss_winner": "", "toss_decision": ""}
+
+    normalise = lambda value: re.sub(r"[^a-z0-9]", "", str(value or "").casefold())
+    wanted_teams = {normalise(team1): str(team1 or ""), normalise(team2): str(team2 or "")}
+    playing_xi = []
+    found_teams = set()
+    for raw_line in full_text.splitlines():
+        line = re.sub(r"\s+", " ", raw_line).strip()
+        if not line:
+            continue
+        match = re.match(r"^(.+?)\s*\(Playing\s+XI\)\s*:\s*(.+)$", line, re.IGNORECASE)
+        if not match:
+            continue
+        team_label, player_text = match.groups()
+        team_key = normalise(team_label)
+        if team_key not in wanted_teams:
+            continue
+        team_name = wanted_teams[team_key]
+        player_text = re.sub(r"\s*\((?:No\s*[-–—].*|Note\s*:.*)\)\s*$", "", player_text, flags=re.IGNORECASE)
+        names = [re.sub(r"\s+", " ", name).strip() for name in player_text.split(",")]
+        names = [name for name in names if name]
+        if len(names) < 11:
+            continue
+        found_teams.add(team_key)
+        for name in names:
+            playing_xi.append({
+                "name": name,
+                "team_name": team_name,
+                "captain": bool(re.search(r"\(\s*c\s*\)", name, re.IGNORECASE)),
+                "keeper": bool(re.search(r"\(\s*(?:wk|w|k)\s*\)", name, re.IGNORECASE)),
+                "designated": bool(re.search(r"designated", name, re.IGNORECASE)),
+                "source": "Cricbuzz Full Commentary"
+            })
+
+    pitch_report = ""
+    if root is not None:
+        nodes = []
+        def visit(node):
+            if isinstance(node, _CommentaryHTMLNode):
+                nodes.append(node)
+                for child in node.children:
+                    visit(child)
+        visit(root)
+        candidates = []
+        prefix = re.compile(
+            r"Pitch\s+Report(?:\s*\([^)]*\))?\s*(?:\|\s*[^:]{1,120})?\s*:\s*",
+            re.IGNORECASE
+        )
+        for node in nodes:
+            if node.tag not in ("div", "section", "article", "p", "li"):
+                continue
+            block_text = re.sub(r"\s+", " ", node.text()).strip()
+            marker = prefix.search(block_text)
+            if not marker:
+                continue
+            body = block_text[marker.end():].strip()
+            if 80 <= len(body) <= 1800:
+                candidates.append((len(body), body))
+        if candidates:
+            long_candidates = [item for item in candidates if item[0] >= 600]
+            pitch_report = (
+                min(long_candidates, key=lambda item: item[0])[1]
+                if long_candidates else max(candidates, key=lambda item: item[0])[1]
+            )
+
+    toss_winner = ""
+    toss_decision = ""
+    toss_patterns = (
+        re.compile(r"(.+?)\s+have\s+won\s+the\s+toss\s+and\s+have\s+opted\s+to\s+(bat|bowl|field)\b", re.IGNORECASE),
+        re.compile(r"Toss\s*:\s*(.+?)\s*\((Batting|Bowling|Fielding)\)", re.IGNORECASE),
+    )
+    for pattern in toss_patterns:
+        match = pattern.search(full_text)
+        if not match:
+            continue
+        team = match.group(1).strip()
+        if normalise(team) in wanted_teams:
+            toss_winner = wanted_teams[normalise(team)]
+            decision = match.group(2).casefold()
+            toss_decision = "bat" if decision in ("bat", "batting") else "bowl"
+            break
+
+    return {
+        "playing_xi": playing_xi,
+        "playing_xi_available": len(found_teams) == 2,
+        "playing_xi_source": "Cricbuzz Full Commentary" if playing_xi else "",
+        "pitch_report": pitch_report,
+        "pitch_report_available": bool(pitch_report),
+        "pitch_report_source": "Cricbuzz Full Commentary" if pitch_report else "",
+        "toss_winner": toss_winner,
+        "toss_decision": toss_decision,
+    }
+
+
+def _full_commentary_url_from_match_page(html, match_id):
+    """Resolve Cricbuzz's dedicated Full Commentary tab URL from the match centre."""
+    pattern = re.compile(
+        r"""href=["']([^"']*live-cricket-full-commentary/"""
+        + re.escape(str(match_id))
+        + r"""[^"']*)["']""",
+        re.IGNORECASE,
+    )
+    match = pattern.search(str(html or ""))
+    if not match:
+        return ""
+    from urllib.parse import urljoin
+    return urljoin("https://www.cricbuzz.com", match.group(1))
+
+
+def _fetch_full_commentary_page_details(match_id, team1, team2):
+    """Resolve and fetch Cricbuzz's dedicated Full Commentary page, not the info tab."""
+    match_url = f"https://www.cricbuzz.com/live-cricket-scores/{match_id}"
+    try:
+        match_response = requests.get(match_url, headers=CRICBUZZ_HEADERS, timeout=12)
+        if match_response.status_code != 200:
+            return {}, match_response.status_code
+        commentary_url = _full_commentary_url_from_match_page(
+            match_response.text, match_id
+        )
+        if not commentary_url:
+            return {}, match_response.status_code
+        commentary_response = requests.get(
+            commentary_url, headers=CRICBUZZ_HEADERS, timeout=12
+        )
+        if commentary_response.status_code != 200:
+            return {}, commentary_response.status_code
+        details = _extract_full_commentary_page_details(
+            commentary_response.text, team1, team2
+        )
+        details["playing_xi_source"] = commentary_url if details.get("playing_xi") else ""
+        details["pitch_report_source"] = commentary_url if details.get("pitch_report") else ""
+        return details, commentary_response.status_code
+    except requests.RequestException:
+        return {}, None
+
+
 def _extract_recent_commentary(payload):
     section = (payload or {}).get("matchCommentary") or {}
     if isinstance(section, list):
@@ -719,6 +920,8 @@ def _extract_labeled_timeline_report(entries, label):
             body = clean_text if clean_text.casefold() != explicit_label.casefold() else ""
         elif match:
             body = match.group(1).strip()
+            # Full Commentary sometimes prefixes the report with presenter names.
+            body = re.sub(r"^[^:|]{1,100}:\s*", "", body)
         if body and body.casefold() not in seen:
             seen.add(body.casefold())
             parts.append(body)
@@ -784,7 +987,9 @@ def enrich_cricbuzz_match(match):
         return match
 
     header = live_payload.get("matchHeader") or {}
-    match.update(_cricbuzz_extra_match_data(match_id))
+    match["playing_xi"] = []
+    match["playing_xi_available"] = False
+    match["playing_xi_source"] = ""
     # The match-centre header can also carry team image IDs; use it as a
     # fallback for older listing payloads, without guessing by team name.
     for side in ("team1", "team2"):
@@ -879,12 +1084,29 @@ def enrich_cricbuzz_match(match):
         if not match.get("commentary"):
             match["commentary"] = full_commentary[:100]
 
+    # Confirmed Playing XI and pre-match pitch/toss notes are published in the
+    # Full Commentary page's Teams and Pitch Report sections. Do not use Squad data.
+    page_details, page_status = _fetch_full_commentary_page_details(
+        match_id, match.get("team1"), match.get("team2")
+    )
+    if page_details:
+        match["playing_xi"] = page_details.get("playing_xi") or []
+        match["playing_xi_available"] = bool(page_details.get("playing_xi_available"))
+        match["playing_xi_source"] = page_details.get("playing_xi_source") or ""
+        if not pitch_report and page_details.get("pitch_report"):
+            pitch_report = page_details["pitch_report"]
+        if not match.get("toss_winner") and page_details.get("toss_winner"):
+            match["toss_winner"] = page_details["toss_winner"]
+        if not match.get("toss_decision") and page_details.get("toss_decision"):
+            match["toss_decision"] = page_details["toss_decision"]
+    match["playing_xi_http_status"] = page_status
     match["pitch_report"] = pitch_report
     match["pitch_report_available"] = bool(pitch_report)
     match["pitch_report_source"] = (
-        "Cricbuzz live commentary timeline" if pitch_report else ""
+        "Cricbuzz Full Commentary" if pitch_report else ""
     )
-    match["pitch_report_http_status"] = 200 if pitch_report else None
+    match["pitch_report_http_status"] = page_status if pitch_report else None
+    match["match_centre_source"] = "Cricbuzz Full Commentary"
     return match
 
 
