@@ -46,5 +46,8 @@ assert.ok(!html.includes("const checkpoint=checkpoints(m).find(value=>value===ba
 assert.ok(!html.includes("finished.forEach(id=>delete states[id])"), "completed matches must retain forecast history for review");
 assert.ok(html.includes("Review forecast accuracy"), "finished match cards must open the saved prediction history");
 assert.ok(html.includes("checkpoint history are saved locally"), "the UI must explain that checkpoint history is retained locally");
+assert.ok(!html.includes("delete states[matchId]"), "refreshing match data must not erase saved original forecasts or actual checkpoint history");
+assert.ok(html.includes("prediction history preserved"), "refresh action must preserve existing prediction history");
+assert.ok(html.includes('m.category==="finished"?"Completed · history retained"'), "finished match history must not be reset by refresh");
 console.log("Dashboard final-result and match lifecycle regression tests passed.");
 
