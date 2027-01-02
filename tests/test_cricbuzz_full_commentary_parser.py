@@ -1,6 +1,7 @@
 import unittest
+from unittest.mock import patch
 
-from scraper import _extract_full_commentary_page_details, _full_commentary_url_from_match_page
+from scraper import _extract_full_commentary_page_details, _extract_pitch_report, _full_commentary_url_from_match_page, enrich_cricbuzz_match
 
 
 def _full_commentary_html():
@@ -94,6 +95,55 @@ class CricbuzzFullCommentaryParserTests(unittest.TestCase):
         )
         self.assertEqual(details["playing_xi"], [])
         self.assertFalse(details["playing_xi_available"])
+
+
+    def test_extracts_explicit_pitch_report_from_cricbuzz_json(self):
+        payload = {
+            "matchInfo": {
+                "pitchReport": {
+                    "description": "A firm surface with even bounce and a little early seam movement."
+                }
+            }
+        }
+        self.assertIn("firm surface", _extract_pitch_report(payload))
+
+    @patch("scraper._fetch_full_commentary_page_details")
+    @patch("scraper._cricbuzz_extra_match_data")
+    @patch("scraper._cricbuzz_json")
+    def test_enrichment_uses_full_commentary_page_pitch_report(self, cricbuzz_json, extra_data, page_details):
+        cricbuzz_json.return_value = {
+            "matchHeader": {
+                "team1": {"teamName": "Sydney Thunder"},
+                "team2": {"teamName": "Perth Scorchers"},
+                "seriesName": "Big Bash League",
+                "tossResults": {},
+            },
+            "miniscore": {},
+        }
+        extra_data.return_value = {"playing_xi": [], "playing_xi_available": False}
+        page_details.return_value = ({
+            "pitch_report": "The surface is dry and should assist spin later in the match.",
+            "pitch_report_source": "Cricbuzz Full Commentary page",
+            "toss_winner": "",
+            "toss_decision": "",
+        }, 200)
+        match = {
+            "id": "123456",
+            "category": "live",
+            "team1": "Sydney Thunder",
+            "team2": "Perth Scorchers",
+            "format": "T20",
+            "title": "Sydney Thunder vs Perth Scorchers",
+            "startDate": "2027-01-02",
+        }
+
+        enriched = enrich_cricbuzz_match(match)
+
+        self.assertTrue(enriched["pitch_report_available"])
+        self.assertIn("dry", enriched["pitch_report"])
+        self.assertEqual(enriched["pitch_report_source"], "Cricbuzz Full Commentary page")
+        self.assertEqual(enriched["pitch_report_http_status"], 200)
+        page_details.assert_called_once_with("123456", "Sydney Thunder", "Perth Scorchers")
 
 
 if __name__ == "__main__":
