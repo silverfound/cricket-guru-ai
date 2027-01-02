@@ -198,6 +198,73 @@ h1{font-size:clamp(19px,3vw,24px);letter-spacing:-.5px}
 .brand .logo,.brand .logo *{color:#172116!important;text-shadow:none!important}
 .winner-result,.winner-result *{color:#172116!important;text-shadow:none!important}
 .winner-result{font-weight:800;text-shadow:none;}
+
+/* Approved premium emerald-and-gold dashboard restoration */
+:root{--accent:#9ce8b6;--gold:#e9c477;--gold-deep:#b98b3d;--surface:#10251a;--surface-raised:#183626;--stroke:#456b4e}
+body{background:radial-gradient(ellipse at 10% -12%,#285d3e 0,transparent 39%),radial-gradient(ellipse at 100% 24%,#493719 0,transparent 27%),linear-gradient(155deg,#09170f,#07110c 62%);color:#f5f7ef}
+header{padding-top:20px;padding-bottom:17px}
+.brand .logo{background:linear-gradient(145deg,#ffedb5,#d6ad5c 72%,#a87a2e);color:#172116!important;box-shadow:0 8px 24px #d6ad5c35}
+.status{border-color:#75613a;color:#e8d39e}
+.tabs{background:linear-gradient(110deg,#0d2015,#1b2b1b);border-color:#665332;box-shadow:0 9px 26px #0005}
+.tabs button.active{background:linear-gradient(135deg,#f3d995,#c69b4c);color:#192116;box-shadow:inset 0 1px #fff8;font-weight:850}
+.match{position:relative;overflow:hidden;border:1px solid #5b5739;background:linear-gradient(145deg,#193625 0%,#102419 72%,#0d1d14);box-shadow:0 15px 34px #0006;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.match:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(#a3e6b6,#f0cf83);opacity:.95}
+.match:hover{transform:translateY(-2px);border-color:#d0ad63;box-shadow:0 18px 38px #0007}
+.match-top{font-weight:700;letter-spacing:.02em}
+.competition-name{color:#e8d49f}
+.format{border-color:#8e7546;color:#f1d99f;background:#302818}
+.match-team strong{color:#fff8e9}
+.team-crest{position:relative;display:inline-grid;place-items:center;flex:0 0 46px;width:46px;height:50px;clip-path:none;border:2px solid #d9b66c;border-radius:50%;background:#fff;filter:drop-shadow(0 5px 8px #0008);overflow:hidden}
+.team-crest:before{display:none}
+.team-crest span{color:#25301f;text-shadow:none}
+.team-crest.has-logo{clip-path:none;border-radius:50%;background:#fff}
+.team-crest.has-logo img{position:absolute;inset:0;width:100%;height:100%;padding:4px;object-fit:contain;border-radius:50%;background:#fff;z-index:2}
+.team-crest.has-logo .crest-fallback{display:none}
+.match-info{border-color:#4c6847}
+.match-info b{color:#e9e9d8}
+.match-state-line{color:#e5d39f}
+.match-score-strip{border-color:#806b3e;background:linear-gradient(100deg,#13271a,#202718)}
+.match-score-row{color:#d8e2ce}
+.match-score-row strong{color:#ffedc5}
+.match-score-row small{color:#c6b98f}
+.prediction-link{background:linear-gradient(110deg,#f0d48f,#c49a4a);border:1px solid #f4dfa9;color:#1c2418;box-shadow:inset 0 1px #fff9,0 6px 15px #0003}
+.prediction-link small{color:#38422c}
+.prediction-link .arrow{color:#1c2418}
+.panel{border-color:#526b45;background:linear-gradient(145deg,#183625,#0e2116);box-shadow:0 14px 32px #0005}
+.panel h3{color:#f4dfac}
+.match-hero{border-color:#a17b3d;background:radial-gradient(ellipse at 50% 0,#42643b 0,transparent 67%),linear-gradient(145deg,#173b25,#09190f);box-shadow:0 14px 32px #0006,inset 0 1px #ffffff18}
+.hero-meta span:first-child{color:#f3d58f}
+.hero-meta span:last-child{border-color:#aa8849;background:#2c291b;color:#f7dfaa}
+.hero-side strong{color:#fff5df}
+.prob{border-color:#6a7046;background:linear-gradient(145deg,#142c1d,#0c1c13)}
+.prob strong{color:#a7e9b9}
+.prob.team-b{border-color:#a98a4b;background:linear-gradient(145deg,#332b18,#1a2114)}
+.prob.team-b strong{color:#f0d28b}
+.prob-label{color:#d5c9a7}
+.bar{background:#3a4430}
+.bar i{background:linear-gradient(90deg,#398a58,#a6e9b5)}
+.bar em{background:linear-gradient(90deg,#9c7538,#f0d48e)}
+.match-flow{border-color:#6b5938;background:linear-gradient(110deg,#10251a,#242618)}
+.flow-step.active{color:#f4d893}
+.flow-step.active span{background:#604a24;border-color:#e2bf70;color:#fff0c4}
+.stage-kicker{color:#b4d7a8}
+.stage-post .stage-kicker,.result-kicker{color:#f0d18a}
+.current-prediction{border-color:#c5a45e;box-shadow:0 12px 30px #0005,0 0 0 1px #c5a45e22}
+.current-prediction h3:before{background:#e8c477;box-shadow:0 0 0 4px #e8c47722}
+.winner-result{border:1px solid #f0d38d;background:linear-gradient(125deg,#f4dfa7,#d1a657 78%,#b9873c);color:#1b2418;box-shadow:0 14px 34px #0006}
+.winner-result,.winner-result *{color:#1b2418!important;text-shadow:none!important}
+.winner-result .winner-name{font-size:clamp(25px,6vw,32px);font-weight:900}
+.winner-result .muted{color:#3e422b!important}
+.innings-break-status{border-color:#e2c47e;background:linear-gradient(110deg,#f0d894,#c59a4c);color:#1b2418;font-weight:850}
+.innings-break-status *{color:#1b2418!important}
+.innings-target{border-color:#b18d4d;background:linear-gradient(110deg,#332b19,#172419)}
+.manual-entry{border-color:#9c804c;background:linear-gradient(145deg,#182f20,#101d14)}
+.manual-entry h3{color:#f0d18a}
+.action{background:linear-gradient(110deg,#f0d48f,#c49a4a);border-color:#f2dda7;color:#1b2418}
+.action.secondary{background:#172b1d;border-color:#6b6744;color:#e9dfc2}
+footer{color:#a99b73}
+@media(max-width:620px){.match{border-radius:16px}.match:before{width:3px}.team-crest{flex-basis:40px;width:40px;height:44px}.match-flow{border-color:#655535}}
+
 </style></head>
 <body>
 <header><div class="brand"><div class="logo">CG</div><div><h1>Cricket Guru AI</h1><div class="sub">Match intelligence · Prediction centre</div></div></div><div class="status" id="status">Loading saved feed…</div></header>
@@ -218,7 +285,7 @@ h1{font-size:clamp(19px,3vw,24px);letter-spacing:-.5px}
 <script>
 (()=>{
 const $=id=>document.getElementById(id), esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const STORE="cricketGuruMatchStateV2",FEED="cricketGuruFeedV1";
+const STORE="cricketGuruMatchStateV2",FEED="cricketGuruFeedV2";
 let browserBundle=null; async function ensureBrowserBundle(){if(browserBundle)return browserBundle;if(!window.CricketGuruBrowserModel)throw Error("Browser inference runtime did not load. Refresh the app and check scripts/candidate_browser_runtime.js.");if(typeof DecompressionStream==="undefined")throw Error("This browser cannot decompress the model bundle. Update the Android WebView or open the app in Chrome.");const asset=new URL("data/candidate_browser_models.json.gz",document.baseURI);let response;try{response=await fetch(asset.href,{cache:"no-store",credentials:"same-origin"});}catch(e){throw Error("Model bundle network request failed ("+asset.href+"). Check the connection and GitHub Pages asset availability.");}if(!response.ok)throw Error("Model bundle request returned HTTP "+response.status+" ("+asset.href+").");const packed=await response.arrayBuffer();try{const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"));browserBundle=await new Response(stream).json();}catch(e){throw Error("Model bundle downloaded but could not be decompressed or parsed: "+e.message);}return browserBundle;}
 let data=null,tab="live",selected=null,states=readStore();
 function readStore(){try{return JSON.parse(localStorage.getItem(STORE)||"{}")}catch{return {}}}
@@ -242,7 +309,7 @@ return null;
 }
 function finalResultHTML(s,m){const r=s.matchResult,[t1,t2]=teams(m),prob=finalMatchProbabilities(t1,t2,r);return '<section class="panel winner-result"><div class="muted">FINAL RESULT · MATCH COMPLETED</div><div class="winner-name">'+esc(r.winner)+'</div><div style="font-weight:700;margin-top:5px">'+esc(r.summary)+'</div><div class="muted" style="margin-top:6px">Final score: '+esc(r.score)+'</div>'+(prob?'<div style="margin-top:12px">'+renderProb(prob,m)+'</div>':'<div class="notice">Final winner could not be matched to the two teams; probability is not displayed.</div>')+'</section>'}
 function teamInitials(name){const words=String(name||"Team").replace(/[^a-zA-Z0-9 ]/g," ").trim().split(/\s+/).filter(Boolean);if(!words.length)return "CG";return (words.length===1?words[0].slice(0,3):words.slice(0,2).map(x=>x[0]).join("")).toUpperCase()}
-function teamCrest(name,kind="",logo=""){const hasLogo=!!logo;return '<span class="team-crest '+(kind==="gold"?"crest-gold ":"")+(hasLogo?"has-logo":"")+'" aria-label="'+esc(name)+' logo" role="img">'+(hasLogo?'<img src="'+esc(logo)+'" alt="'+esc(name)+' logo" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove(\'has-logo\');this.remove()">':'')+'<span class="crest-fallback">'+esc(teamInitials(name))+'</span></span>'}
+function teamCrest(name,kind="",logo=""){const hasLogo=!!logo;return '<span class="team-crest '+(kind==="gold"?"crest-gold ":"")+(hasLogo?"has-logo":"")+'" aria-label="'+esc(name)+' logo" role="img">'+(hasLogo?'<img src="'+esc(logo)+'" alt="'+esc(name)+' logo" loading="eager" decoding="async" onerror="this.parentNode.classList.remove(\'has-logo\');this.remove()">':'')+'<span class="crest-fallback">'+esc(teamInitials(name))+'</span></span>'}
 function renderMatchHero(m){const [a,b]=teams(m);return '<section class="match-hero"><div class="hero-meta"><span>'+esc(m.competition||m.league||m.series||"Cricket")+'</span><span>'+esc(m.format||m.model_format||m.match_type||"Match")+'</span></div><div class="hero-teams"><div class="hero-side">'+teamCrest(a,"",m.team1_logo)+'<strong>'+esc(a)+'</strong></div><span class="hero-vs">VS</span><div class="hero-side">'+teamCrest(b,"gold",m.team2_logo)+'<strong>'+esc(b)+'</strong></div></div><div class="hero-details"><span>⌖ '+esc(m.venue||"Ground not available")+'</span><span>◷ '+esc(localTime(m)||m.status||"Time not available")+'</span></div></section>'}
 function renderMatchScoreSummary(m){const rows=Array.isArray(m.scorecards)?m.scorecards.filter(x=>x&&x.runs!=null):[];const live=m.current_score&&m.current_score.runs!=null?m.current_score:null;const scoreRows=rows.length?rows.map(x=>({team:x.batting_team||x.innings_name||"",runs:x.runs,wickets:x.wickets,overs:x.overs})):live?[{team:live.batting_team||"",runs:live.runs,wickets:live.wickets,overs:live.overs}]:[];const scoreHtml=scoreRows.length?'<div class="match-score-strip">'+scoreRows.map(x=>'<div class="match-score-row"><span>'+esc(x.team||"Innings")+'</span><strong>'+esc(x.runs)+'/'+esc(x.wickets??"—")+'</strong><small>'+esc(x.overs??"—")+' ov</small></div>').join("")+'</div>':'';return (m.state||m.status)?'<div class="match-state-line"><span class="state-dot '+(m.category==="live"?"is-live":m.category==="finished"?"is-finished":"")+'"></span>'+esc(m.status||m.state)+'</div>'+scoreHtml:scoreHtml}
 function renderList(){if(!data)return;const items=data.tabs?.[tab]||[];["live","upcoming","finished"].forEach(k=>$(k+"-count").textContent=(data.tabs?.[k]||[]).length);$("matches").innerHTML=items.length?items.map(m=>{const done=tab==="finished",w=done?winner(m):"",a=m.team1||"Team 1",b=m.team2||"Team 2";return '<article class="match"><div class="match-top"><span class="competition-name">'+esc(m.competition||m.league||m.series||"Cricket")+'</span><span class="format">'+esc(m.format||m.model_format||m.match_type||"Match")+'</span></div><div class="match-teams"><div class="match-team">'+teamCrest(a,"",m.team1_logo)+'<strong>'+esc(a)+'</strong></div><span class="versus-pill">VS</span><div class="match-team">'+teamCrest(b,"gold",m.team2_logo)+'<strong>'+esc(b)+'</strong></div></div>'+renderMatchScoreSummary(m)+'<div class="match-info"><span>⌖ <b>'+esc(m.venue||"Ground not available")+'</b></span><span>◷ <b>'+esc(localTime(m)||"Time not available")+'</b></span></div>'+(done?'<div class="winner">🏆 Winner · <strong>'+esc(w)+'</strong></div>':'<button class="prediction-link" data-open="'+esc(m.id)+'"><span>Prediction Card<small>Match centre · Win probability · Score forecast</small></span><span class="arrow">›</span></button>')+'</article>'}).join(""):'<div class="empty">No '+esc(tab)+' matches in the saved feed.</div>'}
@@ -271,7 +338,7 @@ const inningsBreakButton=$("innings-break-open");if(inningsBreakButton)inningsBr
 function predictionPayload(m,s){return {team1:m.team1,team2:m.team2,category:m.model_category,gender:m.model_gender,format_type:m.model_format,venue:m.venue,match_date:m.model_match_date,competition:m.competition||m.league||"UNMAPPED",event_name:m.event_name||m.title||"UNMAPPED",source_city:m.source_city||"",toss_winner:s.tossWinner,toss_decision:s.tossDecision,first_innings_batting_team:firstBatting(s,m)}}
 async function apiCall(){throw new Error("Remote inference is disabled; use the browser model runtime.");}
 function openMatch(id){selected=(data.tabs?.[tab]||[]).find(m=>String(m.id)===String(id))||(data.tabs?.live||[]).concat(data.tabs?.upcoming||[]).find(m=>String(m.id)===String(id));if(!selected)return;const s=stateFor(selected);if(!s.predictionReset&&!s.tossWinner&&selected.toss_winner)s.tossWinner=selected.toss_winner;if(!s.predictionReset&&!s.tossDecision&&selected.toss_decision)s.tossDecision=normalizeDecision(selected.toss_decision);if(!s.predictionReset&&!s.postPrediction&&selected.candidate_prediction?.winner_post_toss)s.postPrediction=selected.candidate_prediction;saveStore();$("dashboard").style.display="none";$("detail-view").style.display="block";renderDetail()}
-async function loadFeed(manual=false){const status=$("status");if(!manual){try{const cached=localStorage.getItem(FEED);if(cached){data=JSON.parse(cached);status.textContent="Saved feed · refresh when ready";status.className="status";const finished=new Set((data.tabs?.finished||[]).map(m=>String(m.id)));finished.forEach(id=>delete states[id]);saveStore();renderList();return}}catch{}}try{const r=await fetch("./data/matches.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const fresh=await r.json();data=fresh;localStorage.setItem(FEED,JSON.stringify(fresh));const finished=new Set((data.tabs?.finished||[]).map(m=>String(m.id)));finished.forEach(id=>delete states[id]);saveStore();status.textContent=manual?"Feed refreshed":"Feed ready";status.className="status ok";if(selected&&finished.has(String(selected.id))){selected=null;tab="finished";$("detail-view").style.display="none";$("dashboard").style.display="block";document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));renderList()}else if(selected){const id=String(selected.id);selected=(data.tabs?.live||[]).concat(data.tabs?.upcoming||[]).find(m=>String(m.id)===id)||selected;renderDetail()}else renderList()}catch(e){try{data=JSON.parse(localStorage.getItem(FEED)||"null")}catch{}status.textContent=data?"Saved feed":"Feed unavailable";status.className="status warn";if(data)renderList();else $("matches").innerHTML='<div class="empty">No saved match feed is available. Connect to the internet and refresh.</div>';if(manual)throw e}}
+async function loadFeed(manual=false){const status=$("status");if(!manual){try{const cached=localStorage.getItem(FEED);if(cached){data=JSON.parse(cached);status.textContent="Saved feed · refresh when ready";status.className="status";const finished=new Set((data.tabs?.finished||[]).map(m=>String(m.id)));finished.forEach(id=>delete states[id]);saveStore();renderList()}}catch{}}try{const r=await fetch("./data/matches.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const fresh=await r.json();data=fresh;localStorage.setItem(FEED,JSON.stringify(fresh));const finished=new Set((data.tabs?.finished||[]).map(m=>String(m.id)));finished.forEach(id=>delete states[id]);saveStore();status.textContent=manual?"Feed refreshed":"Feed ready";status.className="status ok";if(selected&&finished.has(String(selected.id))){selected=null;tab="finished";$("detail-view").style.display="none";$("dashboard").style.display="block";document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));renderList()}else if(selected){const id=String(selected.id);selected=(data.tabs?.live||[]).concat(data.tabs?.upcoming||[]).find(m=>String(m.id)===id)||selected;renderDetail()}else renderList()}catch(e){try{data=JSON.parse(localStorage.getItem(FEED)||"null")}catch{}status.textContent=data?"Saved feed":"Feed unavailable";status.className="status warn";if(data)renderList();else $("matches").innerHTML='<div class="empty">No saved match feed is available. Connect to the internet and refresh.</div>';if(manual)throw e}}
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));renderList()});
 $("matches").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)openMatch(b.dataset.open)});
 $("back").onclick=()=>{$("detail-view").style.display="none";$("dashboard").style.display="block";selected=null;renderList()};
