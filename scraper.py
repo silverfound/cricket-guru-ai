@@ -664,8 +664,11 @@ def _extract_full_commentary_page_details(html, team1, team2):
             if 80 <= len(body) <= 1800:
                 candidates.append((len(body), body))
         if candidates:
-            long_candidates = [item for item in candidates if item[0] >= 500]
-            pitch_report = min(long_candidates or candidates, key=lambda item: item[0])[1]
+            long_candidates = [item for item in candidates if item[0] >= 600]
+            pitch_report = (
+                min(long_candidates, key=lambda item: item[0])[1]
+                if long_candidates else max(candidates, key=lambda item: item[0])[1]
+            )
 
     toss_winner = ""
     toss_decision = ""
