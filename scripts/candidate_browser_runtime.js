@@ -105,6 +105,31 @@
     row.team1_batted_first = innings === 1;
     return row;
   }
+  function resolvePreMatchPrediction(match) {
+    const result = match && match.candidate_prediction && match.candidate_prediction.winner_pre_toss;
+    if (!result || result.available) return result || null;
+    const holdout = result.holdout || {};
+    const candidateLogLoss = Number(holdout.log_loss);
+    const eloLogLoss = Number(holdout.elo_baseline_log_loss);
+    const eloProbability = Number(result.elo_team1_probability_pct);
+    const hasValidatedEloFallback = holdout.log_loss != null &&
+      holdout.elo_baseline_log_loss != null &&
+      Number.isFinite(candidateLogLoss) && Number.isFinite(eloLogLoss) &&
+      eloLogLoss < candidateLogLoss &&
+      result.elo_team1_probability_pct != null &&
+      Number.isFinite(eloProbability) && eloProbability >= 0 && eloProbability <= 100;
+    if (!hasValidatedEloFallback) return result;
+    return Object.assign({}, result, {
+      available: true,
+      team1: result.team1 || match.team1,
+      team2: result.team2 || match.team2,
+      team1_win_probability_pct: roundEven(eloProbability, 1),
+      team2_win_probability_pct: roundEven(100 - eloProbability, 1),
+      confidence: "Elo baseline · validated fallback",
+      source: "elo_baseline",
+      reason: ""
+    });
+  }
   function inferMatch(bundle, context, tossWinner, tossDecision) {
     const key = String(tossWinner).trim().toLowerCase() + "|" + tossDecision;
     const scenario = context.scenarios[key];
@@ -211,5 +236,5 @@
       profile_source: profile.source
     });
   }
-  root.CricketGuruBrowserModel = Object.freeze({ predict, getModel, inferMatch, inferCheckpoint, inferChaseStart });
+  root.CricketGuruBrowserModel = Object.freeze({ predict, getModel, inferMatch, inferCheckpoint, inferChaseStart, resolvePreMatchPrediction });
 })(typeof window !== "undefined" ? window : globalThis);
