@@ -480,7 +480,7 @@ async function autoSyncMatch(m,s){if(!m||!s||s.autoSyncBusy)return;s.autoSyncBus
  const tossKey=s.tossWinner&&s.tossDecision?s.tossWinner+"|"+s.tossDecision:"";
  if(tossKey&&s.autoPostKey!==tossKey){s.autoPostKey=tossKey;const bundle=await ensureBrowserBundle();const result=window.CricketGuruBrowserModel.inferMatch(bundle,m.candidate_browser_context,s.tossWinner,s.tossDecision);s.browserScenario=result;s.postPrediction={winner_post_toss:result.winner,first_innings_score:result.first_innings_score};s.firstBatting=result.first_innings_batting_team;changed=true}
  const scorecards=Array.isArray(m.scorecards)?m.scorecards.filter(x=>x&&x.runs!=null):[],live=m.live_state||{},current=m.current_score||{};
- const phaseText=[m.status,m.state,m.match_result].join(" ").toLowerCase();if(/\\bdls\\b|super[- ]over/i.test(phaseText)||scorecards.some(x=>/super[- ]over/i.test(String(x.innings_name||""))))return;
+ const phaseText=[m.status,m.state,m.match_result].join(" ").toLowerCase();if(/\bdls\b|super[- ]over/i.test(phaseText)||scorecards.some(x=>/super[- ]over/i.test(String(x.innings_name||""))))return;
  const first=scorecards[0]||null,second=scorecards[1]||null;
  if(first&&first.batting_team&&!s.firstBatting)s.firstBatting=first.batting_team;
  const firstTotal=first?Number(first.runs):NaN,limit=matchLimit(m),firstBalls=first?cricbuzzOversToBalls(first.overs,m):null;
