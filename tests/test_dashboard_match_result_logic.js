@@ -93,6 +93,8 @@ const overviewStart = html.indexOf('<div class="prediction-overview">');
 const overviewEnd = html.indexOf("html+='</div><section class=\"panel manual-entry manual-toss\"", overviewStart);
 assert.ok(overviewStart >= 0 && overviewEnd > overviewStart, "the three prediction cards must finish before the separate manual toss form");
 assert.ok(html.includes("03 · LIVE MATCH</div><h3>Live Match Prediction</h3>"), "the third card must remain visible while waiting for live score data");
+assert.ok(html.includes("<h3>Pre-Match Prediction</h3>") && html.includes("<h3>Post-Toss Prediction</h3>"), "the first two cards must use the approved exact titles");
+assert.ok(html.includes("<h3>Live Match Prediction · "), "every live-state variation must be titled Live Match Prediction");
 
 console.log("Dashboard final-result and match lifecycle regression tests passed.");
 
