@@ -119,7 +119,7 @@ class CricbuzzFullCommentaryParserTests(unittest.TestCase):
         }, 200)
         match = {
             "id": "123456",
-            "category": "upcoming",
+            "category": "live",
             "team1": "Sydney Thunder",
             "team2": "Perth Scorchers",
             "format": "T20",
