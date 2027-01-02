@@ -33,7 +33,9 @@ assert.match(html, /Model win chance/);
 
 assert.ok(html.includes('id="match-flow"'), "match detail must include lifecycle progress tracker");
 assert.ok(html.includes('stageNames=["Pre-match","Post-toss","Innings forecast","Target chase","Final result"]'), "stage tracker must preserve the intended match flow");
-assert.ok(html.includes('if(!s.matchResult)html+=renderManualCheckpointInput(m,s,inn)'), "manual score entry must stop after final result");
+assert.ok(html.includes('if(s.browserScenario)html+=renderManualCheckpointInput(m,s,inn)'), "manual actual-score backfill must remain available after the final result");
+assert.ok(html.includes('id="cp-innings"'), "manual actual-score entry must support backfilling either innings");
+assert.ok(html.includes('s.checkpoints[manualInn][key]={score,wickets,locked:true,manual:true,source:"manual"}'), "manual entry must be stored as an actual score with a separate source");
 assert.ok(html.includes("function saveSnapshotForecasts"), "every valid live snapshot must update future checkpoint forecasts");
 assert.ok(html.includes("s.snapshotHistory.push(snapshot)"), "automatic snapshots must be retained as prediction history");
 assert.ok(html.includes("if(!existing.original)existing.original=Object.assign({},forecast)"), "the first forecast for each checkpoint must remain immutable");
