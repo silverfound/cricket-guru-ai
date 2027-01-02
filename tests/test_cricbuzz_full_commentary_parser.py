@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from scraper import _extract_full_commentary_page_details, _full_commentary_url_from_match_page, enrich_cricbuzz_match
+from scraper import _extract_full_commentary_page_details, _extract_pitch_report, _full_commentary_url_from_match_page, enrich_cricbuzz_match
 
 
 def _full_commentary_html():
@@ -96,6 +96,16 @@ class CricbuzzFullCommentaryParserTests(unittest.TestCase):
         self.assertEqual(details["playing_xi"], [])
         self.assertFalse(details["playing_xi_available"])
 
+
+    def test_extracts_explicit_pitch_report_from_cricbuzz_json(self):
+        payload = {
+            "matchInfo": {
+                "pitchReport": {
+                    "description": "A firm surface with even bounce and a little early seam movement."
+                }
+            }
+        }
+        self.assertIn("firm surface", _extract_pitch_report(payload))
 
     @patch("scraper._fetch_full_commentary_page_details")
     @patch("scraper._cricbuzz_extra_match_data")
