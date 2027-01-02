@@ -34,5 +34,14 @@ assert.match(html, /Model win chance/);
 assert.ok(html.includes('id="match-flow"'), "match detail must include lifecycle progress tracker");
 assert.ok(html.includes('stageNames=["Pre-match","Post-toss","Innings forecast","Target chase","Final result"]'), "stage tracker must preserve the intended match flow");
 assert.ok(html.includes('if(!s.matchResult)html+=renderManualCheckpointInput(m,s,inn)'), "manual score entry must stop after final result");
+assert.ok(html.includes("function saveSnapshotForecasts"), "every valid live snapshot must update future checkpoint forecasts");
+assert.ok(html.includes("s.snapshotHistory.push(snapshot)"), "automatic snapshots must be retained as prediction history");
+assert.ok(html.includes("if(!existing.original)existing.original=Object.assign({},forecast)"), "the first forecast for each checkpoint must remain immutable");
+assert.ok(html.includes("existing.latest=Object.assign({},forecast)"), "later snapshots must refresh future checkpoint forecasts");
+assert.ok(html.includes("inferCheckpoint(bundle,m.candidate_browser_context,s.browserScenario,inn,balls,score,wickets,targetValue)"), "inference must use the exact available Cricbuzz snapshot, not only fixed checkpoints");
+assert.ok(html.includes("function renderCurrentSituation"), "the current match situation card must be rendered");
+assert.ok(html.includes("Original forecast</th><th>Latest forecast</th><th>Actual score</th>"), "forecast history must compare original, latest and actual checkpoint scores");
+assert.ok(html.includes('<div class="prediction-overview">'), "pre-match, post-toss and current-situation cards must be grouped together");
+assert.ok(!html.includes("const checkpoint=checkpoints(m).find(value=>value===balls);if(!checkpoint)return"), "automatic prediction must not reject non-checkpoint snapshots");
 console.log("Dashboard final-result and match lifecycle regression tests passed.");
 
