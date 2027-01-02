@@ -480,6 +480,7 @@ async function autoSyncMatch(m,s){if(!m||!s||s.autoSyncBusy)return;s.autoSyncBus
  const tossKey=s.tossWinner&&s.tossDecision?s.tossWinner+"|"+s.tossDecision:"";
  if(tossKey&&s.autoPostKey!==tossKey){s.autoPostKey=tossKey;const bundle=await ensureBrowserBundle();const result=window.CricketGuruBrowserModel.inferMatch(bundle,m.candidate_browser_context,s.tossWinner,s.tossDecision);s.browserScenario=result;s.postPrediction={winner_post_toss:result.winner,first_innings_score:result.first_innings_score};s.firstBatting=result.first_innings_batting_team;changed=true}
  const scorecards=Array.isArray(m.scorecards)?m.scorecards.filter(x=>x&&x.runs!=null):[],live=m.live_state||{},current=m.current_score||{};
+ const phaseText=[m.status,m.state,m.match_result].join(" ").toLowerCase();if(/\\bdls\\b|super[- ]over/i.test(phaseText)||scorecards.some(x=>/super[- ]over/i.test(String(x.innings_name||""))))return;
  const first=scorecards[0]||null,second=scorecards[1]||null;
  if(first&&first.batting_team&&!s.firstBatting)s.firstBatting=first.batting_team;
  const firstTotal=first?Number(first.runs):NaN,limit=matchLimit(m),firstBalls=first?cricbuzzOversToBalls(first.overs,m):null;
@@ -489,7 +490,7 @@ async function autoSyncMatch(m,s){if(!m||!s||s.autoSyncBusy)return;s.autoSyncBus
  const batting=String(live.batting_team||current.batting_team||"");
  const runsRaw=live.current_runs??current.runs,wicketsRaw=live.current_wickets??current.wickets,oversRaw=live.current_overs??current.overs;
  const score=Number(runsRaw),wickets=Number(wicketsRaw),balls=cricbuzzOversToBalls(oversRaw,m);
- if(!batting||!Number.isFinite(score)||!Number.isFinite(wickets)||wickets<0||wickets>10||balls===null||balls<=0)return;
+ if(!batting||!Number.isFinite(score)||!Number.isFinite(wickets)||wickets<0||wickets>10||balls===null||balls<=0||balls>limit)return;
  const chase=!!live.is_chase||Number(live.target)>0||!!second||inningsClosed;
  const inn=chase?2:1,expectedBatting=inn===1?s.firstBatting:(second?.batting_team||teams(m).find(t=>t!==s.firstBatting)||"");
  if(expectedBatting&&batting.toLowerCase()!==expectedBatting.toLowerCase())return;
