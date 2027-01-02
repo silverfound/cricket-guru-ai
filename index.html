@@ -265,6 +265,89 @@ header{padding-top:20px;padding-bottom:17px}
 footer{color:#a99b73}
 @media(max-width:620px){.match{border-radius:16px}.match:before{width:3px}.team-crest{flex-basis:40px;width:40px;height:44px}.match-flow{border-color:#655535}}
 
+
+
+/* Compact premium prediction centre — keep the main match list spacious */
+#detail-view .detail-head{margin:0 0 7px;padding:5px 0 8px;gap:8px;align-items:center}
+#detail-view .detail-head h2{font-size:15px;line-height:1.2}
+#detail-view .detail-head p{font-size:10px;line-height:1.3;margin-top:3px}
+#detail-view .detail-head .action{padding:7px 9px;font-size:11px;white-space:nowrap}
+#detail-view .match-flow{margin:7px 0 9px;padding:5px;gap:4px;border-radius:10px}
+#detail-view .flow-step{gap:4px;font-size:8px}
+#detail-view .flow-step span{width:19px;height:19px;flex-basis:19px;font-size:9px}
+#detail-view .flow-step b{font-size:8px;line-height:1.1}
+#detail-content .match-hero{margin:7px 0 9px;padding:10px 12px;border-radius:13px;box-shadow:0 8px 18px #0004,inset 0 1px #ffffff12}
+#detail-content .hero-meta{font-size:9px;line-height:1.2}
+#detail-content .hero-meta span:last-child{padding:2px 6px}
+#detail-content .hero-teams{gap:7px;margin:9px 0}
+#detail-content .hero-side{gap:5px}
+#detail-content .hero-side .team-crest{flex-basis:43px;width:43px;height:46px}
+#detail-content .hero-side .team-crest span{font-size:11px}
+#detail-content .hero-side strong{font-size:12px;line-height:1.15}
+#detail-content .hero-vs{font-size:9px}
+#detail-content .hero-details{gap:6px;padding-top:7px;font-size:9px;line-height:1.25}
+#detail-content .panel{padding:10px;margin:7px 0;border-radius:12px;box-shadow:0 7px 16px #0003}
+#detail-content .panel h3{font-size:12px;line-height:1.25;margin-bottom:6px}
+#detail-content .muted{font-size:10px;line-height:1.35}
+#detail-content .stage-kicker{font-size:8px;letter-spacing:.11em;margin:0 0 5px}
+#detail-content .probabilities{gap:6px}
+#detail-content .prob{padding:8px;border-radius:9px}
+#detail-content .prob-team-head{gap:5px;min-height:30px;margin-bottom:5px}
+#detail-content .prob-team-head .team-crest{flex-basis:27px;width:27px;height:30px}
+#detail-content .prob-team-head span:last-child{font-size:10px}
+#detail-content .prob .prob-label{font-size:8px;margin-bottom:3px}
+#detail-content .prob strong{font-size:22px;line-height:1.05}
+#detail-content .prob span{font-size:10px;line-height:1.2;margin-top:3px}
+#detail-content .bar{height:7px;margin-top:8px}
+#detail-content .current-prediction{padding:10px}
+#detail-content .current-prediction h3{font-size:13px}
+#detail-content .forecast-grid{gap:5px}
+#detail-content .forecast{padding:6px 4px;border-radius:8px}
+#detail-content .forecast b{font-size:9px}
+#detail-content .forecast strong{font-size:13px;margin:3px 0}
+#detail-content .forecast small{font-size:8px;line-height:1.2;margin-top:2px}
+#detail-content .innings-title h3{font-size:12px}
+#detail-content .innings-title span{font-size:8px;padding:2px 5px}
+#detail-content .innings-target{margin:6px 0;padding:7px 9px;border-radius:9px}
+#detail-content .innings-target strong{font-size:17px}
+#detail-content .innings-break-status{margin:6px 0;padding:6px 9px;font-size:9px}
+#detail-content .checkpoint-form{gap:6px;margin-top:8px}
+#detail-content .checkpoint-form .field label{font-size:9px}
+#detail-content .checkpoint-form .field input,#detail-content .checkpoint-form .field select{padding:7px;font-size:11px;border-radius:7px}
+#detail-content .checkpoint-form .action{padding:8px;font-size:11px}
+#detail-content .row-actions{gap:6px;margin-top:8px}
+#detail-content .row-actions .action{padding:7px 9px;font-size:11px}
+@media(max-width:620px){
+ #detail-view .detail-head{margin-bottom:5px;padding:3px 0 7px}
+ #detail-view .detail-head h2{font-size:13px}
+ #detail-view .detail-head p{font-size:9px}
+ #detail-view .match-flow{margin:5px 0 7px;padding:4px}
+ #detail-view .flow-step span{width:17px;height:17px;flex-basis:17px;font-size:8px}
+ #detail-view .flow-step b{font-size:7px}
+ #detail-content .match-hero{padding:8px 9px;margin:5px 0 7px}
+ #detail-content .hero-teams{margin:7px 0}
+ #detail-content .hero-side .team-crest{flex-basis:37px;width:37px;height:40px}
+ #detail-content .hero-side strong{font-size:11px}
+ #detail-content .hero-details{font-size:8px}
+ #detail-content .panel{padding:8px;margin:6px 0}
+ #detail-content .prob{padding:7px 6px}
+ #detail-content .prob strong{font-size:20px}
+ #detail-content .forecast{padding:5px 3px}
+ #detail-content .forecast b{font-size:8px}
+ #detail-content .forecast strong{font-size:12px}
+ #detail-content .forecast small{font-size:7px}
+ #detail-content .checkpoint-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #detail-content .checkpoint-form .action{grid-column:1/-1}
+}
+@media(max-width:380px){
+ #detail-content .hero-side .team-crest{flex-basis:33px;width:33px;height:36px}
+ #detail-content .hero-side strong{font-size:10px}
+ #detail-content .hero-details{justify-content:space-between}
+ #detail-content .prob strong{font-size:18px}
+ #detail-content .forecast-grid{gap:3px}
+ #detail-content .forecast{padding:5px 2px}
+}
+
 </style></head>
 <body>
 <header><div class="brand"><div class="logo">CG</div><div><h1>Cricket Guru AI</h1><div class="sub">Match intelligence · Prediction centre</div></div></div><div class="status" id="status">Loading saved feed…</div></header>
