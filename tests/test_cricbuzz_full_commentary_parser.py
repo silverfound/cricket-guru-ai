@@ -1,6 +1,6 @@
 import unittest
 
-from scraper import _extract_full_commentary_page_details
+from scraper import _extract_full_commentary_page_details, _full_commentary_url_from_match_page
 
 
 def _full_commentary_html():
@@ -45,6 +45,17 @@ def _full_commentary_html():
 
 
 class CricbuzzFullCommentaryParserTests(unittest.TestCase):
+    def test_resolves_dedicated_full_commentary_tab_url(self):
+        html = (
+            '<a href="/live-cricket-full-commentary/167573/'
+            'syt-vs-prs-21st-match-big-bash-league-2026-27">Full Commentary</a>'
+        )
+        self.assertEqual(
+            _full_commentary_url_from_match_page(html, "167573"),
+            "https://www.cricbuzz.com/live-cricket-full-commentary/167573/"
+            "syt-vs-prs-21st-match-big-bash-league-2026-27",
+        )
+
     def test_reads_confirmed_xi_from_teams_section_including_designated_fielder(self):
         details = _extract_full_commentary_page_details(
             _full_commentary_html(), "Sydney Thunder", "Perth Scorchers"
