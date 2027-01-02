@@ -66,6 +66,8 @@ jobs:
           Path("/tmp/cricket-guru-index.js").write_text(scripts[-1], encoding="utf-8")
           PY
           node --check /tmp/cricket-guru-index.js
+      - name: Test final match result probabilities
+        run: node tests/test_dashboard_match_result_logic.js
       - name: Verify browser and Python model predictions match
         run: python tests/test_candidate_browser_equivalence.py
       - name: Test direct Cricbuzz publisher (no Render)
