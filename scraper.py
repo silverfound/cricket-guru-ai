@@ -699,14 +699,44 @@ def _extract_full_commentary_page_details(html, team1, team2):
     }
 
 
+def _full_commentary_url_from_match_page(html, match_id):
+    """Resolve Cricbuzz's dedicated Full Commentary tab URL from the match centre."""
+    pattern = re.compile(
+        r"""href=["']([^"']*live-cricket-full-commentary/"""
+        + re.escape(str(match_id))
+        + r"""[^"']*)["']""",
+        re.IGNORECASE,
+    )
+    match = pattern.search(str(html or ""))
+    if not match:
+        return ""
+    from urllib.parse import urljoin
+    return urljoin("https://www.cricbuzz.com", match.group(1))
+
+
 def _fetch_full_commentary_page_details(match_id, team1, team2):
-    """Fetch the same Cricbuzz Full Commentary page that displays Teams and Pitch Report."""
-    url = f"https://www.cricbuzz.com/live-cricket-scores/{match_id}"
+    """Resolve and fetch Cricbuzz's dedicated Full Commentary page, not the info tab."""
+    match_url = f"https://www.cricbuzz.com/live-cricket-scores/{match_id}"
     try:
-        response = requests.get(url, headers=CRICBUZZ_HEADERS, timeout=12)
-        if response.status_code != 200:
-            return {}, response.status_code
-        return _extract_full_commentary_page_details(response.text, team1, team2), response.status_code
+        match_response = requests.get(match_url, headers=CRICBUZZ_HEADERS, timeout=12)
+        if match_response.status_code != 200:
+            return {}, match_response.status_code
+        commentary_url = _full_commentary_url_from_match_page(
+            match_response.text, match_id
+        )
+        if not commentary_url:
+            return {}, match_response.status_code
+        commentary_response = requests.get(
+            commentary_url, headers=CRICBUZZ_HEADERS, timeout=12
+        )
+        if commentary_response.status_code != 200:
+            return {}, commentary_response.status_code
+        details = _extract_full_commentary_page_details(
+            commentary_response.text, team1, team2
+        )
+        details["playing_xi_source"] = commentary_url if details.get("playing_xi") else ""
+        details["pitch_report_source"] = commentary_url if details.get("pitch_report") else ""
+        return details, commentary_response.status_code
     except requests.RequestException:
         return {}, None
 
