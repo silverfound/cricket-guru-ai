@@ -1129,9 +1129,12 @@ def enrich_cricbuzz_match(match):
     match["playing_xi_source"] = extra.get("playing_xi_source") or ""
     match["playing_xi_http_status"] = extra.get("playing_xi_http_status")
 
-    pitch_report_details, pitch_report_status = _fetch_full_commentary_page_details(
-        match_id, match.get("team1"), match.get("team2")
-    )
+    if match.get("category") in ("live", "finished") or match.get("toss_winner"):
+        pitch_report_details, pitch_report_status = _fetch_full_commentary_page_details(
+            match_id, match.get("team1"), match.get("team2")
+        )
+    else:
+        pitch_report_details, pitch_report_status = {}, None
     if not pitch_report:
         pitch_report = pitch_report_details.get("pitch_report") or ""
     if not match.get("toss_winner") and pitch_report_details.get("toss_winner"):
