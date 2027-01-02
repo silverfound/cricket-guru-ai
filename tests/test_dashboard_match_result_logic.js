@@ -54,5 +54,6 @@ assert.ok(html.includes('m.category==="finished"?"Completed · history retained"
 assert.ok(html.includes("function renderCheckpointHistoryTable"), "checkpoint history must be reusable for each innings");
 assert.ok(html.includes('Number(x.innings)===2?renderCheckpointHistoryTable(m,s,1):""'), "the chase view must retain first-innings forecast accuracy history");
 assert.ok(html.includes("s.firstInningsFinalBalls=firstBalls"), "the completed first-innings length must identify checkpoints that were never reached");
+assert.ok(html.includes("saveSnapshotForecasts(m,s,manualInn,balls,score,wickets,result)"), "manual fallback checkpoints must feed future forecasts without replacing an existing original");
 console.log("Dashboard final-result and match lifecycle regression tests passed.");
 
