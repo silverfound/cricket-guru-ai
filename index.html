@@ -92,6 +92,51 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 @media(max-width:620px){header{padding-top:14px}.match-flow{gap:4px;padding:6px;border-radius:11px}.flow-step{display:grid;justify-items:center;gap:4px;text-align:center;font-size:9px}.flow-step span{width:21px;height:21px;flex-basis:21px}.flow-step b{font-size:8px;line-height:1.1}.detail-head{gap:8px}.detail-head h2{font-size:18px}.detail-head .action{padding:8px 9px;font-size:11px}}
 @media(max-width:380px){.flow-step b{font-size:7px}}
 
+
+/* Final approved dashboard direction: premium home + compact prediction centre */
+:root{--bg:#03170f;--panel:#062719;--panel2:#0a3523;--line:#1d7547;--muted:#b0c9b9;--text:#f4fff7;--green:#32ed86;--gold:#ffc928}
+body{background:radial-gradient(ellipse at 50% 0%,#07532d 0,transparent 42%),linear-gradient(160deg,#031b10 0%,#04120c 68%,#020b07 100%)}
+header{padding-top:18px;padding-bottom:15px}
+.brand .logo{width:46px;height:46px;border-radius:50%;background:linear-gradient(145deg,#ffe17b,#d9a51c 55%,#5fcf83);color:#082516;box-shadow:0 0 24px #d6aa3440}
+h1{font-size:clamp(19px,3vw,24px);letter-spacing:-.5px}
+.sub{color:#f0d477;font-size:11px;font-weight:650}
+.tabs{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border:1px solid #236f45;border-radius:14px;background:linear-gradient(100deg,#071d13,#0b2a1b)}
+.tabs button{padding:10px 8px;color:#c5d8ca;font-size:13px;border-radius:10px}
+.tabs button.active{background:linear-gradient(135deg,#16b95c,#08733a);color:white;box-shadow:0 0 0 1px #54f39a,0 4px 16px #10a95744}
+#matches{gap:12px}
+.match{border:1px solid #23854d;border-radius:17px;padding:15px;background:linear-gradient(145deg,#07351f,#041a11 80%);box-shadow:0 10px 26px #0006, inset 0 1px #b5ffce12}
+.match:before{width:3px;background:linear-gradient(#2eff8b,#ffd34d)}
+.match-top{color:#e0e9df}
+.format{color:#ffe18a;border-color:#94762a;background:#342b13}
+.teams{margin:17px 0 14px}
+.team{font-size:clamp(15px,2.4vw,19px)}
+.vs{font-size:13px;color:#ffcf3d;font-weight:900}
+.match-info{font-size:12px;color:#b9d1c1}
+.prediction-link{margin-top:13px;padding:11px 14px;border:1px solid #33d977;border-radius:12px;background:linear-gradient(100deg,#078b42,#07592e);box-shadow:inset 0 1px #ffffff20;color:#fff;font-size:14px}
+.prediction-link .arrow{color:#ffdc66}
+.detail-head{border-bottom-color:#1d7547;padding-bottom:12px}
+.detail-head h2{color:#f8fff9}
+.panel{border-color:#1c7546;background:linear-gradient(145deg,#07341f,#04180f);box-shadow:0 9px 24px #0005}
+.current-prediction{border:1px solid #21d96c;background:linear-gradient(135deg,#07502a,#052014);box-shadow:0 0 0 1px #20c96733,0 12px 30px #0006}
+.current-prediction h3{color:#fff;font-size:16px}
+.prob.team-a{border:1px solid #1edc70;background:linear-gradient(145deg,#07532c,#062517)}
+.prob.team-b{border:1px solid #c99b25;background:linear-gradient(145deg,#493711,#211b0a)}
+.prob.team-a strong{color:#a7ffc6}.prob.team-b strong{color:#ffda59}
+.bar{height:12px;border:0}
+.forecast-grid{gap:6px}
+.forecast{border-color:#277849;background:linear-gradient(160deg,#073820,#041b11);padding:9px 5px}
+.forecast strong{color:#a5ffc4}
+.innings-target{border-color:#97751d;background:linear-gradient(110deg,#493711,#211b0a)}
+.innings-target strong{color:#ffdc59}
+.innings-break-status{border-color:#97751d;background:#2c230c;color:#ffe28a}
+.winner-result{border-color:#d6a91c;background:linear-gradient(110deg,#ffd95c,#d69b12);color:#171006}
+.winner-result .winner-name{color:#102315}
+.manual-entry{border-style:solid;border-color:#a88420;background:linear-gradient(145deg,#172b13,#0a1a0d)}
+.manual-entry h3{color:#ffdc62}
+.action{background:linear-gradient(110deg,#0b984b,#086332);border-color:#37d979}
+.action.secondary{background:#10291b;border-color:#39734e}
+@media(max-width:720px){header{padding-top:14px}.match{padding:13px}.teams{margin:15px 0 12px}}
+
 </style></head>
 <body>
 <header><div class="brand"><div class="logo">CG</div><div><h1>Cricket Guru AI</h1><div class="sub">Match intelligence · Prediction centre</div></div></div><div class="status" id="status">Loading saved feed…</div></header>
