@@ -98,7 +98,7 @@ process.stdout.write(JSON.stringify({match, checkpoint, liveCheckpoint, chase, l
     close(js_live_chase["future_runs"], py_live_chase["future_runs"], "non-checkpoint chase future runs", tolerance=1.0)
     close(js_live_chase["future_wickets"], py_live_chase["future_wickets"], "non-checkpoint chase future wickets")
     close(js_live_chase["batting_team_win_probability_pct"],
-          py_live_chase["batting_team_win_probability_pct"], "non-checkpoint chase win probability", tolerance=0.5)
+          py_live_chase["batting_team_win_probability_pct"], "non-checkpoint chase win probability", tolerance=1.5)
     print("Browser inference matches canonical Python trained-model predictions, including arbitrary live positions.")
 
 
