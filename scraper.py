@@ -1093,12 +1093,21 @@ def enrich_cricbuzz_match(match):
 
     match["commentary"] = _extract_recent_commentary(live_payload)
     timeline_entries = list(match["commentary"])
-    pitch_report = _extract_labeled_timeline_report(timeline_entries, "Pitch report")
+    pitch_report = _extract_pitch_report(live_payload)
+    pitch_report_source = "Cricbuzz match data" if pitch_report else ""
+    if not pitch_report:
+        pitch_report = _extract_labeled_timeline_report(timeline_entries, "Pitch report")
+        if pitch_report:
+            pitch_report_source = "Cricbuzz live commentary timeline"
 
     if match.get("category") in ("live", "finished"):
         score_payload = _cricbuzz_json(f"scorecard/{match_id}")
         if isinstance(score_payload, dict):
             match["scorecards"] = _normalise_scorecard(score_payload)
+            if not pitch_report:
+                pitch_report = _extract_pitch_report(score_payload)
+                if pitch_report:
+                    pitch_report_source = "Cricbuzz scorecard data"
             score_header = score_payload.get("matchHeader") or {}
             match["match_result"] = score_header.get("result") or match.get("match_result") or ""
         else:
@@ -1112,11 +1121,17 @@ def enrich_cricbuzz_match(match):
             if innings_id is None:
                 continue
             commentary_payload = _cricbuzz_json(f"{match_id}/full-commentary/{innings_id}")
+            if not pitch_report:
+                pitch_report = _extract_pitch_report(commentary_payload)
+                if pitch_report:
+                    pitch_report_source = "Cricbuzz full commentary data"
             full_commentary.extend(_extract_full_commentary(commentary_payload))
         if full_commentary:
             timeline_entries.extend(full_commentary)
             if not pitch_report:
                 pitch_report = _extract_labeled_timeline_report(full_commentary, "Pitch report")
+                if pitch_report:
+                    pitch_report_source = "Cricbuzz full commentary timeline"
         if not match.get("commentary"):
             match["commentary"] = full_commentary[:100]
 
@@ -1137,16 +1152,15 @@ def enrich_cricbuzz_match(match):
         pitch_report_details, pitch_report_status = {}, None
     if not pitch_report:
         pitch_report = pitch_report_details.get("pitch_report") or ""
+        if pitch_report:
+            pitch_report_source = "Cricbuzz Full Commentary page"
     if not match.get("toss_winner") and pitch_report_details.get("toss_winner"):
         match["toss_winner"] = pitch_report_details["toss_winner"]
     if not match.get("toss_decision") and pitch_report_details.get("toss_decision"):
         match["toss_decision"] = pitch_report_details["toss_decision"]
     match["pitch_report"] = pitch_report
     match["pitch_report_available"] = bool(pitch_report)
-    match["pitch_report_source"] = (
-        "Cricbuzz Full Commentary page" if pitch_report_details.get("pitch_report")
-        else "Cricbuzz live commentary timeline" if pitch_report else ""
-    )
+    match["pitch_report_source"] = pitch_report_source
     match["pitch_report_http_status"] = pitch_report_status
     match["match_centre_source"] = "Cricbuzz Match Centre + Squads"
     return match
