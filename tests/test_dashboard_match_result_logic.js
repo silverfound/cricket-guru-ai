@@ -43,5 +43,8 @@ assert.ok(html.includes("function renderCurrentSituation"), "the current match s
 assert.ok(html.includes("Original forecast</th><th>Latest forecast</th><th>Actual score</th>"), "forecast history must compare original, latest and actual checkpoint scores");
 assert.ok(html.includes('<div class="prediction-overview">'), "pre-match, post-toss and current-situation cards must be grouped together");
 assert.ok(!html.includes("const checkpoint=checkpoints(m).find(value=>value===balls);if(!checkpoint)return"), "automatic prediction must not reject non-checkpoint snapshots");
+assert.ok(!html.includes("finished.forEach(id=>delete states[id])"), "completed matches must retain forecast history for review");
+assert.ok(html.includes("Review forecast accuracy"), "finished match cards must open the saved prediction history");
+assert.ok(html.includes("checkpoint history are saved locally"), "the UI must explain that checkpoint history is retained locally");
 console.log("Dashboard final-result and match lifecycle regression tests passed.");
 
