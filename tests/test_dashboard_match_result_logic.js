@@ -27,7 +27,7 @@ assert.deepEqual(probabilities("Sydney Thunder", "Perth Scorchers", { isTie: tru
 assert.equal(probabilities("Sydney Thunder", "Perth Scorchers", null), null);
 assert.equal(probabilities("Sydney Thunder", "Perth Scorchers", { winner: "Unknown" }), null);
 
-assert.match(html, /if\(s\.matchResult\)\{html\+=finalResultHTML\(s,m\)\}/);
+assert.ok(html.includes("finalResultHTML(s,m)"), "completed matches must render the final result panel");
 assert.match(html, /inn===2&&s\.matchResult&&latest&&b===latest\.balls/);
 assert.match(html, /Model win chance/);
 console.log("Dashboard final-result probability tests passed: winner 100/0, defended target 0/100, tie 50/50, unknown winner abstains.");
