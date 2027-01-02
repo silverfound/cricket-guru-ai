@@ -650,7 +650,7 @@ def _extract_full_commentary_page_details(html, team1, team2):
         visit(root)
         candidates = []
         prefix = re.compile(
-            r"Pitch\s+Report(?:\s*\([^)]*\))?\s*(?:\|\s*[^:]{1,120})?\s*:\s*",
+            r"^Pitch\s+Report(?:\s*\([^)]*\))?\s*(?:\|\s*[^:]{1,120})?\s*(?::|[-–—])?\s*(.+)$",
             re.IGNORECASE
         )
         for node in nodes:
@@ -660,8 +660,8 @@ def _extract_full_commentary_page_details(html, team1, team2):
             marker = prefix.search(block_text)
             if not marker:
                 continue
-            body = block_text[marker.end():].strip()
-            if 80 <= len(body) <= 1800:
+            body = marker.group(1).strip()
+            if 20 <= len(body) <= 1800:
                 candidates.append((len(body), body))
         if candidates:
             long_candidates = [item for item in candidates if item[0] >= 600]
@@ -1129,10 +1129,22 @@ def enrich_cricbuzz_match(match):
     match["playing_xi_source"] = extra.get("playing_xi_source") or ""
     match["playing_xi_http_status"] = extra.get("playing_xi_http_status")
 
+    pitch_report_details, pitch_report_status = _fetch_full_commentary_page_details(
+        match_id, match.get("team1"), match.get("team2")
+    )
+    if not pitch_report:
+        pitch_report = pitch_report_details.get("pitch_report") or ""
+    if not match.get("toss_winner") and pitch_report_details.get("toss_winner"):
+        match["toss_winner"] = pitch_report_details["toss_winner"]
+    if not match.get("toss_decision") and pitch_report_details.get("toss_decision"):
+        match["toss_decision"] = pitch_report_details["toss_decision"]
     match["pitch_report"] = pitch_report
     match["pitch_report_available"] = bool(pitch_report)
-    match["pitch_report_source"] = "Cricbuzz live commentary timeline" if pitch_report else ""
-    match["pitch_report_http_status"] = None
+    match["pitch_report_source"] = (
+        "Cricbuzz Full Commentary page" if pitch_report_details.get("pitch_report")
+        else "Cricbuzz live commentary timeline" if pitch_report else ""
+    )
+    match["pitch_report_http_status"] = pitch_report_status
     match["match_centre_source"] = "Cricbuzz Match Centre + Squads"
     return match
 
